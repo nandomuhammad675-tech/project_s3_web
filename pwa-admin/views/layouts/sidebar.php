@@ -2,6 +2,9 @@
 /**
  * Sidebar. WAJIB: tidak ada menu Jadwal dan Piket di PWA Admin.
  * Menyembunyikan menu hanya kenyamanan; server tetap yang menolak akses.
+ *
+ * @var array  $config      Dibuat di pwa-admin/index.php
+ * @var string $activeRoute Rute yang sedang dibuka, dibuat di pwa-admin/index.php
  */
 $nav = [
     ['label' => 'Setup Awal', 'items' => [
@@ -25,12 +28,11 @@ $nav = [
             ['key' => 'program-pembiasaan', 'label' => 'Program Pembiasaan'],
             ['key' => 'pengaturan',         'label' => 'Pengaturan'],
         ]],
-        ['key' => 'akademik', 'label' => 'Data Akademik', 'icon' => 'eye', 'badge' => 'Hanya lihat', 'href' => 'akademik'],
+        ['key' => 'akademik', 'label' => 'Data Akademik', 'icon' => 'eye', 'href' => 'akademik'],
         ['key' => 'laporan', 'label' => 'Laporan Excel', 'icon' => 'file', 'href' => 'laporan'],
     ]],
     ['label' => 'Akun & Pengaturan', 'items' => [
         ['key' => 'akun',          'label' => 'Kelola Akun',         'icon' => 'user-cog', 'href' => 'akun'],
-        ['key' => 'ubah-password', 'label' => 'Ganti Password Saya', 'icon' => 'key',      'href' => 'ubah-password'],
         ['key' => '__logout',      'label' => 'Keluar',              'icon' => 'logout',   'action' => 'logout'],
     ]],
 ];
@@ -40,7 +42,7 @@ $icon = fn(string $n) => '<svg class="ico" aria-hidden="true"><use href="#i-' . 
 <div class="sidebar-backdrop" data-sidebar-close hidden></div>
 <aside class="sidebar" id="sidebar" aria-label="Menu utama">
   <div class="sidebar__brand">
-    <img class="sidebar__logo" src="<?= e(url('assets/icons/icon-192.png')) ?>" alt="" width="40" height="40">
+    <img class="sidebar__logo" src="<?= e(url('assets/img/logo_sekolah.png')) ?>" alt="Logo SD Negeri Kedungsari 1" height="40" style="height:40px;width:auto">
     <div>
       <div class="sidebar__app"><?= e($config['appName']) ?></div>
       <div class="sidebar__school"><?= e($config['schoolName']) ?></div>
@@ -84,4 +86,5 @@ $icon = fn(string $n) => '<svg class="ico" aria-hidden="true"><use href="#i-' . 
     </div>
   <?php endforeach; ?>
   </nav>
+  <div style="padding:12px"><button type="button" class="nav-item" data-pwa-install hidden><span class="nav-item__text">Pasang Aplikasi</span></button></div>
 </aside>
