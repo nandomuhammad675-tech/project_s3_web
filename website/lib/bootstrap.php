@@ -167,10 +167,11 @@ function ui_hero(string $judul, string $sub = '', ?string $bg = null): void
  * $kecil: teks kecil di atas judul. $judul: satu atau beberapa baris judul (h1).
  * $tag: kalimat di bawah judul (teks, atau daftar baris). $tombol: ['Teks tombol', 'alamat'] (boleh kosong).
  * $foto: daftar file di public/assets/ (null = hero_foto_bawaan(); yang tidak ada dilewati; kosong -> img/home.jpg).
+ * $tombol2: tombol kedua (opsional, gaya lembut), formatnya sama dengan $tombol.
  * $tengah: true = teks rata tengah dan lebih besar (halaman dalam); false = rata kiri (Beranda).
  * Gaya ada di style.css, animasinya di main.js.
  */
-function ui_hero_slides(string $kecil, array $judul, $tag = '', array $tombol = [], ?array $foto = null, bool $tengah = false): void
+function ui_hero_slides(string $kecil, array $judul, $tag = '', array $tombol = [], ?array $foto = null, bool $tengah = false, array $tombol2 = []): void
 {
     $imgs = array_values(array_filter($foto ?? hero_foto_bawaan(), function ($f) {
         return is_file(__DIR__ . '/../public/assets/' . $f);
@@ -199,6 +200,9 @@ function ui_hero_slides(string $kecil, array $judul, $tag = '', array $tombol = 
         }
         echo '</p>';
     }
+    if (count($tombol) === 2 || count($tombol2) === 2) { echo '<div class="hero__actions">'; }
     if (count($tombol) === 2) { echo '<a href="' . esc($tombol[1]) . '" class="btn-ppdb btn-ppdb--hero">' . esc($tombol[0]) . '</a>'; }
+    if (count($tombol2) === 2) { echo '<a href="' . esc($tombol2[1]) . '" class="btn-ppdb btn-ppdb--hero btn-ppdb--soft">' . esc($tombol2[0]) . '</a>'; }
+    if (count($tombol) === 2 || count($tombol2) === 2) { echo '</div>'; }
     echo '</div></section>';
 }

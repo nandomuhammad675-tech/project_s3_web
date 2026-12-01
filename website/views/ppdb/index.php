@@ -89,22 +89,15 @@ layout_start([
 ?>
 <main>
 
-    <!-- ================= HERO ================= -->
-    <section class="hero page-hero" style="--bg:url('<?= asset('img/home.jpg') ?>')">
-        <div class="page-hero__content">
-            <h1>PPDB</h1>
-            <p>Mulai langkah pendidikan putra-putri Anda bersama<br>SD Negeri Kedungsari 1.<br>Proses pendaftaran mudah, cepat, dan sepenuhnya online.</p>
-            <div class="hero__actions">
-                <a class="btn-hero" href="<?= esc($formulirUrl) ?>">Daftar Sekarang</a>
-                <a class="btn-hero btn-hero--soft" href="#alur">Pelajari Alur</a>
-            </div>
-        </div>
-    </section>
+    <?php ui_hero_slides('', ['PPDB'], [
+        'Mulai langkah pendidikan putra-putri Anda bersama',
+        'SD Negeri Kedungsari 1.',
+        'Proses pendaftaran mudah, cepat, dan sepenuhnya online.',
+    ], ['Daftar Sekarang', $formulirUrl], null, true, ['Pelajari Alur', '#alur']); ?>
 
     <!-- ================= INFORMASI ================= -->
     <section class="section section--leaf" id="informasi">
-        <h2 class="title title--dark">Informasi</h2>
-
+        <h2 class="title">Informasi</h2>
         <div class="info-grid">
             <?php foreach ($informasi as $i): ?>
                 <article class="info-card info-card--<?= esc($i['warna']) ?>">
