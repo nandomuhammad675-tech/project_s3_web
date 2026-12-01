@@ -308,7 +308,7 @@
   var errBox = { nama: $('ek-nama-err'), deskripsi: $('ek-deskripsi-err'), ikon: $('ek-ikon-err') };
   var btnSave = $('ek-save'), elFormMsg = $('ek-form-msg');
   var elIkonPrev = $('ek-ikon-preview'), btnIkonClear = $('ek-ikon-clear');
-  var editing = null, saving = false;
+  var editing = null, saving = false, ikonBad = false;
   /* ikonState: 'keep' (tidak diubah), 'new' (data URL terpilih), 'clear' (dihapus) */
   var ikonState = 'keep', ikonData = null;
 
@@ -323,7 +323,7 @@
     elFormMsg.hidden = true; elFormMsg.textContent = '';
   }
   function setSaving(on) {
-    saving = on; btnSave.disabled = on; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan';
+    saving = on; btnSave.disabled = on || ikonBad; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan';
   }
   function showIkon(src) {
     elIkonPrev.innerHTML = src ? '<img alt="" src="' + esc(src) + '">' : icon('book-open');
@@ -343,7 +343,7 @@
     var sel = editing ? editing.pembina.map(function (g) { return String(g.id); }) : [];
     if (guruState === 'ok') renderGuru('', sel);
     else loadGuru().then(function () { if (guruState === 'ok') renderGuru('', sel); });
-
+    ikonBad = false;
     setSaving(false);
     dlg.showModal();
     F.nama.focus();
@@ -356,23 +356,30 @@
   /* Ikon: periksa tipe dan ukuran, kecilkan di browser lalu kirim sebagai data URL. */
   F.ikon.addEventListener('change', function () {
     fieldError('ikon', '');
+    elFormMsg.hidden = true; elFormMsg.textContent = '';
+    ikonBad = false; setSaving(saving);
     var file = F.ikon.files && F.ikon.files[0];
     if (!file) return;
     if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) === -1) {
       F.ikon.value = ''; fieldError('ikon', 'Format gambar tidak didukung'); return;
     }
     if (file.size > IKON_MAX_BYTES) {
-      F.ikon.value = ''; fieldError('ikon', 'Ukuran gambar maksimal 2 MB'); return;
+      F.ikon.value = '';
+      ikonBad = true; setSaving(saving);
+      elFormMsg.textContent = 'Gambar ditolak karena lebih dari 2 MB: ' + file.name + '. Pilih gambar lain atau klik Hapus.';
+      elFormMsg.hidden = false;
+      return;
     }
     compress(file).then(function (dataUrl) {
       ikonState = 'new'; ikonData = dataUrl; showIkon(dataUrl);
     }).catch(function () {
       F.ikon.value = ''; fieldError('ikon', 'Format gambar tidak didukung');
     });
-  });
-  btnIkonClear.addEventListener('click', function () {
+});
+btnIkonClear.addEventListener('click', function () {
     F.ikon.value = ''; ikonState = 'clear'; ikonData = null; fieldError('ikon', ''); showIkon('');
-  });
+    ikonBad = false; elFormMsg.hidden = true; elFormMsg.textContent = ''; setSaving(saving);
+});
 
   function compress(file) {
     return new Promise(function (resolve, reject) {

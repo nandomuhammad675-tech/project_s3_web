@@ -10,7 +10,11 @@ define('SIKESA_API_LOADED', true);
 
 function sikesa_api_base(): string
 {
+<<<<<<< HEAD
     $u = getenv('SIKESA_API_URL') ?: 'http://localhost/project_semester3/project_s3_web/backend/public';
+=======
+        $u = getenv('SIKESA_API_URL') ?: 'http://localhost/project_s3_web/backend/public';
+>>>>>>> 2fd33cd28b4c9649b8a65469341bc29225ed4ce9
     return rtrim($u, '/');
 }
 

@@ -250,7 +250,7 @@
   var errBox = { nama: $('ev-nama-err'), kategori: $('ev-kat-err'), tanggal: $('ev-tanggal-err'), deskripsi: $('ev-deskripsi-err'), banner: $('ev-banner-err') };
   var elTampil = $('ev-tampil'), btnSave = $('ev-save'), elFormMsg = $('ev-form-msg');
   var elPrev = $('ev-banner-preview'), btnClear = $('ev-banner-clear');
-  var editing = null, saving = false, bannerState = 'keep', bannerData = null; // keep | new | clear
+  var editing = null, saving = false, bannerBad = false, bannerState = 'keep', bannerData = null; // keep | new | clear
 
   function fieldError(key, text) {
     errBox[key].textContent = text || ''; errBox[key].hidden = !text;
@@ -261,7 +261,7 @@
     Object.keys(errBox).forEach(function (k) { fieldError(k, ''); });
     elFormMsg.hidden = true; elFormMsg.textContent = '';
   }
-  function setSaving(on) { saving = on; btnSave.disabled = on; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan'; }
+  function setSaving(on) { saving = on; btnSave.disabled = on || bannerBad; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan'; }
   function showBanner(src) {
     elPrev.innerHTML = src ? '<img alt="" src="' + esc(src) + '">' : icon('upload');
     btnClear.hidden = !src;
@@ -279,6 +279,7 @@
     elTampil.checked = editing ? editing.tampil : true;
     F.banner.value = ''; bannerState = 'keep'; bannerData = null;
     showBanner(editing ? editing.banner : '');
+    bannerBad = false;
     setSaving(false);
     dlg.showModal();
     F.nama.focus();
@@ -289,23 +290,30 @@
 
   F.banner.addEventListener('change', function () {
     fieldError('banner', '');
+    elFormMsg.hidden = true; elFormMsg.textContent = '';
+    bannerBad = false; setSaving(saving);
     var file = F.banner.files && F.banner.files[0];
     if (!file) return;
     if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) === -1) {
       F.banner.value = ''; fieldError('banner', 'Format gambar tidak didukung'); return;
     }
     if (file.size > MAX_BYTES) {
-      F.banner.value = ''; fieldError('banner', 'Ukuran gambar maksimal 2 MB'); return;
+      F.banner.value = '';
+      bannerBad = true; setSaving(saving);
+      elFormMsg.textContent = 'Foto ditolak karena lebih dari 2 MB: ' + file.name + '. Pilih foto lain atau klik Hapus banner.';
+      elFormMsg.hidden = false;
+      return;
     }
     compress(file).then(function (d) {
       bannerState = 'new'; bannerData = d; showBanner(d);
     }).catch(function () {
       F.banner.value = ''; fieldError('banner', 'Format gambar tidak didukung');
     });
-  });
+});
   btnClear.addEventListener('click', function () {
     F.banner.value = ''; bannerState = 'clear'; bannerData = null; fieldError('banner', ''); showBanner('');
-  });
+    bannerBad = false; elFormMsg.hidden = true; elFormMsg.textContent = ''; setSaving(saving);
+});
 
   function compress(file) {
     return new Promise(function (resolve, reject) {

@@ -204,7 +204,7 @@ layout_start([
     </section>
 
     <!-- ================= VISI & MISI ================= -->
-    <section class="section" id="visi-misi">
+    <section class="section section--tint" id="visi-misi">
         <h2 class="title">Visi &amp; Misi</h2>
 
         <div class="visimisi">
@@ -240,6 +240,67 @@ layout_start([
     </section>
     <?php endif; ?>
 
+<<<<<<< HEAD
+=======
+   <!-- ================= PORTAL PWA & DOWNLOAD APLIKASI ================= -->
+    <section class="section section--tint" id="aplikasi">
+        <div class="portal-showcase">
+
+            <!-- CARD 1: ADMIN & GURU (PWA LOGIN) -->
+            <div class="portal-card">
+                <p class="kicker">PORTAL INTERNAL SEKOLAH</p>
+                <h3>Akses Sistem SI-KESA</h3>
+                <p class="portal-card__desc">
+                    Masuk ke dashboard pengelolaan akademik, presensi, dan administrasi sekolah untuk Admin maupun Guru.
+                </p>
+
+                <div class="portal-card__actions">
+                    <a href="http://localhost/project_s3_web/pwa-guru/index.php?hal=login" class="btn-portal btn-portal--green">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                        <span>Login Admin</span>
+                    </a>
+
+                    <a href="http://localhost/project_s3_web/pwa-guru/index.php?hal=login" class="btn-portal btn-portal--outline">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                            <circle cx="12" cy="7" r="4"/>
+                        </svg>
+                        <span>Login Guru</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- TENGAH: SPACE FOTO APLIKASI -->
+            <div class="portal-showcase__media">
+                <img src="<?= asset('img/gambarhp.png') ?>" alt="Aplikasi Mobile SI-KESA">
+            </div>
+
+            <!-- CARD 2: WALI MURID (DOWNLOAD APK) -->
+            <div class="portal-card">
+                <p class="kicker">UNTUK ORANG TUA</p>
+                <h3>Aplikasi Wali Murid</h3>
+                <p class="portal-card__desc">
+                    Pantau kehadiran, nilai, jadwal pelajaran, dan informasi terbaru putra-putri Anda dari ponsel.
+                </p>
+
+                <div class="portal-card__actions">
+                    <a href="<?= asset('apk/si-kesa-walimurid.apk') ?>" class="btn-portal btn-portal--orange btn-portal--sm" download>
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span>Unduh Aplikasi (APK)</span>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+>>>>>>> 2fd33cd28b4c9649b8a65469341bc29225ed4ce9
 </main>
 
 <?php layout_end(); ?>
