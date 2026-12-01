@@ -57,9 +57,17 @@
   }
 
   $('gl-file').addEventListener('change', function (e) {
-    pesan(''); pilih = Array.prototype.slice.call(e.target.files || []);
+    pesan('');
+    var MAX = 2 * 1024 * 1024;
+    var semua = Array.prototype.slice.call(e.target.files || []);
+    var terlalu = semua.filter(function (f) { return f.size > MAX; });
+    pilih = semua.filter(function (f) { return f.size <= MAX; });
+    if (terlalu.length) {
+      pesan(terlalu.length + ' foto ditolak karena lebih dari 2 MB: ' + terlalu.map(function (f) { return f.name; }).join(', '));
+      if (!pilih.length) e.target.value = '';
+    }
     $('gl-unggah').disabled = !pilih.length;
-  });
+});
 
   $('gl-unggah').addEventListener('click', function () {
     if (sibuk || !pilih.length) return;

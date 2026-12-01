@@ -21,11 +21,11 @@ final class MediaController
         if ($m === null) {
             throw HttpException::notFound('Gambar tidak ditemukan.');
         }
-        $etag = '"' . md5($path . $m['ukuran']) . '"';
+        $etag = '"' . md5($path . $m['ukuran'] . md5($m['data'])) . '"';
         header('Content-Type: ' . $m['mime']);
         header('Content-Length: ' . $m['ukuran']);
         header('X-Content-Type-Options: nosniff');
-        header('Cache-Control: public, max-age=86400');
+        header('Cache-Control: public, max-age=86400, must-revalidate');
         header('ETag: ' . $etag);
         if ((string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {
             http_response_code(304);

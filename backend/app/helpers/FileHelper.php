@@ -39,16 +39,18 @@ final class FileHelper
     public static function pathBaru(string $jenis, string $nama, string $ext): string
     {
         $jenis = in_array($jenis, self::JENIS, true) ? $jenis : 'galeri';
-        $slug  = self::slug($nama !== '' ? $nama : $jenis);
+        $slug  = self::slug($nama !== '' ? $nama : $jenis, 50);
         $dir   = self::folderWebsite() . '/assets/img/' . $jenis;
         $media = new MediaRepository();
-        for ($n = 1; $n < 10000; $n++) {
-            $path = 'assets/img/' . $jenis . '/' . $slug . '-' . $n . '.' . $ext;
-            if (!is_file($dir . '/' . $slug . '-' . $n . '.' . $ext) && !$media->ada($path)) {
+        for ($i = 0; $i < 20; $i++) {
+            // unik: waktu + acak, jadi nama tidak pernah dipakai ulang walau foto lama dihapus
+            $nm   = $slug . '-' . date('ymdHis') . '-' . bin2hex(random_bytes(3));
+            $path = 'assets/img/' . $jenis . '/' . $nm . '.' . $ext;
+            if (!is_file($dir . '/' . $nm . '.' . $ext) && !$media->ada($path)) {
                 return $path;
             }
         }
-        throw new \RuntimeException('Nomor berkas habis.');
+        throw new \RuntimeException('Gagal membuat nama berkas unik.');
     }
 
     /** Tulis salinan berkas ke folder website. @return bool false bila folder tidak dapat ditulis (data tetap ada di database) */
