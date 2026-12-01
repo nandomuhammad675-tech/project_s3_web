@@ -247,7 +247,7 @@
   var F = { judul: $('md-judul'), kategori: $('md-kat'), penulis: $('md-penulis'), deskripsi: $('md-deskripsi'), gambar: $('md-gambar') };
   var errBox = { judul: $('md-judul-err'), kategori: $('md-kat-err'), penulis: $('md-penulis-err'), deskripsi: $('md-deskripsi-err'), gambar: $('md-gambar-err') };
   var elTampil = $('md-tampil'), btnSave = $('md-save'), elFormMsg = $('md-form-msg'), elPrev = $('md-gambar-preview');
-  var editing = null, saving = false, gambarData = null, gambarAda = false;
+  var editing = null, saving = false, gambarBad = false, gambarData = null, gambarAda = false;
 
   function fieldError(key, text) {
     errBox[key].textContent = text || ''; errBox[key].hidden = !text;
@@ -258,7 +258,7 @@
     Object.keys(errBox).forEach(function (k) { fieldError(k, ''); });
     elFormMsg.hidden = true; elFormMsg.textContent = '';
   }
-  function setSaving(on) { saving = on; btnSave.disabled = on; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan'; }
+  function setSaving(on) { saving = on; btnSave.disabled = on || gambarBad; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan'; }
   function showGambar(src) { elPrev.innerHTML = src ? '<img alt="" src="' + esc(src) + '">' : icon('upload'); }
 
   function openForm(item) {
@@ -273,6 +273,7 @@
     elTampil.checked = editing ? editing.tampil : true;
     F.gambar.value = ''; gambarData = null; gambarAda = !!(editing && editing.gambar);
     showGambar(editing ? editing.gambar : '');
+    gambarBad = false;
     setSaving(false);
     dlg.showModal();
     F.judul.focus();
@@ -283,20 +284,26 @@
 
   F.gambar.addEventListener('change', function () {
     fieldError('gambar', '');
+    elFormMsg.hidden = true; elFormMsg.textContent = '';
+    gambarBad = false; setSaving(saving);
     var file = F.gambar.files && F.gambar.files[0];
     if (!file) return;
     if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) === -1) {
       F.gambar.value = ''; fieldError('gambar', 'Format gambar tidak didukung'); return;
     }
     if (file.size > MAX_BYTES) {
-      F.gambar.value = ''; fieldError('gambar', 'Ukuran gambar maksimal 2 MB'); return;
+      F.gambar.value = '';
+      gambarBad = true; setSaving(saving);
+      elFormMsg.textContent = 'Gambar ditolak karena lebih dari 2 MB: ' + file.name + '. Pilih gambar lain.';
+      elFormMsg.hidden = false;
+      return;
     }
     compress(file).then(function (d) {
       gambarData = d; gambarAda = true; showGambar(d);
     }).catch(function () {
       F.gambar.value = ''; fieldError('gambar', 'Format gambar tidak didukung');
     });
-  });
+});
 
   function compress(file) {
     return new Promise(function (resolve, reject) {
