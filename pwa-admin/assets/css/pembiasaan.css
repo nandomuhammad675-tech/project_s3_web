@@ -1,10 +1,12 @@
 /* SI-KESA PWA Admin | Program Pembiasaan */
+/* Grid 2 kolom kartu program pembiasaan (berubah jadi 1 kolom di layar <= 800px) */
 .pb-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .pb-card {
   display: flex; align-items: center; gap: 16px; padding: 18px 20px; min-height: 80px;
   background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
 }
 .pb-card--skeleton { display: block; }
+/* Nomor urut besar (hijau zaitun pucat), teks hari, judul, deskripsi 2 baris, & kotak ikon 36px */
 .pb-card__no { flex: none; min-width: 40px; font-size: 26px; font-weight: 700; line-height: 1; color: #dfe6c4; letter-spacing: -.02em; }
 .pb-card__body { flex: 1; min-width: 0; }
 .pb-card__hari { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--olive-600); }
@@ -14,6 +16,7 @@
 .pb-card__ikon img { width: 100%; height: 100%; object-fit: cover; }
 .pb-card .icon-act { flex: none; }
 
+/* Label hari statis di dalam dialog edit */
 .pb-hari { display: inline-block; padding: 6px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 
 /* Aman bila css halaman lain tidak dimuat */
@@ -21,4 +24,5 @@
 .input--file { height: auto; padding: 8px 10px; font-size: 13px; }
 .dialog--wide { width: min(520px, calc(100vw - 32px)); }
 
+/* Responsif layar tablet/HP (<= 800px): kartu pembiasaan menumpuk 1 kolom */
 @media (max-width: 800px) { .pb-grid { grid-template-columns: 1fr; } }

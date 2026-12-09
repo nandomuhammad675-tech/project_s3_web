@@ -1,6 +1,8 @@
 <?php
+// Halaman Data Kelas (dikendalikan kelas.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
+<!-- Header halaman & tombol #btn-tambah untuk membuka modal Tambah Kelas -->
 <div class="page__head page__head--row">
   <div>
     <h1>Data Kelas</h1>
@@ -9,6 +11,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <button type="button" class="btn btn--amber" id="btn-tambah"><?= $ico('plus', 'ico--sm') ?> Tambah Kelas</button>
 </div>
 
+<!-- Layout 2 kolom: tabel daftar kelas (#kl-search, #kl-tahun, #kl-body) & panel checklist rombel (#kl-rombel) -->
 <div class="kelas-layout">
   <section class="table-card" aria-label="Daftar kelas">
     <div class="toolbar">
@@ -53,6 +56,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </div>
   </section>
 
+  <!-- Kartu samping kelengkapan rombel per tingkat (#kl-rombel-year, #kl-rombel-badge, #kl-rombel-list diisi JS) -->
   <aside class="rombel" id="kl-rombel" aria-label="Kelengkapan rombel" hidden>
     <div class="rombel__head">
       <div>
@@ -65,5 +69,6 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </aside>
 </div>
 
+<!-- Muat modal form kelas & modal konfirmasi hapus (#dlg-hapus) -->
 <?php require __DIR__ . '/form.php'; ?>
 <?php $delId = 'dlg-hapus'; require __DIR__ . '/../partials/modal-confirm-delete.php'; ?>

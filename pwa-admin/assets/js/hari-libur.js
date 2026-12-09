@@ -1,3 +1,4 @@
+// Modul CRUD Data Master Hari Libur: tampilkan daftar, tambah/ubah target kelas, dan hapus hari libur.
 /* SI-KESA PWA Admin | Data Master: Hari Libur (dokumen 01 bagian 3.4.6)
  * Isian: Tanggal (wajib), Keterangan (opsional, maks 100), Berlaku untuk: Semua kelas / Kelas tertentu.
  * "Semua kelas" = tidak ada baris target di database -> dikirim sebagai daftar kelas kosong.
@@ -5,6 +6,7 @@
 (function () {
   'use strict';
 
+  // Inisialisasi klien API & endpoint; hentikan eksekusi jika admin belum terautentikasi.
   var Api = window.SikesaApi;
   var CFG = window.SIKESA;
   var E = CFG.endpoints;
@@ -67,12 +69,14 @@
   }
 
   /* ---------- data ---------- */
+  // State data utama: daftar hari libur dan daftar kelas pada tahun ajaran aktif.
   var all = [], kelasAktif = [];
 
   function kelasNama(id) {
     for (var i = 0; i < kelasAktif.length; i++) if (kelasAktif[i].id === String(id)) return kelasAktif[i].nama;
     return null;
   }
+  // Normalisasi baris respons API hari libur ke struktur seragam untuk UI.
   function norm(r) {
     var t = pick(r, KEYS.target, []);
     if (!Array.isArray(t)) t = [];
@@ -97,6 +101,7 @@
     for (var i = 0; i < all.length; i++) if (String(all[i].id) === String(id)) return all[i];
     return null;
   }
+  // Memanggil API GET seluruh halaman paginasi secara paralel agar semua data terkumpul.
   function fetchAll(path) {
     return Api.get(path).then(function (res) {
       var rows = toList(res);
@@ -114,8 +119,10 @@
   /* ---------- elemen & state ---------- */
   var elBody = $('hl-body'), elState = $('hl-state'), elFooter = $('hl-footer'),
       elCount = $('hl-count'), elPager = $('hl-pager'), elSearch = $('hl-search'), elTable = $('hl-table');
+  // State tampilan tabel: kata cari, urutan kolom, halaman aktif, dan status muat.
   var query = '', sort = { key: 'tanggal', dir: 'desc' }, page = 1, loadState = 'loading';
 
+  // Muat daftar hari libur (GET) sekaligus tahun ajaran & kelas aktif (GET) untuk opsi target kelas.
   function load(silent) {
     if (!silent) { loadState = 'loading'; render(); }
     /* Hari libur wajib; tahun ajaran + kelas hanya untuk pilihan "Kelas tertentu" (gagal tidak memblokir daftar). */
@@ -144,6 +151,7 @@
   }
 
   /* ---------- tampilan daftar ---------- */
+  // Saring dan urutkan daftar hari libur sesuai kata kunci pencarian dan kolom sort.
   function filtered() {
     var q = query.trim().toLowerCase();
     var rows = all.filter(function (r) {
@@ -158,6 +166,7 @@
   function berlaku(r) { return r.names.length ? 'Kelas ' + r.names.join(', ') : 'Semua kelas'; }
   function showState(html) { elState.innerHTML = html; elState.hidden = !html; }
 
+  // Render isi tabel hari libur, indikator sort, state loading/kosong/error, serta paginasi.
   function render(errMsg) {
     var i;
     Array.prototype.forEach.call(elTable.querySelectorAll('.th-sort'), function (b) {
@@ -215,6 +224,7 @@
     renderPager(pages);
   }
 
+  // Render tombol navigasi halaman (sebelumnya, nomor halaman, berikutnya).
   function renderPager(pages) {
     var start = Math.max(1, Math.min(page - 2, pages - 4));
     var end = Math.min(pages, start + 4);
@@ -227,6 +237,7 @@
   }
 
   /* ---------- cari, urut, reset, halaman ---------- */
+  // Event handler pencarian (debounce 150ms), reset, sorting header, paginasi, dan aksi ubah/hapus baris.
   var timer = null;
   elSearch.addEventListener('input', function () {
     clearTimeout(timer);
@@ -268,6 +279,7 @@
   var elHint = $('hl-f-tanggal-hint'), elBox = $('hl-kelas-box'), elNote = $('hl-kelas-note');
   var btnSave = $('hl-save'), elFormMsg = $('hl-form-msg');
   var radios = form.querySelectorAll('input[name="hl-target"]');
+  // State modal form: item yang sedang diubah (null = tambah baru) dan flag proses simpan.
   var editing = null, saving = false;
 
   function target() { return form.querySelector('input[name="hl-target"]:checked').value; }
@@ -281,6 +293,7 @@
   }
   function setSaving(on) { saving = on; btnSave.disabled = on; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan'; }
 
+  // Render daftar checkbox kelas aktif untuk pilihan target "Kelas tertentu".
   function fillKelas(selected) {
     if (!kelasAktif.length) {
       F.kelas.innerHTML = '';
@@ -298,6 +311,7 @@
     elHint.textContent = sun ? 'Tanggal ini hari Minggu. Hari Minggu sudah otomatis libur, jadi tidak perlu diinput.' : 'Hari Minggu otomatis libur.';
   }
 
+  // Buka modal form tambah/ubah hari libur dan isi nilai awal setiap input.
   function openForm(item) {
     editing = item || null;
     clearErrors();
@@ -313,6 +327,7 @@
     F.tanggal.focus();
   }
 
+  // Event handler pilihan radio target, peringatan hari Minggu, tombol Tambah, dan Batal modal.
   Array.prototype.forEach.call(radios, function (r) { r.addEventListener('change', syncTarget); });
   F.tanggal.addEventListener('input', syncHint);
   $('btn-tambah').addEventListener('click', function () { openForm(null); });
@@ -323,6 +338,7 @@
     return Array.prototype.map.call(F.kelas.querySelectorAll('input:checked'), function (c) { return c.value; });
   }
 
+  // Validasi form di sisi klien: tanggal wajib valid, keterangan maks 100 karakter, dan minimal 1 kelas jika target tertentu.
   /* Validasi di layar hanya pelengkap; server yang menentukan. */
   function validate(v) {
     var ok = true, first = null;
@@ -344,6 +360,7 @@
     elFormMsg.textContent = msg; elFormMsg.hidden = false;
   }
 
+  // Event handler submit form: validasi input lalu kirim POST (tambah) atau PUT (ubah) ke API hari libur.
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (saving) return;
@@ -376,6 +393,7 @@
   var deleting = null, delBusy = false;
   function setDelBusy(on) { delBusy = on; dOk.disabled = on; dOk.textContent = on ? 'Menghapus...' : 'Hapus'; }
 
+  // Buka modal konfirmasi hapus hari libur.
   function openDelete(item) {
     deleting = item;
     $('dlg-hapus-title').textContent = 'Hapus Hari Libur';
@@ -389,6 +407,7 @@
   dCancel.addEventListener('click', function () { if (!delBusy) dDlg.close(); });
   dDlg.addEventListener('cancel', function (ev) { if (delBusy) ev.preventDefault(); });
 
+  // Event handler konfirmasi hapus: kirim DELETE ke API hari libur lalu muat ulang data.
   dOk.addEventListener('click', function () {
     if (delBusy || !deleting) return;
     setDelBusy(true);
@@ -405,5 +424,6 @@
     }).then(function () { setDelBusy(false); });
   });
 
+  // Muat data awal saat halaman dibuka.
   load();
 })();

@@ -1,6 +1,8 @@
 <?php
+// Halaman Hari Libur (dikendalikan hari-libur.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
+<!-- Header halaman & tombol #btn-tambah untuk membuka modal Tambah Hari Libur -->
 <div class="page__head page__head--row">
   <div>
     <h1>Hari Libur</h1>
@@ -14,6 +16,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <span>Hari Minggu otomatis libur, tidak perlu diinput.</span>
 </div>
 
+<!-- Kartu tabel hari libur: cari (#hl-search), reset (#hl-reset), & urut kolom (data-sort="tanggal"|"ket") -->
 <section class="table-card" aria-label="Daftar hari libur">
   <div class="toolbar">
     <div class="toolbar__search" role="search">
@@ -41,6 +44,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </table>
   </div>
 
+  <!-- Wadah status kosong/error (#hl-state) & paginasi (#hl-footer/#hl-count/#hl-pager) -->
   <div class="state-box" id="hl-state" hidden></div>
 
   <div class="pager-bar" id="hl-footer" hidden>
@@ -49,5 +53,6 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
+<!-- Muat modal form hari libur & modal konfirmasi hapus (#dlg-hapus) -->
 <?php require __DIR__ . '/form.php'; ?>
 <?php $delId = 'dlg-hapus'; require __DIR__ . '/../partials/modal-confirm-delete.php'; ?>

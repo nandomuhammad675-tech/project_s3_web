@@ -1,3 +1,4 @@
+<!-- Halaman galat 404: ditampilkan router index.php saat rute PWA Admin tidak ditemukan -->
 <section class="empty-page">
   <h1>Halaman tidak ditemukan</h1>
   <p>Alamat yang Anda buka tidak tersedia di PWA Admin.</p>

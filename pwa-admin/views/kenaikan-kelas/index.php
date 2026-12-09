@@ -3,6 +3,7 @@
  * Tahun Ajaran & Kenaikan Kelas (wizard 6 langkah) | dokumen 01 bagian 3.6.
  * Kerangka saja; isi langkah dirender oleh assets/js/kenaikan-kelas.js.
  */
+// Helper render ikon SVG dari sprite header
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
 <div class="page__head">
@@ -11,6 +12,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
 </div>
 
 <!-- Wizard (stepper + isi langkah) -->
+<!-- Kontainer #wiz diisi dinamis stepper & isi 6 langkah wizard oleh kenaikan-kelas.js -->
 <div id="wiz" class="wiz" aria-live="polite">
   <section class="card"><span class="skeleton skeleton--row"></span></section>
   <section class="card"><span class="skeleton skeleton--row"></span><br><br><span class="skeleton skeleton--row"></span></section>
@@ -25,6 +27,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </div>
     <button type="button" class="btn btn--ghost btn--sm" id="log-toggle" hidden>Lihat Semua</button>
   </div>
+  <!-- Tabel riwayat log (#log-body diisi JS; tombol #log-toggle memperluas semua baris) -->
   <div class="table-wrap">
     <table class="table table--plain" id="log-table">
       <thead>
@@ -46,6 +49,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
 </section>
 
 <!-- Konfirmasi menjalankan kenaikan kelas (teks WAJIB persis dokumen) -->
+<!-- Modal #dlg-run & #form-run: tombol #run-ok memicu eksekusi permanen kenaikan kelas di server -->
 <dialog class="dialog" id="dlg-run" aria-labelledby="dlg-run-title">
   <form method="dialog" id="form-run" class="dialog__body">
     <h2 id="dlg-run-title" class="h3">Jalankan Kenaikan Kelas</h2>

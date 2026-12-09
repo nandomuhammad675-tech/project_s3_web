@@ -8,19 +8,19 @@ require_once __DIR__ . '/../../lib/bootstrap.php';
  */
 
 // Alamat lama '?page=ppdb&step=formulir' dialihkan ke bagian formulir pada halaman ini.
-if (($_GET['step'] ?? '') === 'formulir') {
+if (($_GET['step'] ?? '') === 'formulir') { // Kompatibilitas URL lama -> redirect 301 ke #daftar
     header('Location: ' . page_url('ppdb') . '#daftar', true, 301);
     exit;
 }
 
-require_once __DIR__ . '/../../lib/api.php';
+require_once __DIR__ . '/../../lib/api.php'; // Muat penghubung API publik
 
-$current = 'ppdb';
+$current = 'ppdb'; // Tandai menu PPDB aktif
 
 // Formulir PPDB = Google Form milik sekolah. Alamatnya dibaca dari database (pengaturan_sistem.ppdb_form_url)
 // lewat GET /api/public/pengaturan, diubah Admin dari PWA Admin. SI-KESA tidak menerima/menyimpan jawaban pendaftar.
-$ppdb        = sikesa_ppdb();                 // status: ada | kosong | gagal
-$formulirUrl = '#daftar';
+$ppdb        = sikesa_ppdb();                 // Ambil link Google Form dari API (status: 'ada' | 'kosong' | 'gagal')
+$formulirUrl = '#daftar'; // Anchor lompat ke bagian formulir di bawah halaman ini
 
 // ===== DATA (ubah di sini) =====
 
@@ -32,37 +32,37 @@ $informasi = [
     ['ikon' => 'centang',  'warna' => 'green', 'judul' => 'Proses Mudah',   'isi' => 'Ikuti langkah-langkah pendaftaran yang sederhana'],
 ];
 
-// Persyaratan (ganti dengan persyaratan resmi sekolah)
+// Persyaratan pendaftaran (dokumen yang disiapkan wali; FC = fotokopi)
 $persyaratan = [
-    '[Persyaratan 1 — sesuai ketentuan sekolah]',
-    '[Persyaratan 2 — sesuai ketentuan sekolah]',
-    '[Persyaratan 3 — sesuai ketentuan sekolah]',
-    '[Persyaratan 4 — sesuai ketentuan sekolah]',
-    '[Persyaratan 5 — sesuai ketentuan sekolah]',
+    'Fotokopi Akta Kelahiran sebanyak 1 lembar.',
+    'Fotokopi Kartu Keluarga (KK) yang masih berlaku.',
+    'Fotokopi Kartu Indonesia Sehat atau dokumen PKH (jika memiliki).',
+    'Fotokopi Ijazah atau Surat Keterangan Tamat TK (jika ada).',
+    'Fotokopi Kartu Tanda Penduduk (KTP) Ayah dan Ibu.',
 ];
-$catatanPersyaratan = 'Pastikan data yang dimasukkan sesuai dengan dokumen resmi. Hubungi sekolah jika ada pertanyaan.';
+$catatanPersyaratan = 'Seluruh dokumen persyaratan di atas wajib disiapkan oleh orang tua/wali murid dan diserahkan kepada pihak sekolah pada saat proses pendaftaran ulang atau verifikasi berkas.';
 
 // Alur pendaftaran (5 langkah, urutan tampilan diatur oleh CSS)
 $alur = [
-    ['judul' => 'Persiapkan Data',      'isi' => 'Siapkan semua dokumen dan data yang diperlukan sesuai persyaratan.'],
-    ['judul' => 'Isi Formulir',         'isi' => 'Lengkapi formulir pendaftaran online dengan data yang benar.'],
-    ['judul' => 'Periksa Data',         'isi' => 'Pastikan seluruh data sudah benar sebelum mengirimkan formulir.'],
-    ['judul' => 'Pendaftaran Berhasil', 'isi' => 'Sistem akan memberikan konfirmasi setelah pendaftaran berhasil.'],
-    ['judul' => 'Download Formulir',    'isi' => 'Unduh formulir daftar ulang untuk proses selanjutnya.'],
+    ['judul' => 'Persiapkan Data',   'isi' => 'Siapkan fotokopi dokumen dan data yang diperlukan sesuai persyaratan.'],
+    ['judul' => 'Isi Formulir',      'isi' => 'Lengkapi formulir pendaftaran online dengan data yang benar.'],
+    ['judul' => 'Periksa Data',      'isi' => 'Pastikan seluruh data sudah benar sebelum mengirimkan formulir.'],
+    ['judul' => 'Formulir Terkirim', 'isi' => 'Setelah dikirim, data pendaftaran Anda tercatat pada formulir sekolah.'],
+    ['judul' => 'Daftar Ulang',      'isi' => 'Serahkan fotokopi dokumen persyaratan kepada pihak sekolah saat daftar ulang.'],
 ];
 
 // Pertanyaan umum (ganti jawaban sesuai kebijakan sekolah)
 $faq = [
     ['q' => 'Bagaimana cara mendaftar PPDB',
-     'a' => 'Klik tombol Daftar PPDB, isi formulir online dengan data yang benar, periksa kembali, lalu kirimkan. Langkah lengkapnya ada pada bagian Alur Pendaftaran.'],
+     'a' => 'Klik tombol Daftar PPDB, isi formulir online dengan data yang benar, periksa kembali, lalu kirimkan. Setelah itu serahkan fotokopi dokumen persyaratan kepada pihak sekolah saat daftar ulang. Langkah lengkapnya ada pada bagian Alur Pendaftaran.'],
     ['q' => 'Data apa saja yang perlu disiapkan?',
-     'a' => 'Siapkan data dan dokumen sesuai bagian Persyaratan Pendaftaran. Daftar lengkapnya mengikuti ketentuan resmi sekolah.'],
+     'a' => 'Siapkan fotokopi akte kelahiran, KK, dan KTP kedua orang tua. Surat PKH dan ijazah TK disiapkan jika ada. Daftar lengkapnya ada pada bagian Persyaratan Pendaftaran.'],
     ['q' => 'bagaimana jika NIK tidak sesuai?',
      'a' => 'NIK harus berupa 16 digit angka. Periksa kembali dengan dokumen resmi. Jika masih tidak sesuai, hubungi pihak sekolah.'],
     ['q' => 'bagaimana mengetahui pendaftaran berhasil',
-     'a' => 'Setelah formulir terkirim, sistem akan memberikan konfirmasi bahwa pendaftaran berhasil.'],
-    ['q' => 'Bagaimana cara mendapatkan formulir daftar ulang?',
-     'a' => 'Setelah pendaftaran berhasil, formulir daftar ulang dapat diunduh untuk proses selanjutnya.'],
+     'a' => 'Setelah formulir terkirim, akan tampil pesan konfirmasi pada formulir. Jika ragu apakah data Anda sudah masuk, hubungi pihak sekolah.'],
+    ['q' => 'Di mana dan kapan dokumen persyaratan diserahkan?',
+     'a' => 'Fotokopi dokumen diserahkan langsung kepada pihak sekolah saat daftar ulang atau verifikasi berkas. Untuk jadwal dan tempat penyerahan, hubungi pihak sekolah.'],
 ];
 
 // Ikon (SVG) untuk kartu Informasi
@@ -82,7 +82,7 @@ $title = 'PPDB - SD Negeri Kedungsari 1';
 layout_start([
     'title'       => $title ?? 'SD Negeri Kedungsari 1',
     'current'     => 'ppdb',
-    'description' => 'Pendaftaran Peserta Didik Baru (PPDB) SD Negeri Kedungsari 1 - mudah, cepat, dan sepenuhnya online',
+    'description' => 'Pendaftaran Peserta Didik Baru (PPDB) SD Negeri Kedungsari 1 - mudah, cepat, isi formulir online lalu daftar ulang di sekolah',
     'css'         => 'ppdb',
     'js'          => null,
 ]);
@@ -92,7 +92,7 @@ layout_start([
     <?php ui_hero_slides('', ['PPDB'], [
         'Mulai langkah pendidikan putra-putri Anda bersama',
         'SD Negeri Kedungsari 1.',
-        'Proses pendaftaran mudah, cepat, dan sepenuhnya online.',
+        'Isi formulir secara online, lalu lengkapi berkas saat daftar ulang.',
     ], ['Daftar Sekarang', $formulirUrl], null, true, ['Pelajari Alur', '#alur']); ?>
 
     <!-- ================= INFORMASI ================= -->

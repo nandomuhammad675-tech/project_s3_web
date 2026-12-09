@@ -1,14 +1,18 @@
 /* SI-KESA PWA Guru | halaman Laporan (pratinjau JSON + unduh Excel; hanya tahun ajaran aktif). */
+// Controller halaman Laporan: mengatur filter semester/jenis/siswa/mapel, pratinjau tabel JSON, dan unduh Excel (.xlsx).
 (function () {
   'use strict';
   var S = window.SIKESA, L = S.laporan, U = S.ui;
   var $ = function (id) { return document.getElementById(id); };
+  // State halaman: semester pilihan dan ID tahun ajaran aktif (guru hanya boleh mengekspor tahun ajaran aktif).
   var st = { semester: 'ganjil', tahunAjaran: null };
 
+  // Menampilkan banner status hasil unduhan (hijau) atau pesan galat (merah).
   function pesan(t, jenis) {
     var p = $('lpPesan'); p.hidden = !t; p.textContent = t || '';
     p.className = 'mb-4 rounded-xl px-3 py-2 text-xs font-medium ' + (jenis === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700');
   }
+  // Memperbarui gaya tombol toggle semester Ganjil/Genap dan menyembunyikan pratinjau lama saat semester diganti.
   function toggle() {
     document.querySelectorAll('[data-sem]').forEach(function (b) {
       b.className = 'px-5 py-1 rounded-full text-xs font-bold transition ' +
@@ -19,6 +23,7 @@
     b.addEventListener('click', function () { st.semester = b.getAttribute('data-sem'); toggle(); $('lpHasil').hidden = true; });
   });
 
+  // Helper generik penyusun HTML tabel pratinjau dengan sanitasi U.esc pada setiap sel.
   function tabel(judul, kolom, baris) {
     var th = kolom.map(function (k) { return '<th class="px-3 py-2 text-[10px] font-bold text-gray-500 uppercase text-left">' + U.esc(k[0]) + '</th>'; }).join('');
     var tr = baris.map(function (r) {
@@ -27,6 +32,7 @@
     return '<h4 class="text-sm font-bold text-gray-800 mb-2 mt-1">' + judul + '</h4><table class="w-full mb-5"><thead class="bg-gray-50"><tr>' + th + '</tr></thead><tbody>' + tr + '</tbody></table>';
   }
 
+  // Merender hasil pratinjau JSON dari GET /api/guru/laporan sesuai jenis laporan (semua, absensi, atau nilai).
   function tampil(d) {
     var k = (d.kelas && d.kelas[0]) || { absensi: [], nilai: [] };
     var jenis = $('lpJenis').value;
@@ -43,12 +49,14 @@
     var el = $('lpHasil'); el.innerHTML = h; el.hidden = false;
   }
 
+  // Wrapper eksekusi aksi laporan: memastikan tahun ajaran aktif tersedia dan menonaktifkan tombol selama request berjalan.
   function jalankan(btn, fn) {
     if (!st.tahunAjaran) { pesan('Tahun ajaran aktif belum tersedia.'); return; }
     pesan(''); btn.disabled = true;
     fn().then(null, function (err) { pesan(U.pesanGalat(err)); }).then(function () { btn.disabled = false; });
   }
 
+  // Tombol Pratinjau -> memanggil L.preview() (GET /api/guru/laporan); Tombol Unduh -> L.unduhDanSimpan() (GET /api/guru/laporan/export).
   $('lpPratinjau').addEventListener('click', function () {
     jalankan(this, function () { return L.preview({ semester: st.semester, tahunAjaran: st.tahunAjaran, idSiswa: $('lpSiswa').value, idMapel: $('lpMapel').value }).then(tampil); });
   });
@@ -58,6 +66,7 @@
     });
   });
 
+  // Inisialisasi: baca tahun ajaran/semester aktif dari S.me dan isi opsi filter siswa & mapel dari SIKESA.referensi.
   toggle();
   S.me.then(function (me) {
     if (!me) return;

@@ -2,15 +2,18 @@
  * SI-KESA PWA Guru | halaman Nilai (input per mapel/semester/jenis + rekap).
  * Memakai SIKESA.nilai, SIKESA.referensi, SIKESA.ui.
  */
+// Controller halaman Nilai: mengelola tab Input (UH/ASTS/ASAS) dan tab Rekap pivot per mata pelajaran & semester.
 (function () {
   'use strict';
   var S = window.SIKESA, N = S.nilai, U = S.ui;
   var $ = function (id) { return document.getElementById(id); };
 
+  // State halaman: filter aktif (semester, mapel, jenis, nomor UH), data referensi, daftar nilai, dan flag nomorManual.
   var st = { semester: 'ganjil', idMapel: null, jenis: 'UH', nomorUh: 1, siswa: [], mapel: [], items: [], tab: 'input', memuat: false, nomorManual: false };
 
   function info(teks) { var b = $('infoNilai'); b.hidden = !teks; b.textContent = teks || ''; }
 
+  // Mengatur perpindahan tab Input vs Rekap; pemilih jenis penilaian dan nomor UH hanya tampil di tab Input.
   function setTab(t) {
     st.tab = t;
     var aktif = 'pb-3 border-b-2 border-[#eba048] text-[#eba048] font-bold text-sm';
@@ -23,6 +26,7 @@
     $('grupNomorUh').hidden = t !== 'input' || st.jenis !== 'UH';
   }
 
+  // Memperbarui gaya tombol aktif UH/ASTS/ASAS dan menampilkan input nomor UH khusus untuk jenis UH.
   function tombolJenis() {
     document.querySelectorAll('#grupJenis [data-jenis]').forEach(function (b) {
       var on = b.getAttribute('data-jenis') === st.jenis;
@@ -32,6 +36,7 @@
     $('grupNomorUh').hidden = st.tab !== 'input' || st.jenis !== 'UH';
   }
 
+  // Mencari entri nilai yang sudah tersimpan pada st.items untuk siswa, jenis, dan (khusus UH) nomor UH aktif.
   function cari(idSiswa) {
     for (var i = 0; i < st.items.length; i++) {
       var n = st.items[i];
@@ -40,6 +45,7 @@
     return null;
   }
 
+  // Merender daftar input angka 0-100 per siswa (menyimpan data-awal untuk deteksi diff; tombol hapus hanya untuk UH).
   function renderInput() {
     var el = $('daftarNilai');
     if (!st.mapel.length) { el.innerHTML = '<div class="bg-white rounded-xl p-10 text-center text-sm text-gray-500 border border-gray-100">Belum ada mata pelajaran. Hubungi Admin untuk menambahkannya.</div>'; $('btnSimpanNilai').disabled = true; return; }
@@ -60,6 +66,7 @@
     }).join('');
   }
 
+  // Merender tabel rekap pivot seluruh siswa x kolom UH 1..N, ASTS, dan ASAS memakai SIKESA.nilai.rekapPerSiswa().
   function renderRekap() {
     var el = $('rekapNilai');
     if (!st.siswa.length) { el.innerHTML = '<p class="p-8 text-center text-sm text-gray-500">Belum ada siswa aktif.</p>'; return; }
@@ -81,12 +88,14 @@
 
   function render() { renderInput(); renderRekap(); }
 
+  // Mengisi nomor UH saran otomatis (maks + 1) jika guru belum mengetik nomor UH secara manual.
   function saranNomor() {
     if (st.jenis !== 'UH' || st.nomorManual) return;
     st.nomorUh = N.nomorUhBerikutnya(st.items);
     $('inpNomorUh').value = st.nomorUh;
   }
 
+  // Mengambil seluruh baris nilai satu mapel & semester (GET /api/guru/nilai via N.semua), lalu perbarui saran & tampilan.
   function muatNilai() {
     if (!st.idMapel) { st.items = []; render(); return Promise.resolve(); }
     st.memuat = true; info('');
@@ -98,11 +107,13 @@
     });
   }
 
+  // Menyimpan hanya kolom nilai yang terisi dan berubah dari data-awal secara berurutan (PUT jika ada, POST jika baru).
   function simpan() {
     var inputs = Array.prototype.slice.call(document.querySelectorAll('#daftarNilai input[data-siswa]'));
     var kerja = [];
     inputs.forEach(function (inp) {
       var v = inp.value.trim();
+      // Lewati input kosong atau yang nilainya sama dengan nilai awal dari server (hemat request).
       if (v === '' || v === inp.getAttribute('data-awal')) return;
       kerja.push({ id: Number(inp.getAttribute('data-siswa')), nilai: Number(v), mentah: v, nama: inp.getAttribute('aria-label').replace('Nilai ', '') });
     });
@@ -123,6 +134,7 @@
   }
 
   /* ---------- peristiwa ---------- */
+  // Event ganti tab, semester, mapel, jenis penilaian, nomor UH manual, hapus UH (DELETE), dan tombol simpan massal.
   $('tabInput').addEventListener('click', function () { setTab('input'); });
   $('tabRekap').addEventListener('click', function () { setTab('rekap'); });
   $('selSemester').addEventListener('change', function (e) { st.semester = e.target.value; st.nomorManual = false; muatNilai(); });
@@ -148,6 +160,7 @@
   });
 
   /* ---------- mulai ---------- */
+  // Inisialisasi: set semester default aktif, muat paralel referensi siswa & mapel, lalu muat nilai mapel pertama.
   setTab('input'); tombolJenis();
   S.me.then(function (me) {
     if (!me || !me.kelas) return;

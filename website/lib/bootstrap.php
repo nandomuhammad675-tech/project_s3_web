@@ -31,13 +31,13 @@ function base_url(string $path = ''): string
 }
 
 /** URL file di public/assets (+ ?v=waktu-ubah supaya cache browser ikut diperbarui). */
-function asset(string $path): string
+function asset(string $path): string // Bangun URL CSS/JS/gambar + cache-busting otomatis (?v=timestamp)
 {
-    $file = __DIR__ . '/../public/assets/' . ltrim($path, '/');
-    return base_url('assets/' . ltrim($path, '/')) . (is_file($file) ? '?v=' . filemtime($file) : '');
+    $file = __DIR__ . '/../public/assets/' . ltrim($path, '/'); // Cek lokasi file fisik di folder public/assets/
+    return base_url('assets/' . ltrim($path, '/')) . (is_file($file) ? '?v=' . filemtime($file) : ''); // Tambah ?v= agar browser langsung muat CSS baru
 }
 
-function esc($text): string
+function esc($text): string // ANTI-XSS: ubah karakter berbahaya (<, >, ", ') jadi entitas HTML aman sebelum ditampilkan
 {
     return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
 }
@@ -46,37 +46,37 @@ function esc($text): string
  * SATU-SATUNYA peta halaman. kunci menu => nilai ?page= (= nama folder di views/).
  * Navbar, footer, dan semua tautan memakai page_url(kunci); jangan menulis alamat halaman di tempat lain.
  */
-function page_map(): array
+function page_map(): array // Peta resmi kunci menu -> nama folder di website/views/
 {
     return [
-        'home'    => '',
-        'profil'  => 'guru',
-        'berita'  => 'kegiatan',
-        'program' => 'program-pembiasaan',
-        'ekstra'  => 'ekstrakurikuler',
-        'galeri'  => 'galeri',
-        'mading'  => 'mading',
-        'kontak'  => 'kontak',
-        'ppdb'    => 'ppdb',
+        'home'    => '', // Beranda (tanpa ?page=)
+        'profil'  => 'guru', // Menu Profil -> views/guru/index.php
+        'berita'  => 'kegiatan', // Menu Berita -> views/kegiatan/index.php
+        'program' => 'program-pembiasaan', // Menu Program -> views/program-pembiasaan/index.php
+        'ekstra'  => 'ekstrakurikuler', // Menu Ekstra -> views/ekstrakurikuler/index.php
+        'galeri'  => 'galeri', // Menu Galeri -> views/galeri/index.php
+        'mading'  => 'mading', // Menu Mading -> views/mading/index.php
+        'kontak'  => 'kontak', // Menu Hubungi Kami -> views/kontak/index.php
+        'ppdb'    => 'ppdb', // Tombol Daftar PPDB -> views/ppdb/index.php
     ];
 }
 
 /** Alamat yang mungkin diketik/ditautkan orang -> nama folder sebenarnya (dialihkan 301 oleh router). */
-function page_alias(): array
+function page_alias(): array // Alias URL singkat -> nama folder resmi
 {
     return ['profil' => 'guru', 'berita' => 'kegiatan', 'program' => 'program-pembiasaan', 'ekstra' => 'ekstrakurikuler'];
 }
 
 /** page_url('berita') -> .../?page=kegiatan ; page_url('berita', ['hal' => 2], 'berita') -> .../?page=kegiatan&hal=2#berita */
-function page_url(string $key, array $params = [], string $anchor = ''): string
+function page_url(string $key, array $params = [], string $anchor = ''): string // Generator link antar halaman website
 {
-    $page = page_map()[$key] ?? '';
-    $q = ($page !== '' ? ['page' => $page] : []) + $params;
+    $page = page_map()[$key] ?? ''; // Cari nama folder dari page_map()
+    $q = ($page !== '' ? ['page' => $page] : []) + $params; // Gabung ?page= dengan parameter tambahan (mis. hal, slug)
     return base_url('') . ($q ? '?' . http_build_query($q, '', '&', PHP_QUERY_RFC3986) : '') . ($anchor !== '' ? '#' . $anchor : '');
 }
 
 /** 2026-10-05 -> "5 Oktober 2026" (format tampilan Indonesia). */
-function tanggal_id(?string $ymd): string
+function tanggal_id(?string $ymd): string // Ubah format tanggal MySQL YYYY-MM-DD jadi format Indonesia
 {
     static $bulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     $t = $ymd ? strtotime($ymd) : false;
@@ -93,17 +93,17 @@ function tanggal_id(?string $ymd): string
  *
  * Opsi: title, current (menu aktif), css / js (nama berkas, atau daftar nama, di assets/css/pages & assets/js), description.
  */
-function layout_start(array $opt = []): void
+function layout_start(array $opt = []): void // Mulai tampung HTML isi halaman ke output buffer
 {
-    $GLOBALS['__layout'] = $opt;
-    ob_start();
+    $GLOBALS['__layout'] = $opt; // Simpan judul, menu aktif, CSS & JS khusus halaman
+    ob_start(); // Mulai rekam output HTML (<main>...</main>)
 }
 
-function layout_end(): void
+function layout_end(): void // Selesai rekam HTML lalu bungkus dengan kerangka views/layouts/main.php
 {
-    $content = (string) ob_get_clean();
-    $opt     = $GLOBALS['__layout'] ?? [];
-    require __DIR__ . '/../views/layouts/main.php';
+    $content = (string) ob_get_clean(); // Ambil seluruh isi HTML yang tadi direkam
+    $opt     = $GLOBALS['__layout'] ?? []; // Ambil opsi halaman
+    require __DIR__ . '/../views/layouts/main.php'; // Render halaman utuh (head + navbar + $content + footer)
 }
 
 

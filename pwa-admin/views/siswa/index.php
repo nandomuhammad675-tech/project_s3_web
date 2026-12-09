@@ -1,6 +1,8 @@
 <?php
+// Halaman Data Siswa (dikendalikan siswa.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
+<!-- Header halaman & tombol Impor Excel (#btn-impor) serta Tambah Siswa (#btn-tambah) -->
 <div class="page__head page__head--row">
   <div>
     <h1>Data Siswa</h1>
@@ -12,6 +14,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </div>
 
+<!-- Kartu tabel siswa: cari (#sw-search), filter status (#sw-status) & kelas (#sw-kelas), & sort (data-sort) -->
 <section class="table-card" aria-label="Daftar siswa">
   <div class="toolbar">
     <div class="toolbar__search" role="search">
@@ -58,6 +61,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </table>
   </div>
 
+  <!-- Wadah status kosong/error (#sw-state) & paginasi (#sw-footer/#sw-count/#sw-pager) -->
   <div class="state-box" id="sw-state" hidden></div>
 
   <div class="pager-bar" id="sw-footer" hidden>
@@ -66,6 +70,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
+<!-- Muat modal form siswa, modal impor Excel + pustaka SheetJS (xlsx), & modal konfirmasi hapus (#dlg-hapus) -->
 <?php require __DIR__ . '/form.php'; ?>
 <?php require __DIR__ . '/impor.php'; ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous" defer></script>

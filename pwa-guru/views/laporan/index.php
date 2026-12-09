@@ -1,16 +1,19 @@
 <?php 
+// Halaman Laporan Kelas: filter, pratinjau tabel, dan unduh file Excel rekap absensi & nilai semester aktif
 // Konfigurasi Halaman & Menu
 $active_menu = 'laporan';
 $page_title = 'Laporan';
-$page_scripts = ['laporan.js', 'page-laporan.js'];
+$page_scripts = ['laporan.js', 'page-laporan.js']; // Modul API ekspor/pratinjau & pengontrol UI laporan
 
 // Panggil Layout Header & Sidebar
 require_once __DIR__ . '/../layouts/header.php';
 require_once __DIR__ . '/../layouts/sidebar.php'; 
 ?>
+<!-- Flag halaman: membutuhkan data kelas wali aktif (dicek app.js) -->
 <script>window.SIKESA_PAGE = { butuhKelas: true };</script>
 
 <!-- WRAPPER UTAMA -->
+<!-- Latar krem SI-KESA (bg-[#f7f6f0]) dengan scroll hanya di dalam <main> -->
 <div class="flex-1 flex flex-col h-full relative overflow-hidden bg-[#f7f6f0]">
     
     <!-- Topbar -->
@@ -20,6 +23,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
     <main class="flex-1 overflow-y-auto px-10 py-6 flex flex-col relative">
         
         <!-- Header Halaman (Standar Seragam) -->
+        <!-- Judul data-kelas-awalan otomatis ditambah nama kelas oleh app.js -->
         <div class="shrink-0 mb-5">
             <h2 class="text-[26px] font-bold text-[#1f2937] mb-1 leading-tight" data-kelas-awalan="Laporan Kelas">Laporan Kelas</h2>
             <p class="text-[13px] text-gray-500">Pratinjau dan unduh data kelas tahun aktif.</p>
@@ -43,6 +47,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
                 </div>
 
                 <!-- Input: Tahun Ajaran (Readonly) -->
+                <!-- #lpTahun: diisi otomatis tahun ajaran aktif oleh page-laporan.js -->
                 <div class="mb-3">
                     <label class="text-xs font-bold text-[#1f2937] mb-1 block">Tahun Ajaran</label>
                     <div class="w-full border border-gray-200 rounded-xl px-3 py-2 text-[13px] text-[#1f2937] bg-gray-50/50 flex items-center justify-between">
@@ -52,6 +57,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
                 </div>
 
                 <!-- Input: Semester (Toggle) -->
+                <!-- Tombol pill [data-sem="ganjil|genap"] (aktif oranye bg-[#eba048], ditangani page-laporan.js) -->
                 <div class="mb-3">
                     <label class="text-xs font-bold text-[#1f2937] mb-1 block">Semester</label>
                     <div class="inline-flex bg-[#f7f6f0] rounded-full p-1 items-center">
@@ -65,6 +71,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
                 </div>
 
                 <!-- Input: Kelas (Readonly) -->
+                <!-- #lpKelas: diisi otomatis kelas wali oleh page-laporan.js -->
                 <div class="mb-4">
                     <label class="text-xs font-bold text-[#1f2937] mb-1 block">Kelas</label>
                     <div class="w-full border border-gray-200 rounded-xl px-3 py-2 text-[13px] text-[#1f2937] bg-gray-50/50 flex items-center justify-between">
@@ -73,6 +80,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
                     </div>
                 </div>
 
+                <!-- Filter tambahan laporan: #lpSiswa (pilihan siswa), #lpMapel (pilihan mapel), & #lpJenis (isi sheet Excel) -->
                 <div class="mb-4 grid grid-cols-1 gap-3">
                     <div>
                         <label class="text-xs font-bold text-[#1f2937] mb-1 block" for="lpSiswa">Siswa</label>
@@ -98,9 +106,11 @@ require_once __DIR__ . '/../layouts/sidebar.php';
 
                 <div class="w-full h-[1px] bg-gray-100 mb-4"></div> <!-- Garis Pembatas -->
 
+                <!-- #lpPesan: banner status/error saat memuat pratinjau atau mengunduh Excel -->
                 <div id="lpPesan" hidden class="mb-4 rounded-xl px-3 py-2 text-xs font-medium"></div>
 
                 <!-- Aksi Tombol -->
+                <!-- #lpPratinjau (outline hijau border-[#455a2d]) & #lpUnduh (oranye bg-[#eba048]) ditangani page-laporan.js -->
                 <div class="flex items-center justify-end gap-2.5">
                     <button type="button" id="lpPratinjau" class="px-4 py-2 rounded-xl border border-[#455a2d] text-[#455a2d] font-bold text-xs hover:bg-[#f7f6f0] transition flex items-center gap-1.5">
                         <i class="ph ph-eye text-sm"></i> Lihat Pratinjau
@@ -112,6 +122,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
                 
             </div>
 
+            <!-- #lpHasil: wadah tabel pratinjau laporan (overflow-x-auto, dirender page-laporan.js saat klik Pratinjau) -->
             <div id="lpHasil" hidden class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-3.5 overflow-x-auto"></div>
 
             <!-- Alert Peringatan (Kuning) -->

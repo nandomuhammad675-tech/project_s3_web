@@ -1,3 +1,4 @@
+// Modul Penempatan Siswa (Riwayat Kelas): tampilkan daftar penempatan, tempatkan siswa ke kelas tahun aktif, ubah nomor absen, dan hapus koreksi.
 /* SI-KESA PWA Admin | Penempatan Siswa / Riwayat Kelas (dokumen 01 bagian 3.5)
  * Tabel: Tahun, Kelas, Nomor Absen, NISN, Nama, Status Siswa, Aksi. Filter: tahun, kelas.
  * Tempatkan: siswa baru/aktif yang belum punya kelas, hanya ke tahun aktif.
@@ -79,6 +80,7 @@
   function cmpText(a, b) { return String(a).localeCompare(String(b), 'id', { sensitivity: 'base', numeric: true }); }
 
   /* ---------- data ---------- */
+  // State data utama: daftar tahun ajaran, daftar kelas, dan seluruh riwayat penempatan siswa.
   var tahunList = [], kelasList = [], all = [];
 
   function normTA(r) {
@@ -142,6 +144,7 @@
     return null;
   }
 
+  // Memanggil API GET semua halaman paginasi untuk endpoint tertentu.
   function fetchAll(path) {
     return Api.get(path).then(function (res) {
       var rows = toList(res);
@@ -161,6 +164,7 @@
       elCount = $('rk-count'), elPager = $('rk-pager'), elSearch = $('rk-search'),
       elTahun = $('rk-tahun'), elKelas = $('rk-kelas');
 
+  // State tampilan & filter: kata cari, filter tahun & kelas, halaman aktif, serta preset id siswa dari parameter URL (?siswa=).
   var query = '', tahunFilter = '', kelasFilter = '', page = 1, loadState = 'loading', firstLoad = true;
   var presetSiswa = '';
   try { presetSiswa = new URLSearchParams(window.location.search).get('siswa') || ''; } catch (e) { presetSiswa = ''; }
@@ -184,6 +188,7 @@
   }
 
   /* ---------- muat data ---------- */
+  // Muat data tahun ajaran, kelas, dan riwayat kelas via API GET paralel, lalu render tabel (dan buka modal jika ada preset siswa).
   function load(silent) {
     if (!silent) { loadState = 'loading'; render(); }
     return Promise.all([fetchAll(E.tahunAjaran), fetchAll(E.kelas), fetchAll(E.riwayatKelas)]).then(function (r) {
@@ -210,6 +215,7 @@
   }
 
   /* ---------- tampilan daftar ---------- */
+  // Saring daftar penempatan menurut tahun, kelas, dan kata cari (NISN/nama), lalu urutkan berdasarkan tahun, kelas, dan nomor absen.
   function filtered() {
     var q = query.trim().toLowerCase();
     var rows = all.filter(function (r) {
@@ -226,6 +232,7 @@
 
   function showState(html) { elState.innerHTML = html; elState.hidden = !html; }
 
+  // Render tabel penempatan siswa, state loading/error/kosong, dan navigasi paginasi.
   function render(errMsg) {
     var i;
     if (loadState === 'loading') {
@@ -294,6 +301,7 @@
   }
 
   /* ---------- cari, filter, halaman ---------- */
+  // Event handler pencarian (debounce 150ms), filter tahun/kelas, paginasi, retry/reset, dan tombol aksi baris (edit absen/hapus).
   var timer = null;
   elSearch.addEventListener('input', function () {
     clearTimeout(timer);
@@ -337,6 +345,7 @@
   var F = { cari: $('rk-f-cari'), siswa: $('rk-f-siswa'), tahun: $('rk-f-tahun'), kelas: $('rk-f-kelas'), absen: $('rk-f-absen') };
   var errBox = { siswa: $('rk-f-siswa-err'), tahun: $('rk-f-tahun-err'), kelas: $('rk-f-kelas-err'), absen: $('rk-f-absen-err') };
   var btnSave = $('rk-save'), elFormMsg = $('rk-form-msg');
+  // State modal form: item yang diedit (null = penempatan baru), daftar siswa kandidat, dan status muat siswa.
   var editing = null, saving = false;
   var siswaPool = [], siswaState = 'idle', wantSiswa = '';
 
@@ -375,6 +384,7 @@
     F.kelas.innerHTML = h;
   }
 
+  // Muat data siswa (GET siswa) lalu saring hanya siswa berstatus baru/aktif yang belum memiliki penempatan di tahun aktif.
   /* Siswa: status baru atau aktif, belum punya kelas tahun aktif. Lulus dan pindah tidak ditampilkan. */
   function loadSiswa() {
     siswaState = 'loading'; renderSiswa();
@@ -394,6 +404,7 @@
     });
   }
 
+  // Render opsi dropdown siswa di dalam modal sesuai input pencarian cepat.
   function renderSiswa() {
     if (editing) return;
     var cur = F.siswa.value;
@@ -416,6 +427,7 @@
     }
   }
 
+  // Buka dialog form penempatan baru atau ubah nomor absen (saat ubah, pilihan siswa/tahun/kelas dikunci).
   function openForm(item, preset) {
     editing = item || null;
     clearErrors();
@@ -447,12 +459,14 @@
     (isEdit ? F.absen : F.cari).focus();
   }
 
+  // Event handler tombol Tempatkan Siswa, Batal, filter pencarian siswa, dan ganti tahun ajaran di modal.
   $('btn-tambah').addEventListener('click', function () { openForm(null); });
   $('rk-cancel').addEventListener('click', function () { if (!saving) dlg.close(); });
   dlg.addEventListener('cancel', function (ev) { if (saving) ev.preventDefault(); });
   F.cari.addEventListener('input', renderSiswa);
   F.tahun.addEventListener('change', renderKelasForm);
 
+  // Event handler submit form: validasi pilihan wajib & nomor absen positif, lalu kirim POST (tempatkan) atau PUT (ubah absen).
   /* Validasi di layar hanya pelengkap; server yang menentukan. */
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
@@ -499,6 +513,7 @@
 
   function setDelBusy(on) { delBusy = on; dOk.disabled = on; dOk.textContent = on ? 'Menghapus...' : 'Hapus'; }
 
+  // Buka modal konfirmasi hapus penempatan (untuk koreksi salah tempat).
   function openDelete(item) {
     deleting = item;
     $('dlg-hapus-title').textContent = 'Hapus Penempatan';
@@ -520,6 +535,7 @@
     return !all.some(function (r) { return String(r.idSiswa) === String(item.idSiswa) && String(r.id) !== String(item.id); });
   }
 
+  // Event handler konfirmasi hapus: kirim DELETE ke API riwayat kelas dan tampilkan info 409 jika sudah punya riwayat data.
   dOk.addEventListener('click', function () {
     if (delBusy || !deleting) return;
     setDelBusy(true);
@@ -544,5 +560,6 @@
     }).then(function () { setDelBusy(false); });
   });
 
+  // Muat data awal saat halaman dibuka.
   load();
 })();

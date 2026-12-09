@@ -1,6 +1,8 @@
 <?php
+// Halaman Penempatan Siswa / Riwayat Kelas (dikendalikan riwayat-kelas.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
+<!-- Header halaman & tombol #btn-tambah untuk membuka modal Tempatkan Siswa -->
 <div class="page__head page__head--row">
   <div>
     <h1>Penempatan Siswa</h1>
@@ -14,6 +16,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <span>Untuk memindahkan kelas, hubungi pengembang.</span>
 </div>
 
+<!-- Kartu tabel penempatan: cari (#rk-search), filter tahun (#rk-tahun) & kelas (#rk-kelas), & isi (#rk-body) -->
 <section class="table-card" aria-label="Daftar penempatan siswa">
   <div class="toolbar">
     <div class="toolbar__search" role="search">
@@ -53,6 +56,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </table>
   </div>
 
+  <!-- Wadah status kosong/error (#rk-state) & paginasi (#rk-footer/#rk-count/#rk-pager) -->
   <div class="state-box" id="rk-state" hidden></div>
 
   <div class="pager-bar" id="rk-footer" hidden>
@@ -66,5 +70,6 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
+<!-- Muat modal form penempatan siswa & modal konfirmasi hapus (#dlg-hapus) -->
 <?php require __DIR__ . '/form.php'; ?>
 <?php $delId = 'dlg-hapus'; require __DIR__ . '/../partials/modal-confirm-delete.php'; ?>

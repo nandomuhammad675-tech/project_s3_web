@@ -1,4 +1,5 @@
 <?php
+// Halaman Kelola Akun & Ganti Password (dikendalikan akun.js); helper $pass menyertakan tombol data-toggle-pass
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 $pass = function (string $id, string $label, string $auto, string $hint = '') {
     return '<div class="field"><label for="' . $id . '">' . $label . '</label>' .
@@ -9,6 +10,7 @@ $pass = function (string $id, string $label, string $auto, string $hint = '') {
         '<div class="field__error" id="' . $id . '-err" hidden></div></div>';
 };
 ?>
+<!-- Header halaman & tombol #ac-btn-add untuk membuka modal Tambah Admin -->
 <div class="page__head page__head--row">
   <div>
     <h1>Akun</h1>
@@ -17,12 +19,13 @@ $pass = function (string $id, string $label, string $auto, string $hint = '') {
   <button type="button" class="btn btn--amber" id="ac-btn-add"><?= $ico('plus', 'ico--sm') ?> Tambah Admin</button>
 </div>
 
+<!-- Tab navigasi halaman Akun (atribut data-tab dipakai akun.js untuk tukar panel) -->
 <div class="ac-tabs" role="tablist" aria-label="Pengelolaan akun">
   <button type="button" class="ac-tab" role="tab" id="tab-akun" data-tab="akun" aria-controls="panel-akun" aria-selected="true">Kelola Akun</button>
   <button type="button" class="ac-tab" role="tab" id="tab-password" data-tab="password" aria-controls="panel-password" aria-selected="false" tabindex="-1">Ganti Password Saya</button>
 </div>
 
-<!-- Tab 1: Kelola Akun -->
+<!-- Tab 1: Kelola Akun (isi tabel #ac-body, status #ac-state, & paginasi #ac-pager diisi akun.js) -->
 <section class="table-card" id="panel-akun" role="tabpanel" aria-labelledby="tab-akun">
   <div class="table-wrap">
     <table class="table table--akun" id="ac-table">
@@ -54,7 +57,7 @@ $pass = function (string $id, string $label, string $auto, string $hint = '') {
   <div class="table-note"><?= $ico('lock', 'ico--sm') ?> Saat password direset: “Password diganti. Sesi lama akun ini berakhir.”</div>
 </section>
 
-<!-- Tab 2: Ganti Password Saya -->
+<!-- Tab 2: Ganti Password Saya (form #ac-form-pw: #ac-pw-old, #ac-pw-new, #ac-pw-new2, tombol #ac-pw-save) -->
 <section class="card ac-pw" id="panel-password" role="tabpanel" aria-labelledby="tab-password" hidden>
   <h2>Ganti Password Saya</h2>
   <p class="ac-pw__lead">Gunakan password yang sulit ditebak. Setelah berhasil, Anda tetap masuk di perangkat ini.</p>
@@ -69,4 +72,5 @@ $pass = function (string $id, string $label, string $auto, string $hint = '') {
   </form>
 </section>
 
+<!-- Muat 3 dialog modal akun (tambah admin, reset password, ubah status) -->
 <?php require __DIR__ . '/form.php'; ?>

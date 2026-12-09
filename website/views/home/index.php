@@ -1,10 +1,10 @@
 <?php
-require_once __DIR__ . '/../../lib/bootstrap.php';
-require_once __DIR__ . '/../../lib/api.php';
+require_once __DIR__ . '/../../lib/bootstrap.php'; // Muat helper layout, esc(), asset(), page_url()
+require_once __DIR__ . '/../../lib/api.php'; // Muat pemanggil API Backend (GET /api/public/*)
 
 /**
  * Halaman Home - SD Negeri Kedungsari 1
- * Tes: taruh di website/public/home.php, buka http://localhost/project_s3_web/website/public/home.php
+ * Tes: taruh di website/public/home.php, buka http://localhost/si-kesa/website/public/home.php
  * Pakai sebagai halaman utama: salin seluruh isinya ke website/views/home/index.php
  */
 
@@ -49,28 +49,28 @@ $visi = $data['visi'];
 $misi = $data['misi'];
 
 // 3 kegiatan & prestasi terbaru (event status_tampil = 1; terbaru di atas). null = API tidak terjangkau
-$berita = sikesa_event(null, 1, 3);
+$berita = sikesa_event(null, 1, 3); // Ambil 3 event terbaru dari GET /api/public/event
 
 // Cuplikan program pembiasaan (null = API tidak terjangkau)
-$HARI    = ['senin' => 'Senin', 'selasa' => 'Selasa', 'rabu' => 'Rabu', 'kamis' => 'Kamis', 'jumat' => "Jum'at", 'sabtu' => 'Sabtu'];
-$program = sikesa_program();
+$HARI    = ['senin' => 'Senin', 'selasa' => 'Selasa', 'rabu' => 'Rabu', 'kamis' => 'Kamis', 'jumat' => "Jum'at", 'sabtu' => 'Sabtu']; // Peta label hari Indonesia
+$program = sikesa_program(); // Ambil 6 program pembiasaan dari GET /api/public/program-pembiasaan
 
 // Ekstrakurikuler (nama + deskripsi + ikon dari database) dan 3 foto galeri mandiri
-$ekstra = array_slice(sikesa_ekskul(require __DIR__ . '/../ekstrakurikuler/data.php'), 0, 6);
-$galeri = array_slice(sikesa_galeri(require __DIR__ . '/../galeri/data.php'), 0, 3);
+$ekstra = array_slice(sikesa_ekskul(require __DIR__ . '/../ekstrakurikuler/data.php'), 0, 6); // Ambil maks 6 ekstra dari API (fallback data.php)
+$galeri = array_slice(sikesa_galeri(require __DIR__ . '/../galeri/data.php'), 0, 3); // Ambil maks 3 foto galeri dari API (fallback data.php)
 
 // Video profil: hanya tampil bila video_profil_url (pengaturan_sistem) berisi alamat YouTube yang valid
-$youtubeId = sikesa_youtube_id();
+$youtubeId = sikesa_youtube_id(); // Ambil ID YouTube dari GET /api/public/pengaturan
 
 // Kepala Sekolah: Guru berjabatan "Kepala Sekolah" di database
-$kepsek = sikesa_kepsek();
+$kepsek = sikesa_kepsek(); // Cari guru berjabatan Kepala Sekolah dari GET /api/public/guru
 
-layout_start([
-    'title'       => 'SD Negeri Kedungsari 1',
-    'current'     => 'home',
-    'description' => 'Website resmi SD Negeri Kedungsari 1 - Cerdas, Berkarakter, Berprestasi',
-    'css'         => 'home',
-    'js'          => 'home',
+layout_start([ // Mulai bungkus halaman dengan template views/layouts/main.php
+    'title'       => 'SD Negeri Kedungsari 1', // Judul tab browser
+    'current'     => 'home', // Tandai menu "Beranda" aktif di navbar
+    'description' => 'Website resmi SD Negeri Kedungsari 1 - Cerdas, Berkarakter, Berprestasi', // Deskripsi SEO
+    'css'         => 'home', // Muat CSS khusus assets/css/pages/home.css
+    'js'          => 'home', // Muat JS khusus assets/js/home.js (carousel berita & tombol play YouTube)
 ]);
 ?>
 
@@ -251,14 +251,14 @@ layout_start([
                 </p>
 
                 <div class="portal-card__actions">
-                    <a href="http://localhost/project_s3_web/pwa-guru/index.php?hal=login" class="btn-portal btn-portal--green">
+                    <a href="http://localhost/si-kesa/pwa-guru/index.php?hal=login" class="btn-portal btn-portal--green">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                         </svg>
                         <span>Login Admin</span>
                     </a>
 
-                    <a href="http://localhost/project_s3_web/pwa-guru/index.php?hal=login" class="btn-portal btn-portal--outline">
+                    <a href="http://localhost/si-kesa/pwa-guru/index.php?hal=login" class="btn-portal btn-portal--outline">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                             <circle cx="12" cy="7" r="4"/>

@@ -1,6 +1,8 @@
 <?php
+// Halaman Tahun Ajaran (dikendalikan tahun-ajaran.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
+<!-- Header halaman & tombol #btn-tambah untuk membuka modal Tambah Tahun Ajaran -->
 <div class="page__head page__head--row">
   <div>
     <h1>Tahun Ajaran</h1>
@@ -9,6 +11,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <button type="button" class="btn btn--amber" id="btn-tambah"><?= $ico('plus', 'ico--sm') ?> Tambah Tahun Ajaran</button>
 </div>
 
+<!-- Kartu tabel tahun ajaran: cari (#ta-search), reset (#ta-reset), & urut kolom (data-sort="nama") -->
 <section class="table-card" aria-label="Daftar tahun ajaran">
   <div class="toolbar">
     <div class="toolbar__search" role="search">
@@ -37,6 +40,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </table>
   </div>
 
+  <!-- Wadah status kosong/error (#ta-state) & paginasi (#ta-footer/#ta-count/#ta-pager) -->
   <div class="state-box" id="ta-state" hidden></div>
 
   <div class="pager-bar" id="ta-footer" hidden>
@@ -45,5 +49,6 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
+<!-- Muat modal tahun ajaran (form, ganti semester, aktivasi) & modal konfirmasi hapus (#dlg-hapus) -->
 <?php require __DIR__ . '/form.php'; ?>
 <?php $delId = 'dlg-hapus'; require __DIR__ . '/../partials/modal-confirm-delete.php'; ?>

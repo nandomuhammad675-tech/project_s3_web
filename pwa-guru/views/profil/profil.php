@@ -1,9 +1,10 @@
 <?php 
+// Halaman Profil Saya: menampilkan data akun guru (readonly) dan tautan menuju halaman ganti password
 // 1. Konfigurasi Halaman & Menu Aktif
 $active_menu = 'profil';
 $page_title  = 'Profil Saya';
 
-$page_scripts = ['page-akun.js'];
+$page_scripts = ['page-akun.js']; // Skrip pengisi avatar inisial, nama, peran, kelas wali, & tahun ajaran
 
 // Panggil Layout Header & Sidebar (Sesuaikan path jika perlu)
 require_once __DIR__ . '/../layouts/header.php';
@@ -25,9 +26,11 @@ require_once __DIR__ . '/../layouts/sidebar.php';
             <p class="text-[13px] text-gray-500">Kelola informasi data diri Anda.</p>
         </div>
 
+        <!-- Container kartu profil dibatasi lebar max-w-4xl -->
         <div class="space-y-3.5 shrink-0 mb-10 max-w-4xl">
             
             <!-- 1. KARTU HEADER PROFIL -->
+            <!-- #akInisial (lingkaran hijau bg-[#455a2d]), #akNama, & #akPeran diisi oleh page-akun.js -->
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-5">
                 <div id="akInisial" class="w-16 h-16 rounded-full bg-[#455a2d] text-white font-bold text-xl flex items-center justify-center shrink-0">
                     --
@@ -42,6 +45,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
             </div>
 
             <!-- 2. INFORMASI DATA DIRI -->
+            <!-- Grid 2 kolom (md:grid-cols-2): #akNamaIn, #akUser, #akKelas, & #akTa diisi readonly oleh page-akun.js -->
             <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
                 <div class="flex items-center gap-2.5 mb-5 pb-3 border-b border-gray-100">
                     <i class="ph ph-user-circle text-xl text-[#eba048]"></i>
@@ -57,6 +61,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
                 <p class="text-[11px] text-gray-400 mt-3">NIP, email, dan nomor telepon dikelola oleh Admin sekolah.</p>
 
                 <!-- Tombol Aksi: Ganti Password -->
+                <!-- Tautan outline hijau (border-[#455a2d]) menuju halaman ubah-password -->
                 <div class="flex items-center justify-end gap-3 mt-6">
                     <a href="<?= sk_url('password') ?>" class="px-5 py-2.5 rounded-xl border border-[#455a2d] text-[#455a2d] font-bold text-xs hover:bg-[#f7f6f0] transition flex items-center gap-1.5">
                         <i class="ph ph-lock-key text-base"></i> Ganti Password

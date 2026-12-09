@@ -5,18 +5,18 @@ require_once __DIR__ . '/../../lib/api.php';
  * Detail Ekstrakurikuler: ?page=ekstrakurikuler&slug=<slug> (diteruskan oleh index.php).
  * Desain sama dengan detail Kegiatan & Prestasi (css/pages/detail.css).
  */
-$semua = sikesa_ekskul(require __DIR__ . '/data.php');
-$slug  = (string) ($_GET['slug'] ?? '');
+$semua = sikesa_ekskul(require __DIR__ . '/data.php'); // Ambil seluruh daftar ekskul (API + fallback data.php)
+$slug  = (string) ($_GET['slug'] ?? ''); // Baca slug ekskul yang diklik user
 $e     = null;
-foreach ($semua as $item) {
+foreach ($semua as $item) { // Cari ekskul yang slug-nya cocok
     if ($item['slug'] === $slug) { $e = $item; break; }
 }
-if (!$e) { http_response_code(404); }
+if (!$e) { http_response_code(404); } // Jika slug tidak ditemukan -> kirim status 404
 
-$nama  = $e['nama'] ?? '';
-$lain  = $e ? array_slice(array_values(array_filter($semua, fn($x) => $x['slug'] !== $slug)), 0, 2) : [];
+$nama  = $e['nama'] ?? ''; // Nama ekstrakurikuler
+$lain  = $e ? array_slice(array_values(array_filter($semua, fn($x) => $x['slug'] !== $slug)), 0, 2) : []; // Ambil 2 rekomendasi ekskul lain
 
-layout_start([
+layout_start([ // Bungkus dengan layout utama + detail.css
     'title'       => ($e ? 'Ekstrakurikuler ' . $nama : 'Ekstrakurikuler tidak ditemukan') . ' - SD Negeri Kedungsari 1',
     'current'     => 'ekstra',
     'description' => $e && !empty($e['tentang']) ? mb_strimwidth($e['tentang'], 0, 150, '…', 'UTF-8') : 'Ekstrakurikuler SD Negeri Kedungsari 1',

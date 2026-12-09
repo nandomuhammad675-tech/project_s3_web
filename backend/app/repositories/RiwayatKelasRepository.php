@@ -7,8 +7,10 @@ use App\Core\Database;
 use App\Models\RiwayatKelas;
 use PDO;
 
+// Repository penempatan siswa ke kelas per tahun ajaran pada tabel riwayat_kelas.
 final class RiwayatKelasRepository
 {
+    // Query dasar: JOIN data_siswa, kelas, dan tahun_ajaran untuk melengkapi nama siswa, NISN, kelas, & tahun.
     private const SELECT = 'SELECT r.id_riwayat, r.id_siswa, s.nama_siswa, s.nisn_resmi, r.id_kelas, k.nama_kelas, k.tingkat_kelas,
                 r.id_tahun_ajaran, t.nama_tahun, r.nomor_absen
             FROM riwayat_kelas r
@@ -18,15 +20,19 @@ final class RiwayatKelasRepository
 
     private PDO $db;
 
+    // Terima koneksi PDO (bisa ikut transaksi Service) atau pakai koneksi default.
     public function __construct(?PDO $db = null)
     {
         $this->db = $db ?? Database::connection();
     }
 
     /** @param array{id_kelas:?int, id_tahun_ajaran:?int, id_siswa:?int} $f @return array<int, array> */
+    // Ambil daftar riwayat kelas dengan filter dinamis (id_kelas/id_tahun_ajaran/id_siswa) + paginasi LIMIT/OFFSET.
     public function daftar(array $f, int $limit, int $offset): array
     {
         [$where, $params] = $this->filter($f);
+        // [LIVE EDIT - ORDER BY] Urutan daftar riwayat kelas diatur di ORDER BY di bawah (tahun terbaru, tingkat, kelas, no absen, nama).
+        // Pakai Prepared Statement + bindValue(PDO::PARAM_INT) anti SQL Injection & tipe integer LIMIT/OFFSET.
         $st = $this->db->prepare(self::SELECT . $where . ' ORDER BY t.nama_tahun DESC, k.tingkat_kelas, k.nama_kelas, r.nomor_absen, s.nama_siswa LIMIT ? OFFSET ?');
         $i = 1;
         foreach ($params as $p) {
@@ -38,6 +44,7 @@ final class RiwayatKelasRepository
         return array_map(static fn(array $r): array => RiwayatKelas::dariBaris($r)->toArray(), $st->fetchAll());
     }
 
+    // Hitung total baris sesuai filter untuk paginasi memakai Prepared Statement + PDO::PARAM_INT anti SQL Injection.
     public function total(array $f): int
     {
         [$where, $params] = $this->filter($f);
@@ -49,6 +56,7 @@ final class RiwayatKelasRepository
         return (int) $st->fetchColumn();
     }
 
+    // Cari 1 penempatan berdasarkan id_riwayat memakai Prepared Statement anti SQL Injection; kembalikan model RiwayatKelas/null.
     public function cari(int $id): ?RiwayatKelas
     {
         $st = $this->db->prepare(self::SELECT . ' WHERE r.id_riwayat = ?');
@@ -57,6 +65,7 @@ final class RiwayatKelasRepository
         return $r === false ? null : RiwayatKelas::dariBaris($r);
     }
 
+    // Tambah penempatan siswa baru (nomor_absen boleh NULL) memakai Prepared Statement anti SQL Injection; kembalikan ID baru.
     public function buat(int $idSiswa, int $idKelas, int $idTahun, ?int $nomorAbsen): int
     {
         $st = $this->db->prepare('INSERT INTO riwayat_kelas (id_siswa, id_kelas, id_tahun_ajaran, nomor_absen) VALUES (?, ?, ?, ?)');
@@ -64,18 +73,21 @@ final class RiwayatKelasRepository
         return (int) $this->db->lastInsertId();
     }
 
+    // Perbarui nomor_absen pada 1 baris riwayat_kelas memakai Prepared Statement anti SQL Injection.
     public function ubahNomorAbsen(int $id, ?int $nomorAbsen): void
     {
         $st = $this->db->prepare('UPDATE riwayat_kelas SET nomor_absen = ? WHERE id_riwayat = ?');
         $st->execute([$nomorAbsen, $id]);
     }
 
+    // Hapus baris riwayat_kelas berdasarkan id_riwayat memakai Prepared Statement anti SQL Injection.
     public function hapus(int $id): void
     {
         $st = $this->db->prepare('DELETE FROM riwayat_kelas WHERE id_riwayat = ?');
         $st->execute([$id]);
     }
 
+    // Cek apakah siswa sudah ditempatkan di tahun ajaran tsb (SELECT 1 ... LIMIT 1) pakai Prepared Statement anti SQL Injection.
     public function sudahDitempatkan(int $idSiswa, int $idTahun): bool
     {
         $st = $this->db->prepare('SELECT 1 FROM riwayat_kelas WHERE id_siswa = ? AND id_tahun_ajaran = ? LIMIT 1');
@@ -83,6 +95,7 @@ final class RiwayatKelasRepository
         return $st->fetchColumn() !== false;
     }
 
+    // Hitung jumlah seluruh riwayat penempatan milik 1 siswa memakai Prepared Statement anti SQL Injection.
     public function jumlahRiwayatSiswa(int $idSiswa): int
     {
         $st = $this->db->prepare('SELECT COUNT(*) FROM riwayat_kelas WHERE id_siswa = ?');
@@ -95,8 +108,10 @@ final class RiwayatKelasRepository
      * Siswa baru, lulus, dan pindah tidak tampil (datanya tetap ada untuk laporan).
      * @return array<int, array{id_siswa:int, nama_siswa:string, nisn_resmi:string, nomor_absen:?int}>
      */
+    // Ambil siswa aktif di kelas & tahun ajaran tsb (JOIN data_siswa, filter status_siswa = 'aktif') pakai Prepared Statement.
     public function siswaAktifKelas(int $idKelas, int $idTahun): array
     {
+        // [LIVE EDIT - ORDER BY] Urutan siswa aktif di baris ORDER BY di bawah ((r.nomor_absen IS NULL) taruh yg belum bernomor di bawah).
         $st = $this->db->prepare(
             "SELECT s.id_siswa, s.nama_siswa, s.nisn_resmi, r.nomor_absen
              FROM riwayat_kelas r
@@ -117,6 +132,7 @@ final class RiwayatKelasRepository
      * tabel akademik berelasi ke siswa dan kelas, bukan ke riwayat_kelas.
      * @return string[] kosong = boleh dihapus
      */
+    // Cek ketergantungan data (absensi, nilai, kedisiplinan, piket JOIN jadwal_piket, log_promosi_siswa) sebelum boleh hapus; semua pakai Prepared Statement.
     public function alasanTerkait(RiwayatKelas $r): array
     {
         $alasan = [];
@@ -145,6 +161,7 @@ final class RiwayatKelasRepository
         return $alasan;
     }
 
+    // Helper penyusun WHERE dinamis dengan daftar putih kolom (id_kelas, id_tahun_ajaran, id_siswa) & placeholder (?) anti SQL Injection.
     private function filter(array $f): array
     {
         $w = [];

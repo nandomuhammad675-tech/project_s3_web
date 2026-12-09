@@ -1,3 +1,4 @@
+<!-- Modal tambah/edit Data Ekstrakurikuler (#dlg-ekskul & #form-ekskul dikendalikan ekstrakurikuler.js) -->
 <dialog class="dialog dialog--wide" id="dlg-ekskul" aria-labelledby="ek-form-title">
   <form id="form-ekskul" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="ek-form-title">Tambah Ekstrakurikuler</h2>
@@ -15,6 +16,7 @@
       <div class="field__error" id="ek-deskripsi-err" hidden></div>
     </div>
 
+    <!-- Unggah & pratinjau ikon ekstrakurikuler (#ek-ikon, #ek-ikon-preview, tombol hapus #ek-ikon-clear) -->
     <div class="field">
       <label for="ek-ikon">Ikon <span class="opt">(opsional)</span></label>
       <div class="foto-pick">
@@ -28,6 +30,7 @@
       <div class="field__error" id="ek-ikon-err" hidden></div>
     </div>
 
+    <!-- Daftar checkbox guru pembina (#ek-guru-list diisi dinamis dari API guru oleh JS) -->
     <fieldset class="field pembina" aria-describedby="ek-guru-hint">
       <legend>Guru Pembina <span class="opt">(boleh lebih dari satu)</span></legend>
       <div class="pembina__list" id="ek-guru-list" role="group" aria-label="Pilih guru pembina">
@@ -36,6 +39,7 @@
       <div class="field__hint" id="ek-guru-hint">Centang guru yang membina ekstrakurikuler ini.</div>
     </fieldset>
 
+    <!-- Pesan error form (#ek-form-msg) & tombol aksi (#ek-cancel, #ek-save) -->
     <div class="notice notice--warn" id="ek-form-msg" role="alert" hidden></div>
 
     <div class="dialog__actions">

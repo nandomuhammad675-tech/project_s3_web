@@ -1,4 +1,5 @@
 <?php
+// Halaman Pengaturan Website (dikendalikan pengaturan.js): definisi kartu tautan PPDB & Video Profil
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 $kartu = [
   'ppdb'  => ['judul' => 'Tautan PPDB', 'label' => 'URL Formulir PPDB', 'ph' => 'https://forms.gle/...',
@@ -16,6 +17,7 @@ $kartu = [
 
 <div class="state-box" id="set-state" hidden></div>
 
+<!-- Render satu kartu form per tautan (#form-ppdb/#form-video dengan data-key dipakai pengaturan.js) -->
 <?php foreach ($kartu as $k => $c): ?>
 <section class="card set-card" aria-labelledby="set-<?= $k ?>-title" style="margin-bottom:16px">
   <div class="set-head">
@@ -42,6 +44,7 @@ $kartu = [
 </section>
 <?php endforeach; ?>
 
+<!-- Info waktu pembaruan terakhir (#set-meta-text) & pesan error global (#set-msg) -->
 <div class="set-meta" id="set-meta" aria-live="polite">
   <?= $ico('info', 'ico--sm') ?>
   <span id="set-meta-text"><span class="skeleton"></span></span>

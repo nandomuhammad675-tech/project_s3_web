@@ -1,8 +1,10 @@
+<!-- Modal tambah/edit Penempatan Siswa (#dlg-rk & #form-rk dikendalikan riwayat-kelas.js) -->
 <dialog class="dialog" id="dlg-rk" aria-labelledby="rk-form-title">
   <form id="form-rk" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="rk-form-title">Tempatkan Siswa</h2>
     <p class="dialog__lead" id="rk-form-lead">Pilih siswa yang belum punya kelas, lalu tentukan kelas dan nomor absen.</p>
 
+    <!-- Filter cepat (#rk-f-cari) & dropdown pilih siswa belum berkelas (#rk-f-siswa diisi JS) -->
     <div class="field">
       <label for="rk-f-siswa">Siswa</label>
       <div id="rk-cari-wrap" style="margin-bottom:8px">
@@ -19,6 +21,7 @@
       <div class="field__error" id="rk-f-tahun-err" hidden></div>
     </div>
 
+    <!-- Baris 2 kolom: pilih kelas (#rk-f-kelas) & nomor absen opsional (#rk-f-absen) -->
     <div class="field-row">
       <div class="field">
         <label for="rk-f-kelas">Kelas</label>
@@ -32,6 +35,7 @@
       </div>
     </div>
 
+    <!-- Pesan error form (#rk-form-msg) & tombol aksi (#rk-cancel, #rk-save) -->
     <div class="notice notice--warn" id="rk-form-msg" role="alert" hidden></div>
 
     <div class="dialog__actions">

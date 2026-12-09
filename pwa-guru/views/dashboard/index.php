@@ -1,6 +1,7 @@
 <?php 
-$page_title = 'Beranda';
-$page_scripts = ['dashboard.js'];
+// Halaman Beranda PWA Guru: ringkasan kelas wali, status absensi hari ini, dan pintasan menu utama
+$page_title = 'Beranda'; // Judul tab & breadcrumb topbar
+$page_scripts = ['dashboard.js']; // Skrip pengisi sapaan, info kelas, & status absensi hari ini
 // Panggil Layout Header & Sidebar
 require_once __DIR__ . '/../layouts/header.php';
 require_once __DIR__ . '/../layouts/sidebar.php'; 
@@ -13,22 +14,23 @@ require_once __DIR__ . '/../layouts/sidebar.php';
 
     <!-- AREA SCROLL KONTEN DASHBOARD -->
     <main class="flex-1 overflow-y-auto">
-        <!-- Hero Banner -->
+        <!-- Hero Banner: warna hijau tua SI-KESA (bg-[#455a2d]), #tanggalHariIni & #sapaan diisi dashboard.js -->
         <div class="bg-[#455a2d] text-white px-10 pt-10 pb-24">
             <p id="tanggalHariIni" class="text-sm text-gray-200 mb-2">&nbsp;</p>
             <h2 id="sapaan" class="text-3xl font-bold mb-2">Selamat datang</h2>
             <p class="text-gray-200">Semoga kegiatan belajar hari ini berjalan lancar.</p>
         </div>
 
-        <!-- Area Card -->
+        <!-- Area Card: naik menumpuk hero (-mt-14), lebar dibatasi max-w-5xl -->
         <div class="px-10 -mt-14 pb-12 relative z-10 space-y-6 max-w-5xl">
             
-            <!-- Card Info Kelas -->
+            <!-- Banner error muat data (#dashError, tombol [data-retry] ditangani dashboard.js) -->
             <div id="dashError" hidden class="bg-red-50 border border-red-200 text-red-700 rounded-2xl p-5 text-sm flex items-center justify-between gap-4">
                 <span data-error-message>Data belum bisa dimuat.</span>
                 <button type="button" data-retry class="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold">Coba lagi</button>
             </div>
 
+            <!-- Kartu Info Kelas Wali (#kartuKelas: #kelasNama, #kelasMeta, #jumlahSiswa diisi dashboard.js; kotak stat bg-[#f7f6f0]) -->
             <div id="kartuKelas" aria-busy="true" class="bg-white rounded-2xl p-6 shadow-sm flex justify-between items-center border border-gray-100">
                 <div>
                     <p class="text-[11px] font-bold text-gray-400 tracking-wider mb-1">KELAS YANG ANDA WALI</p>
@@ -44,7 +46,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
                 </div>
             </div>
 
-            <!-- Card Notifikasi Absensi -->
+            <!-- Kartu Status Absensi Hari Ini (#kartuAbsen): aksen kiri oranye (border-l-[#eba048]), chip/tanggal/rekap [data-rekap] & tombol #absenTombol (bg-[#eba048]) dikendalikan dashboard.js -->
             <div id="kartuAbsen" aria-busy="true" class="bg-white rounded-2xl p-6 shadow-sm border-l-4 border-l-[#eba048] border-y border-r border-gray-100">
                 <div class="flex justify-between items-start mb-4">
                     <p class="text-[11px] font-bold text-gray-400 tracking-wider">ABSENSI HARI INI</p>
@@ -60,7 +62,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
                 </a>
             </div>
 
-            <!-- Grid Menu Bawah -->
+            <!-- Grid Pintasan Menu Bawah (2 kolom; kotak ikon krem bg-[#f7f6f0] dengan ikon hijau text-[#455a2d]) -->
             <div class="grid grid-cols-2 gap-4">
                 <a href="<?= sk_url('nilai') ?>" class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between group hover:border-gray-300 transition">
                     <div class="flex items-center gap-4">

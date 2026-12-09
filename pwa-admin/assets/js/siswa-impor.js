@@ -102,50 +102,50 @@
     $('im-kirim').textContent = ok ? 'Impor ' + ok + ' Siswa' : 'Impor';
   }
 
-  $('im-file').addEventListener('change', function (e) {
-    pesan(''); $('im-preview').hidden = true; $('im-kirim').disabled = true; rows = [];
-    var f = e.target.files && e.target.files[0];
-    if (!f || !perluLib()) return;
-    var fr = new FileReader();
-    fr.onload = function () {
+  $('im-file').addEventListener('change', function (e) { // Dipicu saat Admin memilih file .xlsx dari komputer
+    pesan(''); $('im-preview').hidden = true; $('im-kirim').disabled = true; rows = []; // Reset pratinjau lama
+    var f = e.target.files && e.target.files[0]; // Ambil file pertama yang dipilih
+    if (!f || !perluLib()) return; // Pastikan file ada & library SheetJS (window.XLSX) sudah termuat
+    var fr = new FileReader(); // Pembaca file lokal di browser (belum dikirim ke server)
+    fr.onload = function () { // Jalan setelah isi file selesai dibaca jadi ArrayBuffer
       try {
-        var wb = XLSX.read(fr.result, { type: 'array' });
-        var ws = wb.Sheets[wb.SheetNames[0]];
-        var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
-        rows = proses(aoa);
-        if (!rows.length) { pesan('Tidak ada baris data pada berkas.'); return; }
-        if (rows.filter(function (r) { return !r.galat; }).length > 500) { pesan('Maksimal 500 baris valid per berkas. Pecah berkas menjadi beberapa bagian.'); rows = []; return; }
-        tampil();
+        var wb = XLSX.read(fr.result, { type: 'array' }); // SheetJS membaca file Excel di browser
+        var ws = wb.Sheets[wb.SheetNames[0]]; // Ambil sheet pertama
+        var aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }); // Ubah baris Excel jadi array 2 dimensi
+        rows = proses(aoa); // Validasi kolom NISN (10 digit), Nama, HP, & cek NISN ganda
+        if (!rows.length) { pesan('Tidak ada baris data pada berkas.'); return; } // Tolak jika kosong
+        if (rows.filter(function (r) { return !r.galat; }).length > 500) { pesan('Maksimal 500 baris valid per berkas. Pecah berkas menjadi beberapa bagian.'); rows = []; return; } // Batas maks 500 baris
+        tampil(); // Tampilkan tabel pratinjau di popup sebelum dikirim
       } catch (err) { pesan(err.message || 'Berkas tidak dapat dibaca. Pastikan berformat .xlsx.'); }
     };
-    fr.onerror = function () { pesan('Berkas tidak dapat dibaca.'); };
-    fr.readAsArrayBuffer(f);
+    fr.onerror = function () { pesan('Berkas tidak dapat dibaca.'); }; // Tangani error baca file
+    fr.readAsArrayBuffer(f); // Mulai baca file biner
   });
 
-  /* ---------- kirim ---------- */
-  $('im-kirim').addEventListener('click', function () {
-    if (sibuk) return;
-    var valid = rows.filter(function (r) { return !r.galat; });
+  /* ---------- kirim data valid ke Backend ---------- */
+  $('im-kirim').addEventListener('click', function () { // Dipicu saat Admin klik tombol "Impor N Siswa"
+    if (sibuk) return; // Cegah klik ganda
+    var valid = rows.filter(function (r) { return !r.galat; }); // Ambil hanya baris yang lolos validasi
     if (!valid.length) return;
-    sibuk = true; $('im-kirim').disabled = true; $('im-kirim').textContent = 'Mengimpor...'; pesan('');
-    var payload = valid.map(function (r) { return { nisn_resmi: r.nisn, nama_siswa: r.nama, nama_wali: r.wali, no_hp_wali: r.hp }; });
-    Api.post('/api/admin/siswa/impor', { rows: payload }).then(function (res) {
+    sibuk = true; $('im-kirim').disabled = true; $('im-kirim').textContent = 'Mengimpor...'; pesan(''); // Kunci tombol selama proses
+    var payload = valid.map(function (r) { return { nisn_resmi: r.nisn, nama_siswa: r.nama, nama_wali: r.wali, no_hp_wali: r.hp }; }); // Susun JSON sesuai kontrak backend
+    Api.post('/api/admin/siswa/impor', { rows: payload }).then(function (res) { // Kirim JSON ke backend (bukan file Excel mentah!)
       var d = (res && res.data) || {};
       // tandai hasil per baris pada pratinjau
-      (d.hasil || []).forEach(function (h) { var r = valid[h.baris - 1]; if (r && h.status === 'gagal') r.galat = h.pesan; else if (r) r.galat = ''; r && (r.selesai = h.status); });
-      var gagal = (d.hasil || []).filter(function (h) { return h.status === 'gagal'; }).length;
-      toast(d.berhasil + ' siswa berhasil diimpor' + (gagal ? ', ' + gagal + ' gagal.' : '.'), gagal && !d.berhasil ? 'error' : undefined);
-      document.dispatchEvent(new CustomEvent('sikesa:siswa-diimpor'));
+      (d.hasil || []).forEach(function (h) { var r = valid[h.baris - 1]; if (r && h.status === 'gagal') r.galat = h.pesan; else if (r) r.galat = ''; r && (r.selesai = h.status); }); // Petakan error per baris dari server
+      var gagal = (d.hasil || []).filter(function (h) { return h.status === 'gagal'; }).length; // Hitung jumlah baris gagal
+      toast(d.berhasil + ' siswa berhasil diimpor' + (gagal ? ', ' + gagal + ' gagal.' : '.'), gagal && !d.berhasil ? 'error' : undefined); // Tampilkan notifikasi toast
+      document.dispatchEvent(new CustomEvent('sikesa:siswa-diimpor')); // Kabari halaman daftar siswa agar reload tabel
       if (gagal) {
         rows = rows.filter(function (r) { return r.galat; });            // sisakan baris yang gagal agar bisa diperbaiki
         tampil(); pesan(gagal + ' baris gagal diimpor (lihat keterangan). Perbaiki pada berkas lalu impor ulang baris tersebut.');
         $('im-kirim').disabled = true;
-      } else { dlg.close(); reset(); }
+      } else { dlg.close(); reset(); } // Semua sukses -> tutup dialog
     }, function (err) {
-      if (err && err.status === 401) return;
+      if (err && err.status === 401) return; // 401 sudah ditangani apiClient (lempar ke login)
       pesan((err && err.message) || 'Impor gagal. Coba lagi.');
       $('im-kirim').disabled = false; $('im-kirim').textContent = 'Impor ' + valid.length + ' Siswa';
-    }).then(function () { sibuk = false; });
+    }).then(function () { sibuk = false; }); // Buka kunci sibuk
   });
 
   $('im-template').addEventListener('click', unduhTemplate);

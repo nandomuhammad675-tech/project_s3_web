@@ -1,4 +1,5 @@
 <?php
+// Halaman Data Akademik (hanya lihat): helper ikon SVG & dropdown filter untuk akademik.js
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 $sel = function (string $id, string $label, string $wrapId = '') use ($ico) {
     return '<div class="select-wrap ak-select"' . ($wrapId ? ' id="' . $wrapId . '"' : '') . '>' .
@@ -11,17 +12,20 @@ $sel = function (string $id, string $label, string $wrapId = '') use ($ico) {
   <p>Pusat pemantauan data akademik seluruh kelas.</p>
 </div>
 
+<!-- Banner info: data akademik hanya bisa dilihat oleh Admin -->
 <div class="ak-note" role="note">
   <?= $ico('lock', 'ico--sm') ?>
   <strong>Data ini diinput Guru. Admin hanya dapat melihat.</strong>
 </div>
 
+<!-- Tab jenis data (atribut data-tab dibaca akademik.js untuk ganti kolom & endpoint) -->
 <div class="ak-tabs" role="tablist" aria-label="Jenis data akademik">
   <button type="button" class="ak-tab" role="tab" id="tab-absensi" data-tab="absensi" aria-controls="ak-panel" aria-selected="true">Absensi</button>
   <button type="button" class="ak-tab" role="tab" id="tab-nilai" data-tab="nilai" aria-controls="ak-panel" aria-selected="false" tabindex="-1">Nilai</button>
   <button type="button" class="ak-tab" role="tab" id="tab-disiplin" data-tab="disiplin" aria-controls="ak-panel" aria-selected="false" tabindex="-1">Kedisiplinan</button>
 </div>
 
+<!-- Panel tabel utama: toolbar filter (#ak-ta..#ak-siswa, #ak-reset, #ak-export) & hasil (#ak-head/#ak-body) -->
 <section class="table-card" id="ak-panel" role="tabpanel" aria-labelledby="tab-absensi">
   <div class="toolbar ak-toolbar">
     <div class="ak-filters">
@@ -53,6 +57,7 @@ $sel = function (string $id, string $label, string $wrapId = '') use ($ico) {
     </table>
   </div>
 
+  <!-- Wadah status kosong/error (#ak-state) & navigasi halaman (#ak-footer/#ak-count/#ak-pager) -->
   <div class="state-box" id="ak-state" hidden></div>
 
   <div class="pager-bar" id="ak-footer" hidden>

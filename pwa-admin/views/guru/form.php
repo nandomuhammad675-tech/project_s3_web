@@ -1,3 +1,4 @@
+<!-- Modal tambah/edit Data Guru (#dlg-guru & #form-guru dikendalikan guru.js) -->
 <dialog class="dialog dialog--wide" id="dlg-guru" aria-labelledby="gr-form-title">
   <form id="form-guru" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="gr-form-title">Tambah Guru</h2>
@@ -37,6 +38,7 @@
       </div>
     </div>
 
+    <!-- Unggah & pratinjau foto profil guru bulat (#gr-foto, #gr-foto-preview, tombol #gr-foto-clear) -->
     <div class="field">
       <label for="gr-foto">Foto <span class="opt">(opsional)</span></label>
       <div class="foto-pick">
@@ -50,6 +52,7 @@
       <div class="field__error" id="gr-foto-err" hidden></div>
     </div>
 
+    <!-- Blok akun login guru (#gr-akun: tampil saat tambah baru; disembunyikan saat edit diganti #gr-akun-note) -->
     <div id="gr-akun">
       <p class="form-sep">Akun login Guru</p>
       <div class="field-row">
@@ -71,6 +74,7 @@
     </div>
     <p class="field__hint" id="gr-akun-note" hidden>Username dan password tidak diubah di sini. Reset password lewat menu Kelola Akun.</p>
 
+    <!-- Pesan error form (#gr-form-msg) & tombol aksi (#gr-cancel, #gr-save) -->
     <div class="notice notice--warn" id="gr-form-msg" role="alert" hidden></div>
 
     <div class="dialog__actions">

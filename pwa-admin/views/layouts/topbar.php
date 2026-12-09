@@ -1,3 +1,4 @@
+<!-- Bilah atas (topbar): tombol buka sidebar mobile (data-sidebar-open), breadcrumb/judul, pencarian, lonceng, & avatar -->
 <header class="topbar">
   <button type="button" class="icon-btn topbar__menu" data-sidebar-open aria-label="Buka menu">
     <svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>
@@ -14,6 +15,7 @@
   <div class="topbar__title"><?= e($pageTitle) ?></div>
   <?php endif; ?>
 
+  <!-- Sisi kanan: pencarian global (#global-search/#search-results), notifikasi (#btn-bell/#bell-dot/#bell-panel), & #avatar -->
   <div class="topbar__right">
     <div class="search" role="search">
       <svg class="ico search__ico" aria-hidden="true"><use href="#i-search"/></svg>

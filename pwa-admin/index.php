@@ -48,14 +48,14 @@ if ($induk === '.' || $induk === '/') {
     $induk = '';
 }
 
-$config = [
-    'schoolName'   => 'SDN Kedungsari 1',
-    'appName'      => 'SI-KESA',
-    'apiBase'      => rtrim((string)(getenv('SIKESA_API_BASE') ?: $induk . '/backend/public/api'), '/'),
-    'guruUrl'      => getenv('SIKESA_GURU_URL') ?: $induk . '/pwa-guru/index.php?hal=login',
-    'guruHome'     => getenv('SIKESA_GURU_HOME') ?: $induk . '/pwa-guru/index.php?hal=dashboard',
-    'base'         => $scriptDir,
-    'endpoints'    => [
+$config = [ // Konfigurasi utama PWA Admin (otomatis mendeteksi URL backend di XAMPP)
+    'schoolName'   => 'SDN Kedungsari 1', // Nama sekolah di sidebar & judul
+    'appName'      => 'SI-KESA', // Nama aplikasi
+    'apiBase'      => rtrim((string)(getenv('SIKESA_API_BASE') ?: $induk . '/backend/public/api'), '/'), // URL dasar API Backend
+    'guruUrl'      => getenv('SIKESA_GURU_URL') ?: $induk . '/pwa-guru/index.php?hal=login', // URL redirect jika akun Guru login di PWA Admin
+    'guruHome'     => getenv('SIKESA_GURU_HOME') ?: $induk . '/pwa-guru/index.php?hal=dashboard', // URL beranda PWA Guru
+    'base'         => $scriptDir, // Path subfolder PWA Admin (mis. /si-kesa/pwa-admin)
+    'endpoints'    => [ // Peta semua endpoint Backend yang dipanggil modul JS Admin
         'tahunAjaran' => '/api/admin/tahun-ajaran',
         'mapel'       => '/api/admin/mapel',
         'guru'        => '/api/admin/guru',
@@ -124,28 +124,28 @@ foreach (['mata-pelajaran', 'tahun-ajaran', 'guru', 'siswa', 'kelas', 'hari-libu
     $routes[$k]['crumb'] = ['Data Master'];
 }
 
-header('X-Content-Type-Options: nosniff');
-header('Referrer-Policy: same-origin');
-header('X-Frame-Options: SAMEORIGIN');
+header('X-Content-Type-Options: nosniff'); // Header keamanan: cegah browser menebak MIME type
+header('Referrer-Policy: same-origin'); // Jangan bocorkan URL internal ke situs luar
+header('X-Frame-Options: SAMEORIGIN'); // Cegah halaman di-iframe situs lain (anti clickjacking)
 
-$page = $routes[$route] ?? null;
-if ($page === null) {
+$page = $routes[$route] ?? null; // Cari definisi halaman dari daftar $routes di atas
+if ($page === null) { // Jika URL tidak terdaftar di $routes -> tampilkan halaman 404
     http_response_code(404);
     $page = ['view' => 'errors/404', 'title' => 'Halaman tidak ditemukan'];
     $route = '404';
 }
 
-$viewFile = __DIR__ . '/views/' . $page['view'] . '.php';
-if (!is_file($viewFile) || filesize($viewFile) === 0) {
+$viewFile = __DIR__ . '/views/' . $page['view'] . '.php'; // Path file tampilan halaman di folder views/
+if (!is_file($viewFile) || filesize($viewFile) === 0) { // Jika file view belum ada
     $viewFile = __DIR__ . '/views/errors/belum-siap.php';
 }
 
-$pageTitle   = $page['title'];
-$pageScripts = $page['scripts'] ?? [];
-$pageStyles  = $page['styles'] ?? [];
-$breadcrumb = $page['crumb'] ?? null;
-$requireAuth = empty($page['public']);
-$activeRoute = $route;
+$pageTitle   = $page['title']; // Judul halaman untuk <title> & topbar
+$pageScripts = $page['scripts'] ?? []; // Daftar file JS khusus halaman ini
+$pageStyles  = $page['styles'] ?? []; // Daftar file CSS khusus halaman ini
+$breadcrumb = $page['crumb'] ?? null; // Kategori breadcrumb (mis. "Data Master", "Konten Website")
+$requireAuth = empty($page['public']); // Semua halaman kecuali login wajib punya token Admin (dicek di auth.js)
+$activeRoute = $route; // Rute aktif untuk menyorot menu di sidebar.php
 
 if (($page['layout'] ?? true) === false) {
     // Halaman mandiri (login): dokumen HTML lengkap dari view, tanpa kerangka sidebar.
@@ -153,12 +153,12 @@ if (($page['layout'] ?? true) === false) {
     exit;
 }
 
-require __DIR__ . '/views/layouts/header.php';
-echo '<div class="app-shell">';
-require __DIR__ . '/views/layouts/sidebar.php';
+require __DIR__ . '/views/layouts/header.php'; // Render <head> + CSS + konfigurasi window.SIKESA
+echo '<div class="app-shell">'; // Wadah flexbox: sidebar kiri + area utama kanan
+require __DIR__ . '/views/layouts/sidebar.php'; // Render menu navigasi kiri
 echo '<div class="app-main">';
-require __DIR__ . '/views/layouts/topbar.php';
+require __DIR__ . '/views/layouts/topbar.php'; // Render bar atas (breadcrumb, pencarian, profil)
 echo '<main class="page" id="main" tabindex="-1">';
-require $viewFile;
+require $viewFile; // Render isi halaman sesuai rute yang dipilih
 echo '</main></div></div>';
-require __DIR__ . '/views/layouts/footer.php';
+require __DIR__ . '/views/layouts/footer.php'; // Render skrip JS (apiClient, auth, app, + JS halaman)

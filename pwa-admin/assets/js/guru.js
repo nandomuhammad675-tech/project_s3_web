@@ -1,15 +1,18 @@
 /* SI-KESA PWA Admin | Data Master: Guru (dokumen 01 bagian 3.4)
  * Tabel: Nama, NIP, Jabatan, Status Akun, Kelas Tahun Aktif, Aksi.
  * Membuat Guru sekaligus membuat akun role=guru (server). Email dan telepon tidak tampil di publik. */
+// Tujuan modul: mengelola Data Master Guru (daftar, filter status, CRUD data guru sekaligus pembuatan akun login guru saat tambah baru, dan hapus).
 (function () {
   'use strict';
 
   var Api = window.SikesaApi;
   var CFG = window.SIKESA;
   var E = CFG.endpoints;
+  // Pastikan klien API dan sesi login admin aktif sebelum menjalankan modul.
   if (!Api || !window.SikesaAuth || !window.SikesaAuth.token()) return;
 
   /* Nama kolom dari/ke server. Ubah di sini bila kontrak API berbeda. */
+  // Pemetaan key API baca (KEYS) & kirim (SEND), jumlah baris per halaman, dan batas sisi kompresi foto profil (800 px).
   var KEYS = {
     id: ['id_guru', 'id'],
     nama: ['nama_guru', 'nama'],
@@ -60,6 +63,7 @@
   function errText(err) { return err && err.message ? err.message : 'Terjadi gangguan, coba lagi'; }
   function itemUrl(id) { return E.guru + '/' + encodeURIComponent(id); }
 
+  // Menormalisasi data guru dari API termasuk konversi status aktif (flag) dan URL foto profil.
   function norm(r) {
     var kelas = pick(r, KEYS.kelas, '');
     if (kelas && typeof kelas === 'object') kelas = kelas.nama_kelas || kelas.nama || '';
@@ -86,9 +90,11 @@
       elCount = $('gr-count'), elPager = $('gr-pager'), elSearch = $('gr-search'),
       elStatus = $('gr-status'), elTable = $('gr-table');
 
+  // State utama halaman: semua guru (all), kata kunci pencarian, filter status akun, sorting, halaman aktif, dan status muat.
   var all = [], query = '', statusFilter = '', sort = null, page = 1, loadState = 'loading';
 
   /* ---------- muat data ---------- */
+  // Helper API GET seluruh halaman data guru (E.guru) dan fungsi load() untuk menyegarkan state serta tampilan tabel.
   function fetchAll() {
     return Api.get(E.guru).then(function (res) {
       var rows = toList(res);
@@ -117,6 +123,7 @@
   }
 
   /* ---------- tampilan daftar ---------- */
+  // Menyaring daftar guru berdasarkan status akun (aktif/nonaktif) & pencarian (nama, NIP, jabatan, kelas) serta sorting lokal.
   function filtered() {
     var q = query.trim().toLowerCase();
     var rows = all.filter(function (r) {
@@ -138,6 +145,7 @@
     return sk;
   }
 
+  // Merender tabel daftar guru (nama, NIP, jabatan, badge status akun, kelas tahun aktif, tombol ubah/hapus) beserta pagination.
   function render(errMsg) {
     Array.prototype.forEach.call(elTable.querySelectorAll('.th-sort'), function (b) {
       var on = sort && sort.key === b.getAttribute('data-sort');
@@ -215,6 +223,7 @@
   }
 
   /* ---------- cari, filter, urut, reset, halaman ---------- */
+  // Event handler pencarian (debounce 150 ms), filter status, reset tampilan, sorting kolom, pagination, retry, dan aksi ubah/hapus baris.
   var timer = null;
   elSearch.addEventListener('input', function () {
     clearTimeout(timer);
@@ -262,6 +271,7 @@
   });
 
   /* ---------- formulir tambah / ubah ---------- */
+  // State elemen modal form tambah/ubah guru, pelacak kondisi foto (keep/new/clear), dan helper validasi error per field.
   var dlg = $('dlg-guru'), form = $('form-guru');
   var F = {
     nama: $('gr-nama'), nip: $('gr-nip'), jabatan: $('gr-jabatan'), email: $('gr-email'),
@@ -294,6 +304,7 @@
     btnFotoClear.hidden = !src;
   }
 
+  // Membuka modal form Tambah/Ubah Guru; saat mode Ubah, input username & password disembunyikan karena pengelolaan akun ada di menu Akun.
   function openForm(item) {
     editing = item || null;
     clearErrors();
@@ -321,6 +332,7 @@
     F.nama.focus();
   }
 
+  // Event handler tombol tambah/batal modal, toggle tampilkan password, dan unggah/kompres foto profil (maks 800 px JPEG).
   $('btn-tambah').addEventListener('click', function () { openForm(null); });
   $('gr-cancel').addEventListener('click', function () { if (!saving) dlg.close(); });
   dlg.addEventListener('cancel', function (ev) { if (saving) ev.preventDefault(); });
@@ -372,6 +384,7 @@
   }
 
   /* Validasi di layar hanya pelengkap; server yang menentukan. */
+  // Validasi sisi klien seluruh isian guru (nama wajib, batas panjang, format email, serta username & password min 8 karakter khusus saat tambah baru).
   function validate(v) {
     var ok = true, first = null;
     function bad(key, text) { fieldError(key, text); ok = false; if (!first) first = F[key]; }
@@ -395,6 +408,7 @@
   }
 
   /* Pesan 409/422 server tampil apa adanya; bila jelas menyangkut satu isian, tandai isian itu. */
+  // Memetakan error validasi/konflik (409/422) dari server ke field terkait (username, password, NIP, email) bila cocok.
   function showServerError(err) {
     var msg = errText(err);
     var map = [['username', /username/i], ['password', /password/i], ['nip', /\bnip\b/i], ['email', /email/i]];
@@ -408,6 +422,7 @@
     elFormMsg.textContent = msg; elFormMsg.hidden = false;
   }
 
+  // Event handler submit form: jalankan validasi, susun payload (termasuk akun baru jika bukan edit), lalu kirim POST atau PUT ke E.guru.
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (saving) return;
@@ -446,6 +461,7 @@
   });
 
   /* ---------- hapus ---------- */
+  // State & event handler dialog konfirmasi hapus guru memanggil API DELETE (status 409 menampilkan saran lepas wali / nonaktifkan akun).
   var dDlg = $('dlg-hapus'), dTarget = $('dlg-hapus-target'), dMsg = $('dlg-hapus-msg'),
       dOk = $('dlg-hapus-ok'), dCancel = $('dlg-hapus-cancel');
   var deleting = null, delBusy = false;
@@ -491,5 +507,6 @@
     }).then(function () { setDelBusy(false); });
   });
 
+  // Muat daftar guru saat halaman pertama kali dibuka.
   load();
 })();

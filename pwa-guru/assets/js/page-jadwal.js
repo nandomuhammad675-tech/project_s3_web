@@ -1,12 +1,15 @@
 /* SI-KESA PWA Guru | halaman Jadwal Pelajaran (CRUD kelas sendiri). Memakai SIKESA.jadwal, referensi, ui. */
+// Controller halaman Jadwal Pelajaran: mengatur tab semester, grid 6 hari, modal input multi-baris, dan dialog hapus.
 (function () {
   'use strict';
   var S = window.SIKESA, J = S.jadwal, U = S.ui;
   var $ = function (id) { return document.getElementById(id); };
   var NAMA_HARI = { senin: 'Senin', selasa: 'Selasa', rabu: 'Rabu', kamis: 'Kamis', jumat: 'Jumat', sabtu: 'Sabtu' };
 
+  // State halaman: semester aktif, jadwal termuat, daftar referensi mapel, item edit, dan target konfirmasi hapus.
   var st = { semester: 'ganjil', items: [], mapel: [], edit: null, memuat: false, targetHapus: null, delBusy: false };
 
+  // Memperbarui gaya aktif pada tab semester Ganjil/Genap.
   function tab() {
     ['ganjil', 'genap'].forEach(function (s) {
       var b = $('tab' + U.cap(s));
@@ -15,6 +18,7 @@
     });
   }
 
+  // Merender 6 kartu hari (Senin-Sabtu) dari hasil pengelompokan SIKESA.jadwal.perHari(st.items).
   function render() {
     var grid = $('gridJadwal');
     var per = J.perHari(st.items);
@@ -43,6 +47,7 @@
     }).join('');
   }
 
+  // Mengambil jadwal kelas untuk semester terpilih lewat GET /api/guru/jadwal lalu merender grid.
   function muat() {
     tab();
     $('gridJadwal').innerHTML = '<div class="skel h-32"></div><div class="skel h-32"></div>';
@@ -61,6 +66,7 @@
   }
   function alertForm(t) { var a = $('jdAlert'); a.hidden = !t; a.textContent = t || ''; }
 
+  // Membuka modal tambah/ubah jadwal; saat tambah baru otomatis menyambung jam terakhir hari tersebut (+35 menit).
   function buka(item, hariAwal) {
     st.edit = item || null;
     $('modalJudul').textContent = item ? 'Ubah Jadwal' : 'Tambah Jadwal';
@@ -77,6 +83,7 @@
     }
     $('jdTambahBaris').hidden = false;
     $('jdHint').hidden = false;
+    // Saat mode ubah, semester dikunci agar slot tidak berpindah semester secara tidak sengaja.
     $('jdSemester').disabled = !!item;
     galat(null); alertForm('');
     var m = $('modalJadwal'), o = $('modalOverlay'), c = $('modalContent');
@@ -125,6 +132,7 @@
   dCancel.addEventListener('click', closeDelete);
   dDlg.addEventListener('click', function (e) { if (e.target === dDlg) closeDelete(); });
 
+  // Konfirmasi hapus jadwal: kirim DELETE /api/guru/jadwal/{id} dengan proteksi delBusy terhadap klik ganda.
   dOk.addEventListener('click', function () {
     if (st.delBusy || !st.targetHapus) return;
     var target = st.targetHapus;
@@ -149,9 +157,11 @@
   });
 
   /* ---------- baris mapel + jam ---------- */
+  // Helper konversi menit <-> string "HH:MM" untuk perhitungan otomatis durasi 1 jam pelajaran (35 menit).
   function ke(menit) { var m = Math.max(0, Math.min(23 * 60 + 59, menit)); return U.dua(Math.floor(m / 60)) + ':' + U.dua(m % 60); }
   function dariJam(j) { var p = String(j || '').split(':'); return (+p[0] || 0) * 60 + (+p[1] || 0); }
 
+  // Menambahkan satu baris input (mapel, jam mulai, jam selesai, keterangan) ke dalam modal form.
   function tambahBaris(nilai) {
     var wadah = $('jdBaris');
     var terakhir = wadah.lastElementChild;
@@ -172,11 +182,13 @@
       '</div>' +
       '<input type="text" data-f="ket" maxlength="100" value="' + U.esc(nilai ? nilai.ket : '') + '" placeholder="Keterangan (opsional)" class="mt-2 w-full border border-gray-200 rounded-lg p-2 text-xs bg-white focus:outline-none focus:border-[#eba048]">';
     wadah.appendChild(d);
+    // Jika jam mulai diubah, otomatis geser jam selesai +35 menit selama guru belum menyunting jam selesai secara manual.
     var mu = d.querySelector('[data-f=mulai]'), se = d.querySelector('[data-f=selesai]');
     mu.addEventListener('change', function () { if (!se.dataset.manual) se.value = ke(dariJam(mu.value) + 35); });
     se.addEventListener('change', function () { se.dataset.manual = '1'; });
     pasangTombolHapus();
   }
+  // Menyembunyikan tombol hapus baris bila hanya tersisa 1 baris agar form selalu memiliki minimal 1 slot.
   function pasangTombolHapus() {
     var semua = $('jdBaris').children;
     for (var i = 0; i < semua.length; i++) semua[i].querySelector('[data-hapus-baris]').hidden = semua.length === 1;
@@ -187,6 +199,7 @@
     b.closest('.border').remove(); pasangTombolHapus();
   });
 
+  // Membaca seluruh baris input dinamis menjadi array objek jadwal siap validasi & kirim.
   function bacaBaris() {
     return Array.prototype.map.call($('jdBaris').children, function (d) {
       return {
@@ -198,11 +211,13 @@
     });
   }
 
+  // Submit modal jadwal: cek kelengkapan & bentrok antarbaris di klien, lalu simpan berurutan (PUT baris pertama saat edit + POST baris lainnya).
   $('formJadwal').addEventListener('submit', function (e) {
     e.preventDefault();
     galat(null); alertForm('');
     var semester = st.edit ? st.edit.semester : $('jdSemester').value, hari = $('jdHari').value;
     var baris = bacaBaris();
+    // Validasi lokal: tiap baris wajib lengkap, jam_selesai > jam_mulai, dan tidak saling tumpang tindih.
     for (var i = 0; i < baris.length; i++) {
       var b = baris[i];
       if (!b.id_mapel || !b.jam_mulai || !b.jam_selesai) { alertForm('Lengkapi mata pelajaran dan jam pada baris ' + (i + 1) + '.'); return; }
@@ -231,6 +246,7 @@
   });
 
   /* ---------- peristiwa ---------- */
+  // Event klik tab semester, tombol tambah mengambang (FAB), dan delegasi aksi tambah/ubah/hapus pada kartu hari.
   $('tabGanjil').addEventListener('click', function () { st.semester = 'ganjil'; muat(); });
   $('tabGenap').addEventListener('click', function () { st.semester = 'genap'; muat(); });
   $('fabJadwal').addEventListener('click', function () { buka(null); });
@@ -250,6 +266,7 @@
     }
   });
 
+  // Inisialisasi: pilih semester aktif dari S.me, muat daftar mapel (GET /api/guru/mapel), lalu muat jadwal kelas.
   S.me.then(function (me) {
     if (!me || !me.kelas) return;
     if (me.tahun_ajaran && me.tahun_ajaran.semester_aktif) st.semester = me.tahun_ajaran.semester_aktif;

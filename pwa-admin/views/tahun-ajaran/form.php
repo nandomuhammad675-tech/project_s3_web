@@ -1,3 +1,4 @@
+<!-- Modal 1: Tambah/ubah Tahun Ajaran (#dlg-ta & #form-ta dikendalikan tahun-ajaran.js) -->
 <dialog class="dialog" id="dlg-ta" aria-labelledby="ta-form-title">
   <form id="form-ta" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="ta-form-title">Tambah Tahun Ajaran</h2>
@@ -18,6 +19,7 @@
   </form>
 </dialog>
 
+<!-- Modal 2: Konfirmasi Ganti Semester Ganjil ke Genap (#dlg-ta-sem: #ta-sem-ok aktif usai #ta-sem-confirm dicentang) -->
 <dialog class="dialog" id="dlg-ta-sem" aria-labelledby="ta-sem-title">
   <form id="form-ta-sem" class="dialog__body" method="dialog">
     <h2 class="dialog__title" id="ta-sem-title">Ganti Semester</h2>
@@ -31,6 +33,7 @@
   </form>
 </dialog>
 
+<!-- Modal 3: Konfirmasi Aktifkan Tahun Ajaran (#dlg-ta-aktif: #ta-aktif-text diisi JS, eksekusi lewat #ta-aktif-ok) -->
 <dialog class="dialog" id="dlg-ta-aktif" aria-labelledby="ta-aktif-title">
   <div class="dialog__body">
     <h2 class="dialog__title" id="ta-aktif-title">Aktifkan Tahun Ajaran</h2>

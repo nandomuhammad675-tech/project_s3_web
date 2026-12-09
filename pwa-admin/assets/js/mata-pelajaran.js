@@ -1,6 +1,8 @@
+// Modul CRUD Data Master Mata Pelajaran: kelola kode & nama mapel, pencarian, sorting, tambah, ubah, dan hapus.
 (function () {
   'use strict';
 
+  // Inisialisasi klien API & endpoint; hentikan jika admin belum login.
   var Api = window.SikesaApi;
   var CFG = window.SIKESA;
   var E = CFG.endpoints;
@@ -48,9 +50,11 @@
       elCount = $('mp-count'), elPager = $('mp-pager'), elSearch = $('mp-search'),
       elTable = $('mp-table');
 
+  // State utama: seluruh data mapel, kata cari, urutan kolom, halaman aktif, dan status muat.
   var all = [], query = '', sort = null, page = 1, loadState = 'loading';
 
   /* ---------- muat data ---------- */
+  // Memanggil API GET semua halaman data mata pelajaran.
   function fetchAll() {
     return Api.get(E.mapel).then(function (res) {
       var rows = toList(res);
@@ -65,6 +69,7 @@
     });
   }
 
+  // Muat data mata pelajaran dari server lalu render ke tabel.
   function load(silent) {
     if (!silent) { loadState = 'loading'; render(); }
     return fetchAll().then(function (rows) {
@@ -79,6 +84,7 @@
   }
 
   /* ---------- tampilan daftar ---------- */
+  // Saring daftar mapel berdasarkan kode/nama dan urutkan sesuai kolom terpilih.
   function filtered() {
     var q = query.trim().toLowerCase();
     var rows = all.filter(function (r) {
@@ -93,6 +99,7 @@
 
   function showState(html) { elState.innerHTML = html; elState.hidden = !html; }
 
+  // Render isi tabel mata pelajaran, indikator sort, state loading/kosong/error, dan paginasi.
   function render(errMsg) {
     var i;
     Array.prototype.forEach.call(elTable.querySelectorAll('.th-sort'), function (b) {
@@ -164,6 +171,7 @@
   }
 
   /* ---------- cari, urut, reset, halaman ---------- */
+  // Event handler pencarian (debounce 150ms), reset, sorting kolom, paginasi, dan tombol ubah/hapus baris.
   var timer = null;
   elSearch.addEventListener('input', function () {
     clearTimeout(timer);
@@ -209,6 +217,7 @@
   var dlg = $('dlg-mapel'), form = $('form-mapel');
   var elKode = $('mp-kode'), elNama = $('mp-nama'), btnSave = $('mp-save');
   var elKodeErr = $('mp-kode-err'), elNamaErr = $('mp-nama-err'), elFormMsg = $('mp-form-msg');
+  // State modal form: item yang sedang diedit (null = tambah) dan status proses simpan.
   var editing = null, saving = false;
 
   function fieldError(input, box, text) {
@@ -224,6 +233,7 @@
     saving = on; btnSave.disabled = on; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan';
   }
 
+  // Buka modal form tambah/ubah mata pelajaran dan isi nilai awal input.
   function openForm(item) {
     editing = item || null;
     clearErrors();
@@ -236,10 +246,12 @@
     elNama.focus();
   }
 
+  // Event handler tombol Tambah, Batal, dan cegah tutup dialog saat sedang menyimpan.
   $('btn-tambah').addEventListener('click', function () { openForm(null); });
   $('mp-cancel').addEventListener('click', function () { if (!saving) dlg.close(); });
   dlg.addEventListener('cancel', function (ev) { if (saving) ev.preventDefault(); });
 
+  // Event handler submit form: validasi nama (wajib, maks 50) & kode (maks 10), lalu kirim POST (tambah) atau PUT (ubah).
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (saving) return;
@@ -276,6 +288,7 @@
 
   function setDelBusy(on) { delBusy = on; dOk.disabled = on; dOk.textContent = on ? 'Menghapus...' : 'Hapus'; }
 
+  // Buka modal konfirmasi hapus mata pelajaran.
   function openDelete(item) {
     deleting = item;
     $('dlg-hapus-title').textContent = 'Hapus Mata Pelajaran';
@@ -290,6 +303,7 @@
   dCancel.addEventListener('click', function () { if (!delBusy) dDlg.close(); });
   dDlg.addEventListener('cancel', function (ev) { if (delBusy) ev.preventDefault(); });
 
+  // Event handler konfirmasi hapus: kirim DELETE ke API mapel dan tampilkan info 409 jika masih dipakai.
   dOk.addEventListener('click', function () {
     if (delBusy || !deleting) return;
     setDelBusy(true);
@@ -313,5 +327,6 @@
     }).then(function () { setDelBusy(false); });
   });
 
+  // Muat data awal saat halaman dibuka.
   load();
 })();

@@ -1,3 +1,4 @@
+<!-- Halaman placeholder untuk rute/layar PWA Admin yang masih dalam pengembangan ($pageTitle dari index.php) -->
 <section class="empty-page">
   <h1><?= e($pageTitle) ?></h1>
   <p>Layar ini sedang disiapkan oleh tim Website.</p>

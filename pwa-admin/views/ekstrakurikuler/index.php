@@ -1,6 +1,8 @@
 <?php
+// Halaman Data Ekstrakurikuler (dikendalikan ekstrakurikuler.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
+<!-- Header halaman & tombol #btn-tambah untuk membuka modal tambah ekstrakurikuler -->
 <div class="page__head page__head--row">
   <div>
     <h1>Ekstrakurikuler</h1>
@@ -9,6 +11,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <button type="button" class="btn btn--amber" id="btn-tambah"><?= $ico('plus', 'ico--sm') ?> Tambah Ekstrakurikuler</button>
 </div>
 
+<!-- Kartu tabel ekstrakurikuler: pencarian (#ek-search), reset (#ek-reset), & urut kolom (data-sort="nama") -->
 <section class="table-card" aria-label="Daftar ekstrakurikuler">
   <div class="toolbar">
     <div class="toolbar__search" role="search">
@@ -37,6 +40,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </table>
   </div>
 
+  <!-- Wadah status kosong/error (#ek-state) & paginasi (#ek-footer/#ek-count/#ek-pager) -->
   <div class="state-box" id="ek-state" hidden></div>
 
   <div class="pager-bar" id="ek-footer" hidden>
@@ -45,5 +49,6 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
+<!-- Muat modal form ekstrakurikuler & modal konfirmasi hapus (#dlg-hapus) -->
 <?php require __DIR__ . '/form.php'; ?>
 <?php $delId = 'dlg-hapus'; require __DIR__ . '/../partials/modal-confirm-delete.php'; ?>

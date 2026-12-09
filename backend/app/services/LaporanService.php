@@ -9,12 +9,14 @@ use App\Repositories\KelasRepository;
 use App\Repositories\LaporanRepository;
 use App\Repositories\TahunAjaranRepository;
 
+// Service penyusun laporan semester (rekap absensi & nilai) secara on-the-fly untuk preview JSON dan ekspor Excel.
 /**
  * Laporan semester (rekap absensi + rekap nilai), dibuat saat diminta dari data operasional (tanpa tabel rekap).
  * Dipakai untuk preview JSON dan ekspor Excel; struktur datanya sama.
  */
 final class LaporanService
 {
+    // Batasan akses Guru: hanya boleh akses kelas sendiri pada tahun ajaran aktif (403 jika tahun ajaran beda).
     /**
      * Guru: hanya kelas sendiri dan hanya tahun ajaran aktif (selain itu 403). $g = konteks GuruMiddleware.
      * Parameter $p dari AkademikValidator::laporan; 'kelas' dari klien diabaikan untuk Guru.
@@ -27,6 +29,7 @@ final class LaporanService
         return $this->saring($this->susun((int) $g['id_tahun_ajaran'], $p['semester'], (int) $g['id_kelas']), $p);
     }
 
+    // Akses Admin: bebas pilih tahun ajaran; jika kelas dipilih, wajib milik tahun ajaran tsb (422 jika tidak cocok).
     /** Admin: seluruh tahun ajaran; kelas opsional (harus milik tahun ajaran tsb). */
     public function untukAdmin(array $p): array
     {
@@ -39,6 +42,7 @@ final class LaporanService
         return $this->saring($this->susun((int) $p['id_tahun_ajaran'], $p['semester'], $p['id_kelas']), $p);
     }
 
+    // Saring laporan opsional per id_siswa dan/atau id_mapel, lalu hitung ulang meta nama siswa & maks_uh.
     /**
      * Saring per siswa (laporan per anak) dan/atau per mata pelajaran. Tanpa filter, data tidak berubah.
      * Siswa yang dipilih: absensi dan nilai hanya miliknya; sheet kelas lain tanpa data tidak dibuat oleh exporter.
@@ -61,6 +65,7 @@ final class LaporanService
             ));
         }
         unset($k);
+        // Jika filter per siswa aktif, buang kelas yang tidak memiliki data agar tidak jadi sheet kosong saat ekspor.
         if ($idSiswa !== null) {
             $laporan['kelas'] = array_values(array_filter($laporan['kelas'], static fn(array $k): bool => $k['absensi'] || $k['nilai']));
             $nama = $laporan['kelas'][0]['absensi'][0]['nama_siswa'] ?? ($laporan['kelas'][0]['nilai'][0]['nama_siswa'] ?? null);
@@ -76,6 +81,7 @@ final class LaporanService
         return $laporan;
     }
 
+    // Susun data laporan utuh: cek tahun ajaran (404), bangun peta kelas, rekap absensi, dan pivot nilai per mapel.
     private function susun(int $idTahun, string $semester, ?int $idKelas): array
     {
         $tahun = (new TahunAjaranRepository())->cari($idTahun) ?? throw HttpException::notFound('Tahun ajaran tidak ditemukan.');
@@ -87,6 +93,7 @@ final class LaporanService
             $peta[$k['id_kelas']] = $k + ['absensi' => [], 'nilai' => []];
         }
 
+        // Hitung total absensi (H+S+I+A) per siswa sekaligus lacak rentang tanggal awal-akhir absensi.
         $awal = $akhir = null;
         foreach ($repo->rekapAbsensi($idTahun, $semester, $idKelas) as $r) {
             $r['total'] = $r['hadir'] + $r['sakit'] + $r['izin'] + $r['alpa'];
@@ -129,6 +136,7 @@ final class LaporanService
             return $k;
         }, $peta));
 
+        // Kembalikan struktur standar berisi metadata laporan (sekolah, periode, maks_uh) dan daftar data per kelas.
         return [
             'meta' => [
                 'sekolah'        => (string) Config::env('SCHOOL_NAME', 'SDN Kedungsari 1'),

@@ -20,30 +20,30 @@ final class UploadController
      *     sehingga website menampilkannya langsung.
      * Balasan: {path, di_folder_website}. Path itulah yang disimpan pada kolom gambar.
      */
-    public function store(Request $req): void
+    public function store(Request $req): void // POST /api/admin/upload (multipart/form-data)
     {
-        $f     = UploadValidator::periksa($_FILES['file'] ?? null);
-        $jenis = is_string($_POST['jenis'] ?? null) ? (string) $_POST['jenis'] : 'galeri';
-        $nama  = is_string($_POST['nama'] ?? null) ? mb_substr(trim((string) $_POST['nama']), 0, 100) : '';
+        $f     = UploadValidator::periksa($_FILES['file'] ?? null); // Cek ukuran <= 2 MB & isi asli file lewat getimagesize()
+        $jenis = is_string($_POST['jenis'] ?? null) ? (string) $_POST['jenis'] : 'galeri'; // Kategori gambar (event/galeri/mading/guru/ekskul)
+        $nama  = is_string($_POST['nama'] ?? null) ? mb_substr(trim((string) $_POST['nama']), 0, 100) : ''; // Nama untuk slug nama berkas
 
-        $data = file_get_contents($f['tmp']);
-        if ($data === false || $data === '') {
+        $data = file_get_contents($f['tmp']); // Baca data biner gambar dari file sementara upload PHP
+        if ($data === false || $data === '') { // Pastikan berkas terbaca
             throw HttpException::unprocessable('Berkas gambar tidak dapat dibaca.');
         }
-        $mime = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'][$f['ext']];
-        $jenis = in_array($jenis, FileHelper::JENIS, true) ? $jenis : 'galeri';
-        $path  = FileHelper::pathBaru($jenis, $nama, $f['ext']);
+        $mime = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'][$f['ext']]; // Tentukan MIME type dari ekstensi asli
+        $jenis = in_array($jenis, FileHelper::JENIS, true) ? $jenis : 'galeri'; // Pastikan jenis ada di daftar putih (anti path traversal!)
+        $path  = FileHelper::pathBaru($jenis, $nama, $f['ext']); // Buat path rapi: assets/img/<jenis>/<slug>-<n>.<ext>
 
         try {
-            (new MediaRepository())->simpan($path, $jenis, $mime, $data);
+            (new MediaRepository())->simpan($path, $jenis, $mime, $data); // 1. Simpan salinan biner gambar + path ke tabel media_file di DB
         } catch (\PDOException $e) {
-            if (str_contains($e->getMessage(), 'max_allowed_packet') || (int) ($e->errorInfo[1] ?? 0) === 1153) {
+            if (str_contains($e->getMessage(), 'max_allowed_packet') || (int) ($e->errorInfo[1] ?? 0) === 1153) { // Tangani batas ukuran paket MySQL
                 throw HttpException::unprocessable('Gambar tidak dapat disimpan ke database. Perbesar max_allowed_packet MySQL (minimal 8M) atau kecilkan gambar.');
             }
             throw $e;
         }
 
-        $diWebsite = FileHelper::tulisKeWebsite($path, $data);
-        ResponseHelper::created('Gambar berhasil diunggah.', ['path' => $path, 'di_folder_website' => $diWebsite]);
+        $diWebsite = FileHelper::tulisKeWebsite($path, $data); // 2. Tulis juga file fisiknya ke folder website/public/assets/img/...
+        ResponseHelper::created('Gambar berhasil diunggah.', ['path' => $path, 'di_folder_website' => $diWebsite]); // Balas 201 + path gambar
     }
 }

@@ -1,6 +1,8 @@
 <?php
+// Halaman Event & Galeri (dikendalikan event.js & galeri.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
+<!-- Header halaman & tombol buka Galeri Umum (#btn-galeri-umum) serta Tambah Event (#btn-tambah) -->
 <div class="page__head page__head--row">
   <div>
     <h1>Event &amp; Galeri</h1>
@@ -12,8 +14,10 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </div>
 
+<!-- Grid 3 kartu sorotan event terbaru (diisi dinamis oleh event.js) -->
 <section class="ev-featured" id="ev-featured" aria-label="Event terbaru" hidden></section>
 
+<!-- Kartu tabel daftar event: cari (#ev-search), filter kategori (#ev-kategori), & sort (data-sort) -->
 <section class="table-card" aria-label="Daftar event">
   <div class="toolbar">
     <div class="toolbar__search" role="search">
@@ -54,6 +58,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </table>
   </div>
 
+  <!-- Wadah status kosong/error (#ev-state) & paginasi (#ev-footer/#ev-count/#ev-pager) -->
   <div class="state-box" id="ev-state" hidden></div>
 
   <div class="pager-bar" id="ev-footer" hidden>
@@ -62,6 +67,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
+<!-- Muat modal form event, konfirmasi hapus (#dlg-hapus), & modal galeri; tombol Galeri Umum memicu sikesa:galeri-buka -->
 <?php require __DIR__ . '/form.php'; ?>
 <?php $delId = 'dlg-hapus'; require __DIR__ . '/../partials/modal-confirm-delete.php'; ?>
 

@@ -5,25 +5,25 @@
  * Kegiatan & Prestasi (event) tanpa data cadangan: API gagal => null => halaman menampilkan "gagal dimuat" + Coba Lagi.
  * Alamat API: environment SIKESA_API_URL, atau ubah nilai bawaan di bawah.
  */
-if (defined('SIKESA_API_LOADED')) { return; }
-define('SIKESA_API_LOADED', true);
+if (defined('SIKESA_API_LOADED')) { return; } // Cegah file ini dimuat dua kali
+define('SIKESA_API_LOADED', true); // Tandai sudah dimuat
 
-function sikesa_api_base(): string
+function sikesa_api_base(): string // Ambil URL dasar Backend API (bisa lewat env SIKESA_API_URL)
 {
-        $u = getenv('SIKESA_API_URL') ?: 'http://localhost/project_s3_web/backend/public';
-    return rtrim($u, '/');
+        $u = getenv('SIKESA_API_URL') ?: 'http://localhost/si-kesa/backend/public'; // Default XAMPP lokal
+    return rtrim($u, '/'); // Hapus garis miring di akhir agar URL rapi
 }
 
 /** @return mixed data dari respons sukses, atau null bila gagal/tidak terjangkau. */
-function sikesa_api(string $path, array $query = [])
+function sikesa_api(string $path, array $query = []) // Fungsi utama Website Publik memanggil GET /api/public/* (tanpa token)
 {
-    static $cache = [];
-    $url = sikesa_api_base() . '/api/public/' . ltrim($path, '/') . ($query ? '?' . http_build_query($query) : '');
-    if (array_key_exists($url, $cache)) { return $cache[$url]; }
-    $ctx = stream_context_create(['http' => ['timeout' => 3, 'ignore_errors' => true, 'header' => "Accept: application/json\r\n"]]);
-    $raw = @file_get_contents($url, false, $ctx);
-    $j = $raw === false ? null : json_decode($raw, true);
-    return $cache[$url] = (is_array($j) && !empty($j['success'])) ? ($j['data'] ?? null) : null;
+    static $cache = []; // Cache dalam 1 halaman agar endpoint yang sama tidak dipanggil berulang
+    $url = sikesa_api_base() . '/api/public/' . ltrim($path, '/') . ($query ? '?' . http_build_query($query) : ''); // Susun URL lengkap
+    if (array_key_exists($url, $cache)) { return $cache[$url]; } // Jika sudah pernah dipanggil di halaman ini, pakai cache
+    $ctx = stream_context_create(['http' => ['timeout' => 3, 'ignore_errors' => true, 'header' => "Accept: application/json\r\n"]]); // Batas tunggu 3 detik, minta JSON
+    $raw = @file_get_contents($url, false, $ctx); // Kirim HTTP GET dari sisi server PHP
+    $j = $raw === false ? null : json_decode($raw, true); // Decode respons JSON ke array PHP
+    return $cache[$url] = (is_array($j) && !empty($j['success'])) ? ($j['data'] ?? null) : null; // Kembalikan `data` atau null jika gagal
 }
 
 /**
@@ -31,18 +31,18 @@ function sikesa_api(string $path, array $query = [])
  * bila berkas tidak ada, ditayangkan dari DATABASE lewat backend (/api/media?path=...). URL http(s) apa adanya;
  * path lama 'uploads/..' dilayani backend; selain itu aset lokal website.
  */
-function sikesa_img(?string $p): string
+function sikesa_img(?string $p): string // Ubah kolom gambar dari API menjadi URL siap pakai di tag <img src="...">
 {
     $p = (string) $p;
-    if ($p === '') { return asset('img/home.jpg'); }
-    if (preg_match('#^https?://#i', $p)) { return $p; }
-    if (preg_match('#^assets/img/(event|galeri|mading|guru|ekstrakurikuler|program-pembiasaan)/[a-z0-9-]+\.(jpg|png|webp)$#', $p)) {
-        return is_file(__DIR__ . '/../public/' . $p)
-            ? base_url($p)
-            : sikesa_api_base() . '/api/media?path=' . rawurlencode($p);
+    if ($p === '') { return asset('img/home.jpg'); } // Jika kosong, pakai foto cadangan default
+    if (preg_match('#^https?://#i', $p)) { return $p; } // Jika sudah berupa URL penuh (https://...), pakai langsung
+    if (preg_match('#^assets/img/(event|galeri|mading|guru|ekstrakurikuler|program-pembiasaan)/[a-z0-9-]+\.(jpg|png|webp)$#', $p)) { // Format upload baru
+        return is_file(__DIR__ . '/../public/' . $p) // Cek apakah file fisiknya ada di folder website/public/
+            ? base_url($p) // Ada -> muat langsung dari folder website (cepat!)
+            : sikesa_api_base() . '/api/media?path=' . rawurlencode($p); // Tidak ada -> fallback ambil dari tabel media_file di database
     }
-    if (strpos($p, 'uploads/') === 0) { return sikesa_api_base() . '/' . $p; }
-    return base_url($p);
+    if (strpos($p, 'uploads/') === 0) { return sikesa_api_base() . '/' . $p; } // Format upload lama di backend/public/uploads/
+    return base_url($p); // Aset lokal website lainnya
 }
 
 function sikesa_slug(string $s): string

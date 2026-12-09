@@ -6,19 +6,19 @@ require_once __DIR__ . '/../../lib/api.php';
 - Desain kartu dan paginasi sama dengan Kegiatan & Prestasi (kartu .kartu--post di style.css).
 - Data: daftar dari database (/api/public/ekstrakurikuler); data.php = cadangan bila API tidak terjangkau.
  */
-if (isset($_GET['slug'])) { require __DIR__ . '/detail.php'; return; }
+if (isset($_GET['slug'])) { require __DIR__ . '/detail.php'; return; } // Jika ada ?slug=..., buka halaman detail ekstrakurikuler
 
-$semua      = sikesa_ekskul(require __DIR__ . '/data.php');
-$perHalaman = 6;
-$total      = count($semua);
-$totalHal   = max(1, (int) ceil($total / $perHalaman));
-$hal        = max(1, min($totalHal, (int) ($_GET['hal'] ?? 1)));
-$tampil     = array_slice($semua, ($hal - 1) * $perHalaman, $perHalaman);
-$urlHal     = static fn(int $h): string => page_url('ekstra', $h > 1 ? ['hal' => $h] : []);
+$semua      = sikesa_ekskul(require __DIR__ . '/data.php'); // Ambil daftar ekskul dari API (fallback data.php bila API mati)
+$perHalaman = 6; // Jumlah kartu ekskul per halaman
+$total      = count($semua); // Total seluruh ekskul
+$totalHal   = max(1, (int) ceil($total / $perHalaman)); // Hitung total halaman paginasi
+$hal        = max(1, min($totalHal, (int) ($_GET['hal'] ?? 1))); // Halaman aktif (dijaga antara 1..$totalHal)
+$tampil     = array_slice($semua, ($hal - 1) * $perHalaman, $perHalaman); // Potong array khusus halaman ini
+$urlHal     = static fn(int $h): string => page_url('ekstra', $h > 1 ? ['hal' => $h] : []); // Generator URL paginasi
 
-layout_start([
+layout_start([ // Bungkus dengan layout utama
     'title'       => 'Ekstrakurikuler - SD Negeri Kedungsari 1',
-    'current'     => 'ekstra',
+    'current'     => 'ekstra', // Tandai menu "Ekstra" aktif di navbar
     'description' => 'Ekstrakurikuler SD Negeri Kedungsari 1 - mengembangkan minat, bakat, dan potensi siswa',
 ]);
 ?>

@@ -3,19 +3,29 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+// Model entitas immutable (readonly) untuk 1 rombel/kelas pada suatu tahun ajaran (gabungan tabel kelas, tahun_ajaran, guru wali, & jumlah siswa).
 final class Kelas
 {
     public function __construct(
+        // ID unik kelas (Primary Key id_kelas)
         public readonly int $idKelas,
+        // Foreign Key ke tahun_ajaran.id_tahun_ajaran
         public readonly int $idTahunAjaran,
+        // Label tahun ajaran kelas ini (mis. '2025/2026')
         public readonly string $namaTahun,
+        // Tingkat jenjang kelas dalam angka (1 s.d. 6 untuk SD)
         public readonly int $tingkatKelas,
+        // Nama rombel kelas (mis. '1A', '6B')
         public readonly string $namaKelas,
+        // Foreign Key ke data_guru.id_guru sebagai wali kelas (null jika belum ditetapkan)
         public readonly ?int $idGuruWali,
+        // Nama lengkap guru wali kelas (null jika belum ditetapkan)
         public readonly ?string $namaGuruWali,
+        // Total siswa yang terdaftar pada kelas ini (hasil agregasi COUNT dari riwayat_kelas)
         public readonly int $jumlahSiswa
     ) {}
 
+    // Konversi baris array hasil query SQL (fromRow) menjadi objek entitas Kelas dengan casting tipe ketat
     public static function dariBaris(array $r): self
     {
         return new self(
@@ -25,6 +35,7 @@ final class Kelas
         );
     }
 
+    // Konversi objek Kelas ke array asosiatif snake_case agar siap dikirim sebagai respons JSON API
     public function toArray(): array
     {
         return [

@@ -10,6 +10,7 @@ use App\Models\TahunAjaran;
 use App\Repositories\TahunAjaranRepository;
 use App\Validators\TahunAjaranValidator;
 
+// Service manajemen tahun ajaran, perpindahan semester berjalan (ganjil -> genap), dan aktivasi tahun ajaran.
 final class TahunAjaranService
 {
     private TahunAjaranRepository $repo;
@@ -19,16 +20,19 @@ final class TahunAjaranService
         $this->repo = $repo ?? new TahunAjaranRepository();
     }
 
+    // Ambil seluruh data tahun ajaran dalam format array.
     public function daftar(): array
     {
         return array_map(static fn(TahunAjaran $t): array => $t->toArray(), $this->repo->daftar());
     }
 
+    // Ambil detail 1 tahun ajaran; lempar 404 jika tidak ditemukan.
     public function detail(int $id): array
     {
         return $this->ambil($id)->toArray();
     }
 
+    // Buat tahun ajaran baru (default non-aktif, semester ganjil): validasi format nama (422), nama ganda ditolak DB (409).
     /** Tahun ajaran baru: belum aktif, semester ganjil. Aktivasi lewat aktifkan(). */
     public function buat(array $in): array
     {
@@ -40,6 +44,7 @@ final class TahunAjaranService
         return $this->detail($id);
     }
 
+    // Ubah nama & semester: ganti semester hanya di tahun AKTIF, satu arah ganjil -> genap, wajib konfirmasi_semester = true (422).
     /**
      * Ubah nama dan/atau semester berjalan. Semester: hanya pada tahun ajaran AKTIF, hanya ganjil ke genap,
      * dan wajib konfirmasi_semester = true (FR-TA-01, BR-31). Nilai sama dengan yang sekarang diabaikan.
@@ -69,6 +74,7 @@ final class TahunAjaranService
             }
         }
 
+        // Transaksi DB agar pembaruan nama tahun ajaran dan semester berjalan tersimpan secara atomik.
         Database::transaksi(function () use ($id, $t, $nama, $semester, $ubahSemester): void {
             if ($nama !== null && $nama !== $t->namaTahun) {
                 $this->repo->ubahNama($id, $nama);
@@ -81,6 +87,7 @@ final class TahunAjaranService
         return $this->detail($id);
     }
 
+    // Hapus tahun ajaran: tolak 409 jika sedang aktif atau masih memiliki kelas/riwayat/data lain di DB (FK 1451 => 409).
     public function hapus(int $id): void
     {
         $t = $this->ambil($id);
@@ -91,6 +98,7 @@ final class TahunAjaranService
         $this->repo->hapus($id);
     }
 
+    // Aktivasi tahun ajaran: tolak 422 jika sudah aktif atau belum ada log kenaikan kelas (kecuali tahun pertama), lalu tukar status via transaksi.
     /**
      * Aktivasi (FR-TA-04, BR-23): tahun ajaran PERTAMA (belum ada yang aktif) boleh langsung diaktifkan;
      * selanjutnya hanya setelah kenaikan kelas ke tahun tersebut dijalankan. Dua langkah dalam satu transaksi.
@@ -105,6 +113,7 @@ final class TahunAjaranService
             throw HttpException::unprocessable('Kenaikan kelas ke tahun ajaran ini belum dijalankan. Jalankan kenaikan kelas terlebih dahulu.');
         }
 
+        // Transaksi DB 2 tahap: nonaktifkan semua dulu baru aktifkan target agar tidak bentrok UNIQUE aktif_flag.
         Database::transaksi(function () use ($id): void {
             $this->repo->nonaktifkanSemua();   // satu UPDATE yang menukar keduanya dapat bentrok dengan UNIQUE aktif_flag
             $this->repo->aktifkan($id);
@@ -113,6 +122,7 @@ final class TahunAjaranService
         return $this->detail($id);
     }
 
+    // Helper ambil entitas TahunAjaran berdasarkan ID; lempar 404 jika tidak ditemukan.
     private function ambil(int $id): TahunAjaran
     {
         return $this->repo->cari($id) ?? throw HttpException::notFound('Tahun ajaran tidak ditemukan.');

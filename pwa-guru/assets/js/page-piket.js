@@ -1,12 +1,15 @@
 /* SI-KESA PWA Guru | halaman Piket kebersihan (per hari). Memakai SIKESA.piket, referensi, ui. */
+// Controller halaman Piket Kebersihan: mengatur grid 6 hari, modal checklist petugas siswa, dan dialog konfirmasi hapus.
 (function () {
   'use strict';
   var S = window.SIKESA, P = S.piket, U = S.ui;
   var $ = function (id) { return document.getElementById(id); };
   var NAMA = { senin: 'Senin', selasa: 'Selasa', rabu: 'Rabu', kamis: 'Kamis', jumat: 'Jumat', sabtu: 'Sabtu' };
 
+  // State halaman: daftar piket termuat, referensi siswa, hari/item yang dibuka di modal, peta checkbox terpilih, dan target hapus.
   var st = { items: [], siswa: [], hari: null, edit: null, pilih: {}, targetHapus: null, delBusy: false };
 
+  // Merender 6 kartu hari (Senin-Sabtu): kartu terisi menampilkan petugas + tombol Ubah/Hapus; kartu kosong menampilkan tombol Tambah.
   function render() {
     var per = P.perHari(st.items);
     $('gridPiket').innerHTML = P.HARI.map(function (h) {
@@ -30,6 +33,7 @@
     }).join('');
   }
 
+  // Mengambil jadwal piket kelas lewat GET /api/guru/piket lalu merender 6 kartu hari.
   function muat() {
     return P.daftar().then(function (items) { st.items = items; render(); }, function (err) {
       $('gridPiket').innerHTML = '<div class="col-span-full bg-red-50 border border-red-200 text-red-700 rounded-xl p-5 text-sm">' + U.esc(U.pesanGalat(err)) + '</div>';
@@ -45,6 +49,7 @@
   function alertForm(t) { var a = $('pkAlert'); a.hidden = !t; a.textContent = t || ''; }
   function hitungPilih() { $('pkJumlah').textContent = Object.keys(st.pilih).length; }
 
+  // Merender daftar checkbox siswa yang difilter berdasarkan input pencarian nama dan disinkronkan dengan st.pilih.
   function daftarSiswa() {
     var q = $('pkCari').value.trim().toLowerCase();
     $('pkDaftar').innerHTML = st.siswa.filter(function (s) { return !q || s.nama_siswa.toLowerCase().indexOf(q) > -1; }).map(function (s) {
@@ -52,6 +57,7 @@
     }).join('') || '<p class="p-4 text-sm text-gray-400 text-center">Tidak ada siswa.</p>';
   }
 
+  // Membuka modal tambah/ubah piket untuk hari tertentu (mengisi awal checkbox siswa bila mode edit).
   function buka(hari, item) {
     st.hari = hari; st.edit = item || null; st.pilih = {};
     if (item) item.siswa.forEach(function (x) { st.pilih[x.id_siswa] = true; });
@@ -82,6 +88,7 @@
     dOk.textContent = on ? 'Menghapus...' : 'Hapus';
   }
 
+  // Membuka <dialog> konfirmasi hapus piket; flag dariModalEdit menentukan apakah modal edit ikut ditutup usai hapus berhasil.
   function openDelete(hari, item, dariModalEdit) {
     if (!item) return;
     st.targetHapus = { hari: hari, id_piket: item.id_piket, dariModalEdit: !!dariModalEdit };
@@ -100,6 +107,7 @@
   dCancel.addEventListener('click', function () { if (!st.delBusy) dDlg.close(); });
   dDlg.addEventListener('cancel', function (ev) { if (st.delBusy) ev.preventDefault(); });
 
+  // Eksekusi hapus piket via DELETE /api/guru/piket/{id} dengan kunci delBusy agar dialog tidak bisa ditutup di tengah request.
   dOk.addEventListener('click', function () {
     if (st.delBusy || !st.targetHapus) return;
     var target = st.targetHapus;
@@ -128,6 +136,7 @@
     hitungPilih();
   });
 
+  // Submit form piket: aturan bisnis wajib pilih >= 1 siswa; kirim PUT /api/guru/piket/{id} (ubah) atau POST /api/guru/piket (baru).
   $('formPiket').addEventListener('submit', function (e) {
     e.preventDefault();
     var ids = Object.keys(st.pilih).map(Number);
@@ -148,6 +157,7 @@
     openDelete(st.hari, st.edit, true);
   });
 
+  // Delegasi klik pada grid 6 hari untuk membuka modal Tambah, Ubah, atau dialog Hapus piket hari terkait.
   $('gridPiket').addEventListener('click', function (e) {
     var t = e.target.closest('[data-tambah]'), u = e.target.closest('[data-ubah]'), d = e.target.closest('[data-hapus-hari]');
     if (d) {
@@ -159,6 +169,7 @@
     if (u) { var h = u.getAttribute('data-ubah'); return buka(h, P.perHari(st.items)[h]); }
   });
 
+  // Inisialisasi: setelah S.me memastikan guru punya kelas, muat daftar siswa aktif (GET /api/guru/siswa) lalu muat piket.
   S.me.then(function (me) {
     if (!me || !me.kelas) return;
     return S.referensi.siswa().then(function (r) { st.siswa = r.items || []; return muat(); });

@@ -2,11 +2,13 @@
  * SI-KESA PWA Guru | halaman Absensi. Memakai SIKESA.absensi (data) dan SIKESA.ui (tampilan).
  * Alur: lihat(tanggal) -> Guru memilih status -> simpan(tanggal, awal, pilihan) = satu POST untuk siswa baru + PUT per koreksi.
  */
+// Controller halaman Absensi Harian: mengelola pemilihan tanggal, radio status H/S/I/A, ringkasan, dan simpan batch.
 (function () {
   'use strict';
   var S = window.SIKESA, A = S.absensi, U = S.ui;
   var $ = function (id) { return document.getElementById(id); };
 
+  // Singkatan badge dan kelas warna Tailwind untuk tiap status kehadiran.
   var KODE = { hadir: 'H', sakit: 'S', izin: 'I', alpa: 'A' };
   var WARNA = {
     hadir: 'peer-checked:bg-green-600 peer-checked:border-green-600',
@@ -15,10 +17,13 @@
     alpa: 'peer-checked:bg-red-600 peer-checked:border-red-600'
   };
 
+  // State halaman: tanggal dipilih, data awal server (untuk deteksi diff saat simpan), pilihan aktif, dan flag kunci/muat.
   var st = { tanggal: A.hariIni(), awal: [], pilihan: {}, statusKelas: 'belum', memuat: false, kunci: false };
 
+  // Aturan bisnis: input dikunci saat proses simpan, sedang memuat data, atau tanggal jatuh pada hari libur/Minggu.
   function kunciInput() { return st.kunci || st.statusKelas === 'libur' || st.memuat; }
 
+  // Menampilkan banner informasi (libur, sudah tercatat, atau galat) di atas daftar siswa.
   function banner(teks, jenis) {
     var b = $('bannerStatus');
     if (!teks) { b.hidden = true; return; }
@@ -28,6 +33,7 @@
       (jenis === 'libur' ? 'bg-gray-100 text-gray-600' : jenis === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700');
   }
 
+  // Memperbarui label tanggal panjang, sub-label, batas maksimal input tanggal (tidak boleh lewat hari ini), dan tombol Next.
   function labelTanggal() {
     $('tanggalLabel').textContent = U.tanggalPanjang(st.tanggal);
     var h = A.hariIni();
@@ -37,6 +43,7 @@
     $('btnNext').disabled = st.tanggal >= h;
   }
 
+  // Menghitung ringkasan jumlah H/S/I/A dan belum diisi secara real-time, lalu mengaktifkan/menonaktifkan tombol aksi.
   function hitung() {
     var r = A.ringkasan(st.pilihan, st.awal.length);
     $('cH').textContent = r.hadir; $('cS').textContent = r.sakit; $('cI').textContent = r.izin; $('cA').textContent = r.alpa;
@@ -46,6 +53,7 @@
     $('btnSemuaHadir').disabled = mati;
   }
 
+  // Menyusun HTML satu baris siswa lengkap dengan 4 tombol radio H/S/I/A yang menyinkronkan status st.pilihan.
   function barisHtml(r, idx) {
     var terpilih = st.pilihan[r.id_siswa] || '';
     var opsi = A.STATUS.map(function (s) {
@@ -62,6 +70,7 @@
       '<div class="flex gap-2">' + opsi + '</div></div>';
   }
 
+  // Merender daftar siswa (atau empty state bila kelas kosong) lalu memperbarui counter ringkasan.
   function render() {
     var el = $('daftarSiswa');
     if (!st.awal.length) {
@@ -72,6 +81,7 @@
     hitung();
   }
 
+  // Memanggil SIKESA.absensi.lihat(tanggal) (GET /api/guru/absensi), mengisi state pilihan awal, dan menampilkan banner status hari.
   function muat() {
     st.memuat = true;
     labelTanggal();
@@ -95,6 +105,7 @@
     });
   }
 
+  // Menggeser tanggal aktif mundur/maju N hari dengan aturan bisnis tidak boleh memilih tanggal masa depan.
   function geser(hari) {
     var d = U.dariIso(st.tanggal);
     d.setDate(d.getDate() + hari);
@@ -104,6 +115,7 @@
     muat();
   }
 
+  // Event navigasi tanggal: tombol hari sebelumnya, hari berikutnya, dan input date picker langsung.
   $('btnPrev').addEventListener('click', function () { geser(-1); });
   $('btnNext').addEventListener('click', function () { geser(1); });
   $('inputTanggal').addEventListener('change', function (e) {
@@ -111,19 +123,23 @@
     if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= A.hariIni()) { st.tanggal = v; muat(); } else { labelTanggal(); }
   });
 
+  // Event delegation perubahan pilihan radio siswa -> perbarui st.pilihan dan hitung ulang ringkasan.
   $('daftarSiswa').addEventListener('change', function (e) {
     var t = e.target;
     if (t && t.matches('input[type=radio][data-siswa]')) { st.pilihan[t.getAttribute('data-siswa')] = t.value; hitung(); }
   });
 
+  // Pintasan menandai seluruh siswa aktif berstatus 'hadir' sekaligus.
   $('btnSemuaHadir').addEventListener('click', function () {
     if (kunciInput()) return;
     st.pilihan = A.semuaHadir(st.awal);
     render();
   });
 
+  // Simpan absensi: wajib semua siswa terisi, lalu kirim POST (data baru) + PUT (koreksi) via A.simpan() dan muat ulang.
   $('btnSimpan').addEventListener('click', function () {
     if (kunciInput()) return;
+    // Aturan bisnis: tidak boleh menyimpan selama masih ada siswa yang belum dipilih status kehadirannya.
     var belum = A.ringkasan(st.pilihan, st.awal.length).belumDiisi;
     if (belum > 0) { U.toast('Masih ada ' + belum + ' siswa yang belum diisi statusnya.', 'error'); return; }
     st.kunci = true; hitung();

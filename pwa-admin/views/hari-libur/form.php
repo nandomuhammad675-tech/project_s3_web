@@ -1,3 +1,4 @@
+<!-- Modal tambah/edit Hari Libur (#dlg-libur & #form-libur dikendalikan hari-libur.js) -->
 <dialog class="dialog" id="dlg-libur" aria-labelledby="hl-form-title">
   <form id="form-libur" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="hl-form-title">Tambah Hari Libur</h2>
@@ -16,6 +17,7 @@
       <div class="field__error" id="hl-f-ket-err" hidden></div>
     </div>
 
+    <!-- Pilihan cakupan libur: radio name="hl-target" (semua/tertentu) membuka daftar chip kelas #hl-kelas-box/#hl-kelas-list -->
     <fieldset class="field fieldset" aria-describedby="hl-f-kelas-err">
       <legend>Berlaku untuk</legend>
       <label class="radio"><input type="radio" name="hl-target" value="semua" checked> Semua kelas</label>
@@ -27,6 +29,7 @@
       <div class="field__error" id="hl-f-kelas-err" hidden></div>
     </fieldset>
 
+    <!-- Pesan error form (#hl-form-msg) & tombol aksi (#hl-cancel, #hl-save) -->
     <div class="notice notice--warn" id="hl-form-msg" role="alert" hidden></div>
 
     <div class="dialog__actions">

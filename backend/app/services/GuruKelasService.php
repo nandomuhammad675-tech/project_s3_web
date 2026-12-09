@@ -6,12 +6,13 @@ namespace App\Services;
 use App\Repositories\RiwayatKelasRepository;
 
 /** Informasi kelas milik Guru yang sedang login. $g = konteks dari GuruMiddleware. */
+// Peran service: akses baca (read-only) khusus Guru yang login untuk profil diri, info kelas wali, dan daftar siswa aktifnya.
 final class GuruKelasService
 {
-    public function profil(array $g, string $username): array
+    public function profil(array $g, string $username): array // Susun profil Guru + status penetapan wali kelas di tahun ajaran aktif
     {
         return [
-            'guru' => [
+            'guru' => [ // Biodata Guru diambil dari konteks server $g (bukan input user)
             'id_guru'     => $g['id_guru'],
             'nama_guru'   => $g['nama_guru'],
             'username'    => $username,
@@ -37,8 +38,9 @@ final class GuruKelasService
     }
 
     /** Siswa AKTIF pada kelas Guru di tahun ajaran aktif. */
-    public function siswa(array $g): array
+    public function siswa(array $g): array // Daftar siswa aktif khusus di kelas & tahun ajaran milik Guru ini (terkunci ke $g)
     {
+        // Hanya mengambil siswa berstatus aktif pada riwayat kelas milik Guru yang login
         $items = (new RiwayatKelasRepository())->siswaAktifKelas((int) $g['id_kelas'], (int) $g['id_tahun_ajaran']);
         return ['kelas' => $g['nama_kelas'], 'total' => count($items), 'items' => $items];
     }

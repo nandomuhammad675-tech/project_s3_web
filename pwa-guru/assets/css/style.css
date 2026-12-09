@@ -1,17 +1,17 @@
 /* SI-KESA PWA Guru | gaya tambahan di atas Tailwind (CDN) */
-[hidden] { display: none !important; }
+[hidden] { display: none !important; } /* Paksa elemen ber-atribut hidden agar benar-benar tersembunyi */
 
-/* Chip status (dashboard) */
-.chip { display: inline-block; padding: 2px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; }
-.chip--ok { background: #dcfce7; color: #166534; }
-.chip--warn { background: #fef3c7; color: #92400e; }
-.chip--muted { background: #e5e7eb; color: #4b5563; }
+/* Chip status absensi di dashboard (sudah / belum / libur) */
+.chip { display: inline-block; padding: 2px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; } /* Bentuk pil/badge bulat */
+.chip--ok { background: #dcfce7; color: #166534; } /* Warna hijau: sudah absen */
+.chip--warn { background: #fef3c7; color: #92400e; } /* Warna kuning: belum absen */
+.chip--muted { background: #e5e7eb; color: #4b5563; } /* Warna abu-abu: hari libur */
 
-/* Kerangka muat (skeleton) */
-.skel { background: linear-gradient(90deg, #ececec 25%, #f6f6f6 50%, #ececec 75%); background-size: 200% 100%; animation: skel 1.2s infinite; border-radius: 12px; }
-@keyframes skel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+/* Kerangka muat (loading skeleton animasi berkilau sebelum data API datang) */
+.skel { background: linear-gradient(90deg, #ececec 25%, #f6f6f6 50%, #ececec 75%); background-size: 200% 100%; animation: skel 1.2s infinite; border-radius: 12px; } /* Efek gradasi berjalan */
+@keyframes skel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } } /* Animasi geser background kanan ke kiri */
 
-/* Baris siswa terpilih: status absensi */
-.radio-status:checked + div { color: #fff; }
+/* Baris siswa terpilih: ubah warna teks tombol status absensi jadi putih saat radio dipilih */
+.radio-status:checked + div { color: #fff; } /* Teks putih saat tombol Hadir/Sakit/Izin/Alpa aktif */
 
-.modal-hidden { display: none; }
+.modal-hidden { display: none; } /* Sembunyikan popup modal */

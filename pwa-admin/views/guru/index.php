@@ -1,6 +1,8 @@
 <?php
+// Halaman Data Guru (dikendalikan guru.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
+<!-- Header halaman & tombol #btn-tambah untuk membuka modal Tambah Guru -->
 <div class="page__head page__head--row">
   <div>
     <h1>Data Guru</h1>
@@ -9,6 +11,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <button type="button" class="btn btn--amber" id="btn-tambah"><?= $ico('plus', 'ico--sm') ?> Tambah Guru</button>
 </div>
 
+<!-- Banner peringatan: menonaktifkan wali kelas memblokir proses kenaikan kelas -->
 <div class="alerts guru-alert">
   <div class="alert" role="note">
     <?= $ico('alert', 'ico--sm') ?>
@@ -16,6 +19,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </div>
 
+<!-- Kartu tabel guru: pencarian (#gr-search), filter status (#gr-status), & sort (data-sort) -->
 <section class="table-card" aria-label="Daftar guru">
   <div class="toolbar">
     <div class="toolbar__search" role="search">
@@ -55,6 +59,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </table>
   </div>
 
+  <!-- Wadah status kosong/error (#gr-state) & paginasi (#gr-footer/#gr-count/#gr-pager) -->
   <div class="state-box" id="gr-state" hidden></div>
 
   <div class="pager-bar" id="gr-footer" hidden>
@@ -63,5 +68,6 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
+<!-- Muat modal form guru & modal konfirmasi hapus (#dlg-hapus) -->
 <?php require __DIR__ . '/form.php'; ?>
 <?php $delId = 'dlg-hapus'; require __DIR__ . '/../partials/modal-confirm-delete.php'; ?>

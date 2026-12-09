@@ -1,6 +1,8 @@
 <?php
+// Halaman Mading Siswa (dikendalikan galeri-mading.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
+<!-- Header halaman & tombol #btn-tambah untuk membuka modal Tambah Karya -->
 <div class="page__head page__head--row">
   <div>
     <h1>Mading Siswa</h1>
@@ -9,6 +11,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <button type="button" class="btn btn--amber" id="btn-tambah"><?= $ico('plus', 'ico--sm') ?> Tambah Karya</button>
 </div>
 
+<!-- Kartu tabel karya mading: cari (#md-search), filter kategori (#md-kategori), & urut kolom (data-sort) -->
 <section class="table-card" aria-label="Daftar karya mading">
   <div class="toolbar">
     <div class="toolbar__search" role="search">
@@ -46,6 +49,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </table>
   </div>
 
+  <!-- Wadah status kosong/error (#md-state) & paginasi (#md-footer/#md-count/#md-pager) -->
   <div class="state-box" id="md-state" hidden></div>
 
   <div class="pager-bar" id="md-footer" hidden>
@@ -54,5 +58,6 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
+<!-- Muat modal form mading & modal konfirmasi hapus (#dlg-hapus) -->
 <?php require __DIR__ . '/form.php'; ?>
 <?php $delId = 'dlg-hapus'; require __DIR__ . '/../partials/modal-confirm-delete.php'; ?>

@@ -1,14 +1,17 @@
 /* SI-KESA PWA Admin | Data Akademik, HANYA LIHAT (dokumen 01 bagian 3.8)
  * Tiga tab: Absensi, Nilai, Kedisiplinan. Tidak ada tombol tambah, ubah, atau hapus.
  * Filter dikirim ke server (server yang menentukan). Ekspor = XLSX dari server (sheet per kelas / per mapel). */
+// Tujuan modul: menampilkan data akademik read-only (tab Absensi, Nilai, Kedisiplinan) dengan filter server dan ekspor Excel.
 (function () {
   'use strict';
 
   var Api = window.SikesaApi;
   var E = window.SIKESA.endpoints;
+  // Hentikan eksekusi jika klien API belum siap atau token autentikasi admin tidak tersedia.
   if (!Api || !window.SikesaAuth || !window.SikesaAuth.token()) return;
 
   /* Nama kolom dari server. Ubah di sini bila kontrak API berbeda. */
+  // Pemetaan alias nama field dari API, nama parameter query filter, dan batas baris per halaman.
   var K = {
     tanggal: ['tanggal'], kelas: ['nama_kelas', 'kelas'], nama: ['nama_siswa', 'nama'], nisn: ['nisn'],
     status: ['status'], mapel: ['nama_mapel', 'mapel'], jenis: ['jenis'], nomorUh: ['nomor_uh'], nilai: ['nilai'],
@@ -50,6 +53,7 @@
   function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
   function txt(s) { return String(s == null ? '' : s).trim(); }
   function dash(s) { return s ? esc(s) : '<span class="is-muted">-</span>'; }
+  // Helper API GET semua halaman secara paralel bila respons server memakai pagination (meta.last_page).
   function fetchAll(url) {
     return Api.get(url).then(function (res) {
       var rows = toList(res), last = Number(res && res.meta && res.meta.last_page) || 0;
@@ -61,6 +65,7 @@
   }
 
   /* ---------- konfigurasi tab ---------- */
+  // Konfigurasi 3 tab akademik: endpoint GET, filter yang tampil, pesan kosong, dan format render kolom tabel.
   var STATUS = { hadir: 'Hadir', sakit: 'Sakit', izin: 'Izin', alpa: 'Alpa' };
   var TABS = {
     absensi: {
@@ -101,6 +106,7 @@
     }
   };
 
+  // Menormalisasi tiap baris respons server menjadi objek seragam (format jenis UH-n dan nilai desimal berkoma).
   function norm(r) {
     var kelas = pick(r, K.kelas, '');
     if (kelas && typeof kelas === 'object') kelas = kelas.nama_kelas || kelas.nama || '';
@@ -124,6 +130,7 @@
   var wrap = { sem: $('ak-sem-wrap'), mapel: $('ak-mapel-wrap'), tgl: $('ak-tgl-wrap'), dari: $('ak-dari-wrap'), sampai: $('ak-sampai-wrap') };
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.ak-tab'));
 
+  // State utama halaman: daftar opsi filter (lists), nilai filter & tab aktif (st), hasil tampil (cur), dan nomor urut request (seq).
   var lists = { ta: [], kelas: [], mapel: [] };
   var st = { tab: 'absensi', ta: '', semester: 'ganjil', kelas: '', mapel: '', tgl: '', dari: '', sampai: '', q: '', page: 1 };
   var cur = { rows: [], total: 0, pages: 1, from: 0 }, loadState = 'loading', seq = 0, clientAll = null, ready = false;
@@ -132,6 +139,7 @@
   function retryBtn(act) { return '<br><button type="button" class="btn btn--outline" data-act="' + act + '">' + icon('refresh', 'ico--sm') + ' Coba lagi</button>'; }
 
   /* ---------- filter: daftar tahun ajaran, kelas, mapel ---------- */
+  // Memanggil API GET secara paralel untuk mengisi dropdown filter Tahun Ajaran, Kelas, dan Mata Pelajaran.
   function loadLists() {
     return Promise.all([
       fetchAll(E.tahunAjaran),
@@ -151,6 +159,7 @@
   }
   function opt(v, label, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(label) + '</option>'; }
 
+  // Helper merender opsi dropdown filter dan mengatur nilai default ke Tahun Ajaran serta semester yang aktif.
   function buildTa() {
     el.ta.innerHTML = lists.ta.map(function (t) { return opt(t.id, t.nama + (t.aktif ? ' (aktif)' : ''), t.id === st.ta); }).join('');
   }
@@ -178,6 +187,7 @@
   }
 
   /* ---------- tab ---------- */
+  // Mengganti tab aktif, mengatur visibilitas input filter sesuai tab, merender header kolom tabel, dan menyinkronkan hash URL.
   function setTab(name, focus) {
     if (!TABS[name]) name = 'absensi';
     st.tab = name; st.page = 1;
@@ -198,6 +208,7 @@
     if (window.location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
     if (ready) loadData();
   }
+  // Event handler klik dan navigasi panah keyboard pada tombol tab serta perubahan hash URL.
   tabs.forEach(function (b, i) {
     b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
     b.addEventListener('keydown', function (ev) {
@@ -213,6 +224,7 @@
   });
 
   /* ---------- muat data tab ---------- */
+  // Menyusun objek parameter query filter untuk request GET (jika ada pencarian siswa, ambil 200 data untuk difilter di klien).
   function query() {
     var t = TABS[st.tab], q = { page: st.page, per_page: PER_PAGE };
     q[PARAM.ta] = st.ta;
@@ -227,6 +239,7 @@
   }
   function warn(text) { el.warn.textContent = text || ''; el.warn.hidden = !text; }
 
+  // Memvalidasi rentang tanggal lalu memanggil API GET data sesuai tab aktif (mengabaikan respons lama lewat pengecekan seq).
   function loadData() {
     var t = TABS[st.tab], my = ++seq;
     if (TABS[st.tab].rentang && st.dari && st.sampai && st.dari > st.sampai) {
@@ -252,6 +265,7 @@
       loadState = 'error'; render(errText(err));
     });
   }
+  // Menyaring data berdasarkan nama/NISN siswa dan memotong pagination di sisi klien saat server tidak mempaginasi.
   function applyClient() {
     var q = st.q.toLowerCase();
     var rows = (clientAll || []).filter(function (r) { return !q || (r.nama + ' ' + r.nisn).toLowerCase().indexOf(q) > -1; });
@@ -262,6 +276,7 @@
   }
 
   /* ---------- tampilan ---------- */
+  // Merender kondisi tabel (skeleton loading, pesan error, data kosong, baris data, ringkasan jumlah, dan tombol halaman).
   function render(errMsg) {
     var t = TABS[st.tab], cols = t.cols.filter(function (c) { return !c.csvOnly; }), n = cols.length, i;
     el.exp.disabled = !(loadState === 'ok' && cur.rows.length);
@@ -294,6 +309,7 @@
   }
 
   /* ---------- interaksi filter ---------- */
+  // Event handler perubahan filter dropdown/tanggal, pencarian siswa (debounce 350 ms), reset filter, pagination, dan retry.
   function refilter() { st.page = 1; loadData(); }
   el.ta.addEventListener('change', function () {
     st.ta = el.ta.value; st.kelas = '';
@@ -330,6 +346,7 @@
   /* ---------- Ekspor Excel (XLSX dari server) ----------
    * Server membuat berkas sesuai filter yang sedang aktif: Absensi dan Kedisiplinan = satu sheet per kelas;
    * Nilai = satu sheet per mata pelajaran per kelas (UH 1..n, ASTS, ASAS sebagai kepala kolom). Kelas tidak pernah digabung. */
+  // Event handler tombol Ekspor Excel: panggil Api.download (GET .../excel) tanpa parameter halaman lalu simpan file .xlsx.
   var exporting = false;
   el.exp.addEventListener('click', function () {
     if (exporting || !cur.rows.length) return;
@@ -346,6 +363,7 @@
   });
 
   /* ---------- mulai ---------- */
+  // Inisialisasi awal: muat daftar filter master, terapkan default, aktifkan tab sesuai hash URL, lalu muat data tabel.
   function init() {
     loadState = 'loading'; ready = false; render();
     loadLists().then(function () {

@@ -1,31 +1,31 @@
-/* Halaman detail (Kegiatan & Prestasi dan Ekstrakurikuler) - kartu .kartu/.badge ada di ../style.css */
-.detail{max-width:900px;margin:0 auto;text-align:left}
-.detail__crumb{font-size:.82rem;color:var(--muted);margin-bottom:18px}
-.detail__crumb a{color:var(--green-dark);font-weight:600}
+/* Halaman detail (dipakai bersama Kegiatan & Prestasi dan Ekstrakurikuler) - kartu .kartu/.badge ada di ../style.css */
+.detail{max-width:900px;margin:0 auto;text-align:left} /* Wadah utama halaman detail */
+.detail__crumb{font-size:.82rem;color:var(--muted);margin-bottom:18px} /* Breadcrumb navigasi atas */
+.detail__crumb a{color:var(--green-dark);font-weight:600} /* Tautan kembali */
 .detail__crumb a:hover{text-decoration:underline}
-.detail__card{background:var(--card-blue);border:3px solid var(--green);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(91,117,83,.35)}
-.detail__img{width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:3px solid var(--green)}
-.detail__body{padding:26px clamp(18px,5vw,50px) 32px}
-.detail__body h1{font-size:clamp(1.3rem,3.4vw,2rem);font-weight:700;line-height:1.3;color:var(--green-dark);margin:8px 0}
-.detail__date{display:block;font-size:.85rem;color:var(--muted);margin-bottom:20px}
-.detail__body p{font-size:.95rem;color:#1e2a4a;line-height:1.75;margin-bottom:16px}
-.detail__sub{font-size:1.1rem;color:var(--green-dark);margin:26px 0 10px}
-.detail__galeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.detail__galeri a{display:block;border-radius:10px;overflow:hidden;border:2px solid var(--green)}
-.detail__galeri img{width:100%;aspect-ratio:4/3;object-fit:cover;transition:transform .25s}
-.detail__galeri a:hover img{transform:scale(1.05)}
-.detail__actions{margin-top:28px}
-.lain{max-width:900px;margin:60px auto 0}
-.lain__grid{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;text-align:left}
-@media (min-width:640px){.lain__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.lain-card{display:flex;flex-direction:column}
-.lain-card img{aspect-ratio:3/2;width:100%;object-fit:cover;border-bottom:3px solid var(--green)}
+.detail__card{background:var(--card-blue);border:3px solid var(--green);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(91,117,83,.35)} /* Kartu detail utama biru muda + border hijau */
+.detail__img{width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:3px solid var(--green)} /* Foto utama rasio 16:9 */
+.detail__body{padding:26px clamp(18px,5vw,50px) 32px} /* Padding area konten detail */
+.detail__body h1{font-size:clamp(1.3rem,3.4vw,2rem);font-weight:700;line-height:1.3;color:var(--green-dark);margin:8px 0} /* Judul besar detail */
+.detail__date{display:block;font-size:.85rem;color:var(--muted);margin-bottom:20px} /* Tanggal kegiatan */
+.detail__body p{font-size:.95rem;color:#1e2a4a;line-height:1.75;margin-bottom:16px} /* Paragraf deskripsi */
+.detail__sub{font-size:1.1rem;color:var(--green-dark);margin:26px 0 10px} /* Subjudul bagian (Dokumentasi/Materi/Manfaat) */
+.detail__galeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px} /* Grid foto dokumentasi kegiatan */
+.detail__galeri a{display:block;border-radius:10px;overflow:hidden;border:2px solid var(--green)} /* Bingkai klik zoom lightbox */
+.detail__galeri img{width:100%;aspect-ratio:4/3;object-fit:cover;transition:transform .25s} /* Foto galeri 4:3 */
+.detail__galeri a:hover img{transform:scale(1.05)} /* Zoom ringan saat hover */
+.detail__actions{margin-top:28px} /* Area tombol Kembali */
+.lain{max-width:900px;margin:60px auto 0} /* Bagian rekomendasi item lainnya */
+.lain__grid{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;text-align:left} /* 1 kolom di layar kecil */
+@media (min-width:640px){.lain__grid{grid-template-columns:repeat(2,minmax(0,1fr))}} /* 2 kolom di tablet/desktop */
+.lain-card{display:flex;flex-direction:column} /* Kartu rekomendasi lainnya */
+.lain-card img{aspect-ratio:3/2;width:100%;object-fit:cover;border-bottom:3px solid var(--green)} /* Foto rekomendasi */
 .lain-card div{padding:14px 16px}
-.lain-card h3{font-size:.92rem;font-weight:700;line-height:1.35;color:#111a2e;margin-bottom:6px}
-.lain-card time{font-size:.78rem;color:var(--muted)}
-.detail__list{list-style:disc;padding-left:26px;font-size:.95rem;color:#1e2a4a;line-height:1.65;display:grid;gap:3px;margin-bottom:16px}
-.detail__materi + .detail__materi{margin-top:14px}
-.detail__materi strong{display:block;font-size:.95rem;color:#101a3a}
+.lain-card h3{font-size:.92rem;font-weight:700;line-height:1.35;color:#111a2e;margin-bottom:6px} /* Judul rekomendasi */
+.lain-card time{font-size:.78rem;color:var(--muted)} /* Tanggal rekomendasi */
+.detail__list{list-style:disc;padding-left:26px;font-size:.95rem;color:#1e2a4a;line-height:1.65;display:grid;gap:3px;margin-bottom:16px} /* Daftar poin bullet (kegiatan & manfaat ekskul) */
+.detail__materi + .detail__materi{margin-top:14px} /* Jarak antar blok materi ekskul */
+.detail__materi strong{display:block;font-size:.95rem;color:#101a3a} /* Judul materi ekskul */
 .detail__materi p{margin-bottom:0}
-.kosong{max-width:560px;margin:0 auto;padding:36px 20px;background:var(--card-blue);border:3px solid var(--green);border-radius:22px;box-shadow:0 8px 0 rgba(91,117,83,.35)}
+.kosong{max-width:560px;margin:0 auto;padding:36px 20px;background:var(--card-blue);border:3px solid var(--green);border-radius:22px;box-shadow:0 8px 0 rgba(91,117,83,.35)} /* Kotak pesan saat data 404 tidak ditemukan */
 .kosong p{color:var(--muted);margin-bottom:20px}

@@ -1,4 +1,5 @@
 /* SI-KESA PWA Admin | formulir, dialog, notifikasi */
+/* Gaya field, label, input standar (tinggi 42px, fokus oranye --amber-500), & grup input bertombol */
 .field { margin-bottom: 14px; }
 .field label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; }
 .input {
@@ -11,13 +12,16 @@
 .input-group__btn { position: absolute; right: 6px; top: 6px; height: 30px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--olive-800); background: transparent; border: 0; border-radius: 6px; }
 .input-group__btn:hover { background: #f1f4e5; }
 
+/* Kotak centang (checkbox) dengan warna aksen hijau zaitun (--olive-800) */
 .check { display: flex; align-items: center; gap: 10px; margin: 14px 0; font-size: 13.5px; font-weight: 500; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--olive-800); }
 
+/* Kotak notifikasi dalam form: peringatan merah muda (--warn) & info biru muda (--info) */
 .notice { padding: 10px 12px; margin-bottom: 14px; border-radius: 9px; font-size: 13px; border: 1px solid; }
 .notice--warn { background: #fdf0ee; border-color: #f2c5bf; color: #8e2b20; }
 .notice--info { background: #eef4fb; border-color: #c6daf1; color: #1d4f91; }
 
+/* Modal <dialog> standar (lebar maks 480px, backdrop gelap transparan, & baris tombol aksi) */
 .dialog { width: min(480px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 14px; box-shadow: 0 24px 60px rgba(20, 30, 5, .3); color: var(--ink); }
 .dialog::backdrop { background: rgba(20, 28, 8, .5); }
 .dialog__body { padding: 24px; }
@@ -25,6 +29,7 @@
 .dialog__text strong { color: #a32d20; }
 .dialog__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 
+/* Notifikasi melayang (toast) di pojok kanan bawah: zaitun untuk sukses, merah untuk error */
 .toast-stack { position: fixed; right: 16px; bottom: 16px; z-index: 80; display: flex; flex-direction: column; gap: 8px; }
 .toast { max-width: 340px; padding: 11px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; color: #fff; background: var(--olive-800); box-shadow: 0 10px 30px rgba(20,30,5,.25); }
 .toast--error { background: #a32d20; }

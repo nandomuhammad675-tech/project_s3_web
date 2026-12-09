@@ -6,6 +6,7 @@
  *
  * @var array $config Dibuat di pwa-admin/index.php
  */
+// Helper render ikon SVG dari sprite di layout header
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
 <div class="page__head">
@@ -13,7 +14,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <p>Pusat kontrol setup dan operasional <?= e($config['schoolName']) ?>.</p>
 </div>
 
-<!-- 1. Prasyarat sistem -->
+<!-- 1. Prasyarat sistem: muncul otomatis bila setup belum lengkap (#setup-steps, #setup-bar, #setup-next diisi JS) -->
 <section class="setup card card--accent" id="setup" aria-labelledby="setup-title" hidden>
   <div class="setup__top">
     <div>
@@ -33,7 +34,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
-<!-- 2. Tahun ajaran aktif + kesiapan operasional -->
+<!-- 2. Tahun ajaran aktif (#ta-name, #ta-sem, #btn-semester) + kesiapan operasional (#ks-head, #ks-list) -->
 <div class="grid-2" id="overview">
   <section class="card" aria-labelledby="ta-title">
     <div class="card__row">
@@ -76,7 +77,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </section>
 </div>
 
-<!-- 3. Status absensi semua kelas -->
+<!-- 3. Status absensi semua kelas: filter tanggal (#btn-kemarin, #btn-hariini, #abs-date) -->
 <section class="card card--flush" aria-labelledby="abs-title">
   <div class="abs-head">
     <div>
@@ -95,6 +96,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
+<!-- Ringkasan progres absensi (#abs-summary/#abs-fill/#abs-pct) & kotak peringatan dinamis (#alerts) -->
 <div class="summary" id="abs-summary" hidden>
   <div class="summary__text">
     <strong id="abs-sum-main"></strong>
@@ -108,6 +110,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
 
 <div class="alerts" id="alerts" aria-live="polite"></div>
 
+<!-- Tabel status absensi per kelas (#abs-body diisi JS; #abs-state tampil jika kosong/gagal) -->
 <section class="table-card" aria-label="Tabel status absensi per kelas">
   <div class="table-wrap">
     <table class="table" id="abs-table">
@@ -130,6 +133,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <p class="table-note"><?= $ico('info', 'ico--xs') ?> Hari Minggu otomatis menampilkan Libur untuk semua kelas.</p>
 </section>
 
+<!-- Dialog Ganti Semester (#dlg-semester: #sem-ok baru aktif setelah checkbox #sem-confirm dicentang) -->
 <!-- Dialog Ganti Semester (teks WAJIB persis seperti dokumen 01 bagian 3.6) -->
 <dialog class="dialog" id="dlg-semester" aria-labelledby="dlg-sem-title">
   <form method="dialog" id="form-semester" class="dialog__body">

@@ -1,15 +1,18 @@
 /* SI-KESA PWA Admin | Data Master: Ekstrakurikuler (dokumen 01 bagian 3.4.7)
  * Isian: Nama (wajib, maks 50), Deskripsi, Ikon (gambar), Guru pembina (pilih beberapa Guru).
  * Hapus: konfirmasi dulu; 409 ditampilkan di kotak informasi. */
+// Tujuan modul: mengelola Data Master Ekstrakurikuler (daftar, tambah/ubah, unggah & kompres ikon, penugasan multi-guru pembina, dan hapus).
 (function () {
   'use strict';
 
   var Api = window.SikesaApi;
   var CFG = window.SIKESA;
   var E = CFG.endpoints;
+  // Hentikan eksekusi jika klien API atau token autentikasi belum tersedia.
   if (!Api || !window.SikesaAuth || !window.SikesaAuth.token()) return;
 
   /* Nama kolom dari/ke server. Ubah di sini bila kontrak API berbeda. */
+  // Pemetaan key API untuk baca (KEYS) & kirim (SEND), jumlah baris per halaman, dan batas validasi nama & ikon.
   var KEYS = {
     id: ['id_ekskul', 'id_ekstrakurikuler', 'id'],
     nama: ['nama_ekskul', 'nama_ekstrakurikuler', 'nama'],
@@ -54,6 +57,7 @@
     return /^(https?:\/\/|\/|data:image\/(png|jpe?g|webp);base64,)/i.test(s) ? s : '';
   }
 
+  // Menormalisasi objek guru pembina dan baris data ekstrakurikuler dari respons API.
   function normGuru(g) {
     if (g && typeof g === 'object') {
       return { id: pick(g, ['id_guru', 'id'], null), nama: String(pick(g, ['nama_guru', 'nama'], '') || '').trim() };
@@ -84,9 +88,11 @@
       elCount = $('ek-count'), elPager = $('ek-pager'), elSearch = $('ek-search'),
       elTable = $('ek-table');
 
+  // State utama halaman: seluruh data ekstrakurikuler (all), kata kunci cari, pengurutan, halaman aktif, dan status muat.
   var all = [], query = '', sort = null, page = 1, loadState = 'loading';
 
   /* ---------- muat data ---------- */
+  // Helper API GET semua halaman data dan fungsi load() yang menggabungkan data ekstrakurikuler dengan relasi guru pembina secara paralel.
   function fetchAll(url) {
     return Api.get(url).then(function (res) {
       var rows = toList(res);
@@ -124,6 +130,7 @@
   }
 
   /* ---------- tampilan daftar ---------- */
+  // Menyaring daftar ekstrakurikuler berdasarkan nama, deskripsi, atau nama pembina serta mengurutkan di sisi klien.
   function filtered() {
     var q = query.trim().toLowerCase();
     var rows = all.filter(function (r) {
@@ -140,6 +147,7 @@
 
   function showState(html) { elState.innerHTML = html; elState.hidden = !html; }
 
+  // Merender tabel ekstrakurikuler (skeleton, error, kosong, baris data + tombol ubah/hapus) beserta info jumlah dan pagination.
   function render(errMsg) {
     var i;
     Array.prototype.forEach.call(elTable.querySelectorAll('.th-sort'), function (b) {
@@ -215,6 +223,7 @@
   }
 
   /* ---------- cari, urut, reset, halaman ---------- */
+  // Event handler pencarian (debounce 150 ms), reset tampilan, sorting kolom, pagination, retry, dan klik tombol ubah/hapus baris.
   var timer = null;
   elSearch.addEventListener('input', function () {
     clearTimeout(timer);
@@ -257,6 +266,7 @@
   });
 
   /* ---------- daftar Guru untuk pilihan pembina ---------- */
+  // State, pemanggil API GET daftar seluruh guru, dan renderer checkbox pilihan guru pembina di dalam form.
   var guruList = null, guruState = 'idle'; // idle | loading | ok | error
   var elGuru = $('ek-guru-list');
 
@@ -303,6 +313,7 @@
   });
 
   /* ---------- formulir tambah / ubah ---------- */
+  // State elemen modal formulir tambah/ubah, pelacak perubahan ikon (keep/new/clear), dan helper pesan error per field.
   var dlg = $('dlg-ekskul'), form = $('form-ekskul');
   var F = { nama: $('ek-nama'), deskripsi: $('ek-deskripsi'), ikon: $('ek-ikon') };
   var errBox = { nama: $('ek-nama-err'), deskripsi: $('ek-deskripsi-err'), ikon: $('ek-ikon-err') };
@@ -330,6 +341,7 @@
     btnIkonClear.hidden = !src;
   }
 
+  // Membuka modal dalam mode Tambah atau Ubah, mengisi nilai awal field, dan mencentang guru pembina yang sudah terhubung.
   function openForm(item) {
     editing = item || null;
     clearErrors();
@@ -354,6 +366,7 @@
   dlg.addEventListener('cancel', function (ev) { if (saving) ev.preventDefault(); });
 
   /* Ikon: periksa tipe dan ukuran, kecilkan di browser lalu kirim sebagai data URL. */
+  // Event handler input file ikon: validasi format (JPEG/PNG/WEBP) & ukuran maks 2 MB, tombol hapus ikon, dan kompresi via Canvas.
   F.ikon.addEventListener('change', function () {
     fieldError('ikon', '');
     elFormMsg.hidden = true; elFormMsg.textContent = '';
@@ -404,6 +417,7 @@ btnIkonClear.addEventListener('click', function () {
   }
 
   /* Validasi di layar hanya pelengkap; server yang menentukan. */
+  // Event handler submit form: validasi nama/guru, kirim POST/PUT ekstrakurikuler, lalu sinkronkan relasi pembina (POST tambah & DELETE hapus).
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (saving) return;
@@ -453,6 +467,7 @@ btnIkonClear.addEventListener('click', function () {
   });
 
   /* ---------- hapus ---------- */
+  // State & event handler dialog konfirmasi hapus ekstrakurikuler memanggil API DELETE (status 409 ditampilkan di kotak informasi).
   var dDlg = $('dlg-hapus'), dTarget = $('dlg-hapus-target'), dMsg = $('dlg-hapus-msg'),
       dOk = $('dlg-hapus-ok'), dCancel = $('dlg-hapus-cancel');
   var deleting = null, delBusy = false;
@@ -496,5 +511,6 @@ btnIkonClear.addEventListener('click', function () {
     }).then(function () { setDelBusy(false); });
   });
 
+  // Muat data ekstrakurikuler saat halaman pertama kali dibuka.
   load();
 })();

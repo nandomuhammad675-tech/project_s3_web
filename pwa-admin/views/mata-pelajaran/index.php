@@ -1,6 +1,8 @@
 <?php
+// Halaman Data Mata Pelajaran (dikendalikan mata-pelajaran.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
+<!-- Header halaman & tombol #btn-tambah untuk membuka modal Tambah Mata Pelajaran -->
 <div class="page__head page__head--row">
   <div>
     <h1>Mata Pelajaran</h1>
@@ -9,6 +11,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <button type="button" class="btn btn--amber" id="btn-tambah"><?= $ico('plus', 'ico--sm') ?> Tambah Mata Pelajaran</button>
 </div>
 
+<!-- Kartu tabel mapel: pencarian (#mp-search), reset (#mp-reset), & urut kolom (data-sort="kode"|"nama") -->
 <section class="table-card" aria-label="Daftar mata pelajaran">
   <div class="toolbar">
     <div class="toolbar__search" role="search">
@@ -35,6 +38,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </table>
   </div>
 
+  <!-- Wadah status kosong/error (#mp-state) & paginasi (#mp-footer/#mp-count/#mp-pager) -->
   <div class="state-box" id="mp-state" hidden></div>
 
   <div class="pager-bar" id="mp-footer" hidden>
@@ -43,5 +47,6 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
+<!-- Muat modal form mapel & modal konfirmasi hapus (#dlg-hapus) -->
 <?php require __DIR__ . '/form.php'; ?>
 <?php $delId = 'dlg-hapus'; require __DIR__ . '/../partials/modal-confirm-delete.php'; ?>

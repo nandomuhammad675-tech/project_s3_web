@@ -1,22 +1,27 @@
 /**
  * dashboard.js - Beranda Guru. Memanggil GET /api/guru/me, /api/guru/siswa, /api/guru/dasbor/absensi, /api/guru/absensi.
  */
+// Controller halaman Beranda Guru: menampilkan sapaan WIB, ringkasan kelas wali, dan status absensi hari ini.
 (function () {
     'use strict';
 
     var S = window.SIKESA;
+    // Seluruh tanggal dan salam diselaraskan ke zona waktu WIB (Asia/Jakarta).
     var TZ = 'Asia/Jakarta';
     var $ = function (id) { return document.getElementById(id); };
 
     /* ---------- Tanggal & sapaan ---------- */
+    // Format tanggal lengkap bahasa Indonesia (contoh: Senin, 10 Agustus 2026).
     function tanggalPanjang(d) {
         return new Intl.DateTimeFormat('id-ID', {
             timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
         }).format(d);
     }
+    // Mengambil jam saat ini (0-23) dalam zona waktu WIB untuk menentukan salam.
     function jamSekarang(d) {
         return parseInt(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }).format(d), 10) % 24;
     }
+    // Aturan salam berdasarkan waktu WIB: pagi (<11), siang (<15), sore (<18), malam (>=18).
     function salam(jam) {
         if (jam < 11) { return 'Selamat pagi'; }
         if (jam < 15) { return 'Selamat siang'; }
@@ -29,6 +34,7 @@
     function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
 
     /* ---------- Render ---------- */
+    // Menampilkan tanggal hari ini dan teks sapaan nama depan guru di header beranda.
     function renderSapaan(d, guru) {
         var depan = namaPanggilan(guru.nama_guru);
         var sapaan = guru.sapaan || 'Bapak/Ibu';   // belum ada kolom jenis kelamin; boleh dikirim API sebagai "sapaan"
@@ -36,6 +42,7 @@
         $('sapaan').textContent = salam(jamSekarang(d)) + (depan ? ', ' + sapaan + ' ' + depan : '');
     }
 
+    // Mengisi kartu kelas wali (nama kelas, tahun ajaran/semester aktif, jumlah siswa) atau pesan bila belum jadi wali kelas.
     function renderKelas(kelas, ta) {
         var kartu = $('kartuKelas');
         kartu.setAttribute('aria-busy', 'false');
@@ -55,12 +62,14 @@
         $('jumlahSiswa').textContent = (n === undefined || n === null) ? '-' : String(n);
     }
 
+    // Mengatur teks dan warna badge status absensi (muted=libur, ok=sudah, warn=belum).
     function setChip(teks, jenis) {
         var c = $('absenChip');
         c.textContent = teks;
         c.className = 'chip chip--' + jenis;
     }
 
+    // Merender kartu absensi harian berdasarkan 4 kondisi: tanpa kelas, hari libur, sudah absen (+rekap H/S/I/A), atau belum absen.
     function renderAbsensi(d, kelas, absensi, libur) {
         var kartu = $('kartuAbsen');
         kartu.setAttribute('aria-busy', 'false');
@@ -105,13 +114,16 @@
     var errorBox = $('dashError');
     var kartuKelas = $('kartuKelas');
     var kartuAbsen = $('kartuAbsen');
+    // Flag anti-duplikasi agar klik "Coba lagi" berulang tidak memicu fetch bertumpuk.
     var sedangMuat = false;
 
+    // Render cepat sapaan dari cache localStorage sambil menunggu respons API selesai.
     function tampilSapaanDariSesi() {
         var u = S.getUser() || {};
         renderSapaan(new Date(), { nama_guru: u.nama_guru || u.nama || '', sapaan: u.sapaan });
     }
 
+    // Menampilkan kotak error dan menyembunyikan kartu ringkasan saat gagal memuat data.
     function tampilError(pesan) {
         errorBox.querySelector('[data-error-message]').textContent = pesan;
         errorBox.hidden = false;
@@ -119,6 +131,7 @@
         kartuAbsen.hidden = true;
     }
 
+    // Alur muat beranda: 1) GET /api/guru/me -> 2) jika punya kelas, fetch paralel siswa & status absensi -> 3) jika 'sudah', hitung rekap H/S/I/A dari /api/guru/absensi.
     function muat() {
         if (sedangMuat) { return; }
         sedangMuat = true;
@@ -129,14 +142,17 @@
         S.api.get('/api/guru/me').then(function (me) {
             me = me || {};
             var kelas = me.kelas || null;
+            // Jika guru belum punya kelas wali, lewati pemanggilan endpoint siswa dan absensi.
             if (!kelas) { return { me: me, siswa: null, status: null, rekap: null }; }
             return Promise.all([
                 S.api.get('/api/guru/siswa'),
                 S.api.get('/api/guru/dasbor/absensi')
             ]).then(function (r) {
                 var status = r[1] || {};
+                // Hanya ambil detail absensi per siswa bila absensi hari ini sudah diisi ('sudah').
                 if (status.status !== 'sudah') { return { me: me, siswa: r[0], status: status, rekap: null }; }
                 return S.api.get('/api/guru/absensi', { date: status.tanggal }).then(function (a) {
+                    // Agregasi jumlah Hadir, Sakit, Izin, dan Alpa dari daftar item absensi.
                     var rk = { hadir: 0, sakit: 0, izin: 0, alpa: 0 };
                     ((a && a.items) || []).forEach(function (it) { if (it.status && rk[it.status] !== undefined) { rk[it.status]++; } });
                     return { me: me, siswa: r[0], status: status, rekap: rk };
@@ -167,6 +183,7 @@
         }).then(function () { sedangMuat = false; });
     }
 
+    // Pasang tombol coba lagi jika terjadi galat jaringan, lalu jalankan render awal & muat data.
     errorBox.querySelector('[data-retry]').addEventListener('click', muat);
 
     tampilSapaanDariSesi();

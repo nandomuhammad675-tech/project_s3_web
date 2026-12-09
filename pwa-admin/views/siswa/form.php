@@ -1,3 +1,4 @@
+<!-- Modal tambah/edit Data Siswa (#dlg-siswa & #form-siswa dikendalikan siswa.js) -->
 <dialog class="dialog dialog--wide" id="dlg-siswa" aria-labelledby="sw-form-title">
   <form id="form-siswa" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="sw-form-title">Tambah Siswa</h2>
@@ -9,6 +10,7 @@
       <div class="field__error" id="sw-nama-err" hidden></div>
     </div>
 
+    <!-- Baris 2 kolom: NISN 10 digit (#sw-nisn) & dropdown status (#sw-status-field muncul saat mode edit) -->
     <div class="field-row">
       <div class="field">
         <label for="sw-nisn">NISN</label>
@@ -23,6 +25,7 @@
       </div>
     </div>
 
+    <!-- Bagian opsional data wali murid (#sw-wali & #sw-hp) -->
     <p class="form-sep">Data wali</p>
     <div class="field-row">
       <div class="field">
@@ -38,6 +41,7 @@
       </div>
     </div>
 
+    <!-- Pesan error form (#sw-form-msg) & tombol aksi (#sw-cancel, #sw-save) -->
     <div class="notice notice--warn" id="sw-form-msg" role="alert" hidden></div>
 
     <div class="dialog__actions">

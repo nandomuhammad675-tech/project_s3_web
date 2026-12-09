@@ -1,14 +1,17 @@
 /* SI-KESA PWA Admin | Konten Website: Mading (dokumen 01 bagian 3.7)
  * Isian: Judul (wajib, maks 100), Kategori (maks 50), Deskripsi, Nama Penulis (maks 100),
  * Gambar (wajib), Tampilkan (ya/tidak). Hapus: konfirmasi dulu; 409 di kotak informasi. */
+// Tujuan modul: mengelola konten website Mading Siswa (daftar karya, filter kategori dinamis, CRUD karya + gambar wajib, dan hapus).
 (function () {
   'use strict';
 
   var Api = window.SikesaApi;
   var E = window.SIKESA.endpoints;
+  // Pastikan klien API dan token login tersedia sebelum menjalankan modul mading.
   if (!Api || !window.SikesaAuth || !window.SikesaAuth.token()) return;
 
   /* Nama kolom dari/ke server. Ubah di sini bila kontrak API berbeda. */
+  // Pemetaan key API (KEYS/SEND), batas panjang karakter & ukuran gambar (2 MB, 1280 px), serta pemetaan warna pill kategori.
   var KEYS = {
     id: ['id_mading', 'id'],
     judul: ['judul_karya', 'judul'],
@@ -63,6 +66,7 @@
     return PILL_CYCLE[h % PILL_CYCLE.length];
   }
 
+  // Menormalisasi data karya mading dari respons server dan menyaring URL gambar yang aman.
   function norm(r) {
     var tampil = pick(r, KEYS.tampil, 1);
     return {
@@ -82,6 +86,7 @@
 
   var elBody = $('md-body'), elState = $('md-state'), elFooter = $('md-footer'), elCount = $('md-count'),
       elPager = $('md-pager'), elSearch = $('md-search'), elKat = $('md-kategori'), elTable = $('md-table');
+  // State utama halaman: daftar karya (all), pencarian, filter kategori, urutan default status tampil, halaman aktif, dan status muat.
   var all = [], query = '', kategori = '', sort = { key: 'status', dir: 'desc' }, page = 1, loadState = 'loading';
 
   /* ---------- muat data ---------- */
@@ -98,6 +103,7 @@
       });
     });
   }
+  // Memanggil API GET seluruh data mading (E.mading), memperbarui daftar kategori dinamis, lalu merender tabel.
   function load(silent) {
     if (!silent) { loadState = 'loading'; render(); }
     return fetchAll(E.mading).then(function (rows) {
@@ -113,6 +119,7 @@
   }
 
   /* Daftar kategori diambil dari data (teks bebas), untuk filter dan saran isian. */
+  // Mengumpulkan kategori unik dari data yang ada untuk mengisi dropdown filter dan daftar saran (datalist) pada form.
   function kategoriList() {
     var seen = {}, out = [];
     all.forEach(function (r) {
@@ -131,6 +138,7 @@
   }
 
   /* ---------- tabel ---------- */
+  // Menyaring karya berdasarkan kategori & kata kunci (judul/penulis) lalu mengurutkan sesuai kolom terpilih.
   function filtered() {
     var q = query.trim().toLowerCase();
     var rows = all.filter(function (r) {
@@ -146,6 +154,7 @@
   function showState(html) { elState.innerHTML = html; elState.hidden = !html; }
   function btn(act, label, ico) { return '<br><button type="button" class="btn btn--outline" data-act="' + act + '">' + icon(ico, 'ico--sm') + ' ' + label + '</button>'; }
 
+  // Merender tabel karya mading (thumbnail, judul, pill kategori, penulis, status Ditampilkan/Draf, aksi ubah/hapus) dan pagination.
   function render(errMsg) {
     var i;
     Array.prototype.forEach.call(elTable.querySelectorAll('.th-sort'), function (b) {
@@ -206,6 +215,7 @@
   }
 
   /* ---------- cari, filter, urut, halaman ---------- */
+  // Event handler pencarian (debounce 150 ms), filter kategori, reset, sorting kolom, pagination, retry, dan klik aksi ubah/hapus baris.
   var timer = null;
   elSearch.addEventListener('input', function () {
     clearTimeout(timer);
@@ -243,6 +253,7 @@
   });
 
   /* ---------- formulir ---------- */
+  // State modal form tambah/ubah karya, flag status gambar (gambarAda/gambarBad), dan fungsi openForm pengisi nilai awal.
   var dlg = $('dlg-mading'), form = $('form-mading');
   var F = { judul: $('md-judul'), kategori: $('md-kat'), penulis: $('md-penulis'), deskripsi: $('md-deskripsi'), gambar: $('md-gambar') };
   var errBox = { judul: $('md-judul-err'), kategori: $('md-kat-err'), penulis: $('md-penulis-err'), deskripsi: $('md-deskripsi-err'), gambar: $('md-gambar-err') };
@@ -282,6 +293,7 @@
   $('md-cancel').addEventListener('click', function () { if (!saving) dlg.close(); });
   dlg.addEventListener('cancel', function (ev) { if (saving) ev.preventDefault(); });
 
+  // Event handler input file gambar: validasi format & ukuran maks 2 MB, lalu kompres via Canvas ke JPEG sebelum disimpan.
   F.gambar.addEventListener('change', function () {
     fieldError('gambar', '');
     elFormMsg.hidden = true; elFormMsg.textContent = '';
@@ -325,6 +337,7 @@
   }
 
   /* Validasi di layar hanya pelengkap; server yang menentukan. */
+  // Event handler submit form: validasi judul, batas panjang kategori/penulis, & gambar wajib, lalu kirim POST (tambah) atau PUT (ubah) ke E.mading.
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (saving) return;
@@ -358,6 +371,7 @@
   });
 
   /* ---------- hapus ---------- */
+  // State & event handler dialog konfirmasi hapus karya memanggil API DELETE (status 409 menampilkan kotak info alternatif nonaktifkan tampil).
   var dDlg = $('dlg-hapus'), dTarget = $('dlg-hapus-target'), dMsg = $('dlg-hapus-msg'),
       dOk = $('dlg-hapus-ok'), dCancel = $('dlg-hapus-cancel');
   var deleting = null, delBusy = false;
@@ -394,5 +408,6 @@
     }).then(function () { setDelBusy(false); });
   });
 
+  // Muat daftar karya mading saat halaman pertama kali dibuka.
   load();
 })();

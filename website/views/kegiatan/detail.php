@@ -2,18 +2,18 @@
 require_once __DIR__ . '/../../lib/bootstrap.php';
 require_once __DIR__ . '/../../lib/api.php';
 /** Detail kegiatan: /?page=kegiatan&slug=e12. Event tanpa galeri/deskripsi tetap tampil rapi (tidak error). */
-$slug  = (string) $_GET['slug'];
-$b     = sikesa_event_cari($slug);                  // array | false (tidak ada) | null (API gagal)
-$kat   = sikesa_kategori();
-$lain  = [];
+$slug  = (string) $_GET['slug']; // Baca slug event dari URL (?page=kegiatan&slug=e12)
+$b     = sikesa_event_cari($slug);                  // Cari 1 event via API: array (ada) | false (tidak ada) | null (API gagal)
+$kat   = sikesa_kategori(); // Peta label kategori
+$lain  = []; // Siapkan maks 2 rekomendasi "Kegiatan Lainnya" di bawah artikel
 if (is_array($b)) {
-    $h = sikesa_event(null, 1, 4);
-    foreach (($h['items'] ?? []) as $e) { if ($e['slug'] !== $b['slug'] && count($lain) < 2) { $lain[] = $e; } }
+    $h = sikesa_event(null, 1, 4); // Ambil 4 event terbaru
+    foreach (($h['items'] ?? []) as $e) { if ($e['slug'] !== $b['slug'] && count($lain) < 2) { $lain[] = $e; } } // Ambil 2 yang bukan event ini
 }
-if ($b === false) { http_response_code(404); }
-elseif ($b === null) { http_response_code(503); }
+if ($b === false) { http_response_code(404); } // Event tidak ditemukan -> status HTTP 404
+elseif ($b === null) { http_response_code(503); } // API mati -> status HTTP 503 Service Unavailable
 
-layout_start([
+layout_start([ // Muat layout utama + detail.css + galeri.js (lightbox klik zoom jika event punya foto dokumentasi)
     'title'       => (is_array($b) ? $b['judul'] : 'Kegiatan tidak ditemukan') . ' - SD Negeri Kedungsari 1',
     'current'     => 'berita',
     'description' => is_array($b) && $b['ringkas'] !== '' ? $b['ringkas'] : 'Kegiatan SD Negeri Kedungsari 1',

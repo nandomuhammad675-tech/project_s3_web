@@ -8,12 +8,14 @@ use App\Helpers\Validasi;
 use App\Repositories\PengaturanSistemRepository;
 use App\Validators\KontenValidator;
 
+// Service pengaturan publik berbasis whitelist kunci URL (ppdb_form_url & video_profil_url).
 /**
  * Pengaturan publik yang dikelola Admin: hanya URL (bukan file). Hubungi Kami TIDAK di sini (statis di kode).
  * Daftar kunci = daftar putih; kunci lain di tabel tidak pernah keluar lewat endpoint publik.
  */
 final class PengaturanService
 {
+    // Daftar putih (whitelist) kunci pengaturan yang boleh dibaca publik & diubah lewat endpoint ini.
     public const KUNCI = ['ppdb_form_url', 'video_profil_url'];
 
     private PengaturanSistemRepository $repo;
@@ -23,6 +25,7 @@ final class PengaturanService
         $this->repo = $repo ?? new PengaturanSistemRepository();
     }
 
+    // Endpoint publik: hanya kembalikan nilai kunci whitelist tanpa metadata internal.
     /** GET /api/public/pengaturan */
     public function publik(): array
     {
@@ -34,6 +37,7 @@ final class PengaturanService
         return $hasil;
     }
 
+    // Endpoint Admin: kembalikan nilai pengaturan beserta jejak audit (diubah_pada & diubah_oleh).
     /** GET /api/admin/pengaturan: nilai + waktu dan pengguna yang terakhir mengubah. */
     public function admin(): array
     {
@@ -49,6 +53,7 @@ final class PengaturanService
         return $hasil;
     }
 
+    // Ubah parsial URL pengaturan: wajib kirim minimal 1 kunci & validasi format URL (422), lalu simpan atomik.
     /** Parsial: hanya kunci yang dikirim; null/kosong menghapus nilai. */
     public function ubah(int $idUser, array $in): array
     {
@@ -64,6 +69,7 @@ final class PengaturanService
         }
         $v->selesai();
 
+        // Transaksi DB agar penyimpanan beberapa kunci pengaturan sekaligus bersifat atomik (rollback jika gagal).
         Database::transaksi(function () use ($d, $idUser): void {
             foreach ($d as $k => $nilai) {
                 $this->repo->simpan($k, $nilai, $idUser);

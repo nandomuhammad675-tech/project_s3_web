@@ -1,11 +1,11 @@
-/* Hubungi Kami (desain website_baru; gaya umum di ../style.css) */
-.kontak{max-width:820px;margin:0 auto;text-align:left}
-.info-list{display:grid;gap:12px;margin-bottom:22px}
-.info-item{display:grid;gap:2px;background:var(--card-blue);border:2px solid var(--green);border-radius:14px;padding:14px 18px;overflow-wrap:anywhere}
-.info-item__label{font-size:.75rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--green-dark)}
-.info-item a{color:#1e2a4a;font-weight:500}
+/* Hubungi Kami (gaya umum & warna :root di ../style.css) */
+.kontak{max-width:820px;margin:0 auto;text-align:left} /* Wadah utama halaman Kontak */
+.info-list{display:grid;gap:12px;margin-bottom:22px} /* Daftar baris informasi kontak */
+.info-item{display:grid;gap:2px;background:var(--card-blue);border:2px solid var(--green);border-radius:14px;padding:14px 18px;overflow-wrap:anywhere} /* Kartu 1 baris info (alamat/telp/WA/email/jam) */
+.info-item__label{font-size:.75rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--green-dark)} /* Label kiri huruf kapital */
+.info-item a{color:#1e2a4a;font-weight:500} /* Tautan telepon/WA/email */
 .info-item a:hover{text-decoration:underline}
-@media (min-width:640px){.info-item{grid-template-columns:150px 1fr;gap:16px;align-items:baseline}}
-.aksi{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}
-.peta{border:3px solid var(--green);border-radius:18px;overflow:hidden;box-shadow:var(--shadow-card)}
-.peta iframe{display:block;width:100%;height:320px;border:0}
+@media (min-width:640px){.info-item{grid-template-columns:150px 1fr;gap:16px;align-items:baseline}} /* Di tablet/desktop: label kiri 150px + isi kanan */
+.aksi{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px} /* Baris tombol "Buka di Google Maps" */
+.peta{border:3px solid var(--green);border-radius:18px;overflow:hidden;box-shadow:var(--shadow-card)} /* Bingkai hijau kotak peta */
+.peta iframe{display:block;width:100%;height:320px;border:0} /* Ukuran iframe Google Maps */

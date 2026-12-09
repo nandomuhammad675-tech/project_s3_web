@@ -1,3 +1,4 @@
+// Modul Konten Website Program Pembiasaan: tampilkan 6 program harian (Senin-Sabtu) dan ubah nama, deskripsi, serta ikon.
 /* SI-KESA PWA Admin | Konten Website: Program Pembiasaan (dokumen 01 bagian 3.7)
  * Hanya ubah enam baris: nama, deskripsi, ikon. Tidak ada tombol tambah atau hapus.
  * Hari tidak bisa diubah (tidak dikirim ke server). */
@@ -65,11 +66,13 @@
   }
 
   var elGrid = $('pb-grid'), elState = $('pb-state');
+  // State utama: daftar 6 program pembiasaan yang dimuat dari server.
   var items = [];
 
   function showState(html) { elState.innerHTML = html; elState.hidden = !html; }
 
   /* ---------- muat data ---------- */
+  // Muat daftar program pembiasaan dari API (GET) lalu urutkan dari Senin sampai Sabtu.
   function load(silent) {
     if (!silent) { elGrid.hidden = false; showState(''); }
     return Api.get(E.programPembiasaan).then(function (res) {
@@ -85,6 +88,7 @@
     });
   }
 
+  // Render grid kartu program pembiasaan (nomor urut, hari, nama, deskripsi, ikon, dan tombol ubah).
   function render() {
     if (!items.length) {
       elGrid.hidden = true;
@@ -108,6 +112,7 @@
     }).join('');
   }
 
+  // Event handler tombol Coba lagi saat gagal muat dan tombol Ubah pada masing-masing kartu program.
   elState.addEventListener('click', function (ev) {
     if (ev.target.closest('[data-act="retry"]')) load();
   });
@@ -123,6 +128,7 @@
   var F = { nama: $('pb-nama'), deskripsi: $('pb-deskripsi'), ikon: $('pb-ikon') };
   var errBox = { nama: $('pb-nama-err'), deskripsi: $('pb-deskripsi-err'), ikon: $('pb-ikon-err') };
   var btnSave = $('pb-save'), elFormMsg = $('pb-form-msg'), elPrev = $('pb-ikon-preview'), btnClear = $('pb-ikon-clear');
+  // State modal ubah: item aktif, status simpan, flag ikon tidak valid, dan status perubahan ikon (keep/new/clear).
   var editing = null, saving = false, ikonBad = false, ikonState = 'keep', ikonData = null; // keep | new | clear
 
   function fieldError(key, text) {
@@ -140,6 +146,7 @@
     btnClear.hidden = !src;
   }
 
+  // Buka dialog form ubah program dan isi nilai awal nama, deskripsi, serta preview ikon.
   function openForm(item) {
     editing = item;
     clearErrors();
@@ -156,6 +163,7 @@
   $('pb-cancel').addEventListener('click', function () { if (!saving) dlg.close(); });
   dlg.addEventListener('cancel', function (ev) { if (saving) ev.preventDefault(); });
 
+  // Event handler pilih file ikon (validasi tipe JPG/PNG/WEBP & maks 2 MB, lalu kompres) dan tombol hapus ikon.
   F.ikon.addEventListener('change', function () {
     fieldError('ikon', '');
     elFormMsg.hidden = true; elFormMsg.textContent = '';
@@ -183,6 +191,7 @@ btnClear.addEventListener('click', function () {
     ikonBad = false; elFormMsg.hidden = true; elFormMsg.textContent = ''; setSaving(saving);
 });
 
+  // Perkecil dimensi gambar ikon (maks 256px) via canvas lalu ubah ke Base64 data URL.
   function compress(file) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file), img = new Image();
@@ -202,6 +211,7 @@ btnClear.addEventListener('click', function () {
     });
   }
 
+  // Event handler submit form: validasi nama wajib (maks 50 karakter) lalu kirim PUT ke API program pembiasaan.
   /* Validasi di layar hanya pelengkap; server yang menentukan. */
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
@@ -229,5 +239,6 @@ btnClear.addEventListener('click', function () {
     }).then(function () { setSaving(false); });
   });
 
+  // Muat data awal saat halaman dibuka.
   load();
 })();

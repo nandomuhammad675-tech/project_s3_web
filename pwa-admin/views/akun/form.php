@@ -1,4 +1,5 @@
 <?php
+// Modal formulir halaman Kelola Akun (dikendalikan akun.js); helper $pass membuat field sandi + tombol data-toggle-pass
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 $pass = function (string $id, string $label, string $auto, string $hint = '') {
     return '<div class="field"><label for="' . $id . '">' . $label . '</label>' .
@@ -8,7 +9,7 @@ $pass = function (string $id, string $label, string $auto, string $hint = '') {
         '<div class="field__error" id="' . $id . '-err" hidden></div></div>';
 };
 ?>
-<!-- Tambah Admin -->
+<!-- Tambah Admin: dialog #ac-dlg-add & form #ac-form-add (role terkunci Admin) -->
 <dialog class="dialog" id="ac-dlg-add" aria-labelledby="ac-add-title">
   <form id="ac-form-add" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="ac-add-title">Tambah Admin</h2>
@@ -33,7 +34,7 @@ $pass = function (string $id, string $label, string $auto, string $hint = '') {
   </form>
 </dialog>
 
-<!-- Reset password -->
+<!-- Reset password: dialog #ac-dlg-reset & form #ac-form-reset (#ac-rs-target diisi JS) -->
 <dialog class="dialog" id="ac-dlg-reset" aria-labelledby="ac-rs-title">
   <form id="ac-form-reset" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="ac-rs-title">Reset Password</h2>
@@ -49,7 +50,7 @@ $pass = function (string $id, string $label, string $auto, string $hint = '') {
   </form>
 </dialog>
 
-<!-- Nonaktifkan / Aktifkan -->
+<!-- Nonaktifkan / Aktifkan akun: dialog konfirmasi #ac-dlg-status (#ac-st-ok eksekusi perubahan status) -->
 <dialog class="dialog" id="ac-dlg-status" aria-labelledby="ac-st-title">
   <div class="dialog__body">
     <h2 class="dialog__title" id="ac-st-title">Nonaktifkan Akun</h2>

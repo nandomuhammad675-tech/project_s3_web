@@ -6,20 +6,20 @@ require_once __DIR__ . '/../../lib/api.php';
 - Desain kartu, paginasi, dan posisi tengah sama dengan Kegiatan & Prestasi. Foto bisa diperbesar (lightbox, js/galeri.js).
 - Data: galeri mandiri dari database (/api/public/galeri); data.php = cadangan bila API tidak terjangkau.
  */
-$galeriList = sikesa_galeri(require __DIR__ . '/data.php');
+$galeriList = sikesa_galeri(require __DIR__ . '/data.php'); // Ambil foto galeri mandiri dari GET /api/public/galeri (fallback data.php)
 
-$perHalaman = 6;
-$total      = count($galeriList);
-$totalHal   = max(1, (int) ceil($total / $perHalaman));
-$hal        = max(1, min($totalHal, (int) ($_GET['hal'] ?? 1)));
-$tampil     = array_slice($galeriList, ($hal - 1) * $perHalaman, $perHalaman);
-$urlHal     = static fn(int $h): string => page_url('galeri', $h > 1 ? ['hal' => $h] : []);
+$perHalaman = 6; // Jumlah foto galeri per halaman
+$total      = count($galeriList); // Total seluruh foto
+$totalHal   = max(1, (int) ceil($total / $perHalaman)); // Hitung total halaman
+$hal        = max(1, min($totalHal, (int) ($_GET['hal'] ?? 1))); // Halaman aktif
+$tampil     = array_slice($galeriList, ($hal - 1) * $perHalaman, $perHalaman); // Potong foto khusus halaman ini
+$urlHal     = static fn(int $h): string => page_url('galeri', $h > 1 ? ['hal' => $h] : []); // Generator URL paginasi
 
-layout_start([
+layout_start([ // Bungkus dengan layout utama + js/galeri.js (fitur lightbox klik perbesar foto)
     'title'       => 'Galeri - SD Negeri Kedungsari 1',
-    'current'     => 'galeri',
+    'current'     => 'galeri', // Tandai menu "Galeri" aktif di navbar
     'description' => 'Galeri kegiatan SD Negeri Kedungsari 1 - merekam momen berharga dan dokumentasi kegiatan',
-    'js'          => 'galeri',
+    'js'          => 'galeri', // Muat skrip lightbox untuk memperbesar foto saat diklik
 ]);
 ?>
 <main>

@@ -1,20 +1,24 @@
 /* SI-KESA PWA Admin | Pengaturan Website */
+/* Kartu pengaturan website (lebar maks 600px) & header ikon zaitun muda */
 .set-card { max-width: 600px; padding: 24px; }
 .set-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 22px; }
 .set-head__ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: #eef0e2; color: var(--olive-700); }
 .set-head h2 { font-size: 16px; font-weight: 600; line-height: 1.3; margin-top: 2px; }
 .set-head p { margin-top: 2px; font-size: 12.5px; color: var(--ink-2); }
 
+/* Pesan bantuan, status valid hijau (.field__hint--ok), error merah, & gaya input saat memuat */
 .field__hint { margin-top: 4px; font-size: 12px; color: var(--ink-3); }
 .field__hint--ok { color: #12803c; }
 .field__error { margin-top: 4px; font-size: 12px; color: #a32d20; }
 .input.is-invalid { border-color: #d9534f; }
 .input:disabled { background: #f6f5f0; cursor: progress; }
 
+/* Kotak info riwayat pembaruan terakhir di atas tombol simpan */
 .set-meta { display: flex; align-items: center; gap: 8px; margin: 4px 0 18px; padding: 11px 14px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 9px; font-size: 12px; color: var(--ink-2); }
 .set-meta .ico { flex: none; color: var(--ink-3); }
 .set-meta strong { font-weight: 600; color: var(--ink); }
 
+/* Baris tombol simpan perubahan & responsif layar HP (<= 560px) */
 .set-actions { display: flex; justify-content: flex-end; }
 .set-actions .btn { min-height: 42px; }
 .btn:disabled { opacity: .6; cursor: not-allowed; }

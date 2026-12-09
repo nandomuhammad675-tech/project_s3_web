@@ -3,12 +3,14 @@
  * - Status absensi semua kelas (GET /api/admin/dasbor/absensi?date=YYYY-MM-DD)
  * - Ganti Semester (dialog dengan kotak centang "Saya mengerti")
  * Semua teks dari server disisipkan lewat esc() agar aman. */
+// Tujuan modul: mengelola halaman Dasbor Admin (progres setup 5 langkah, tahun ajaran & ganti semester, kesiapan operasional, peringatan, dan pantauan absensi harian).
 (function () {
   'use strict';
 
   var Api = window.SikesaApi;
   var CFG = window.SIKESA;
   var E = CFG.endpoints;
+  // Hentikan modul jika klien API belum tersedia atau admin belum memiliki token sesi.
   if (!Api || !window.SikesaAuth || !window.SikesaAuth.token()) return;
 
   /* ---------- util ---------- */
@@ -52,6 +54,7 @@
   function toast(t, type) { if (window.SikesaUI) window.SikesaUI.toast(t, type); }
 
   /* ---------- normalisasi data server ---------- */
+  // Menormalisasi struktur data tahun ajaran, kelas, dan baris absensi dari server agar tahan terhadap variasi nama field API.
   function normTahun(r) {
     return {
       id: pick(r, ['id', 'id_tahun_ajaran']),
@@ -94,6 +97,7 @@
   }
 
   /* ---------- keadaan halaman ---------- */
+  // State utama dasbor: tanggal pantauan absensi (date), ringkasan master (ov), dan baris absensi semua kelas (absRows).
   var S = {
     date: new Date(),
     ov: null,         // hasil ringkasan (setup, tahun ajaran, kesiapan)
@@ -110,6 +114,7 @@
   /* =====================================================================
    * A. Ringkasan: setup, tahun ajaran aktif, kesiapan operasional
    * ===================================================================== */
+  // Memanggil 4 endpoint GET secara paralel (tahun ajaran, mapel, guru, kelas) lalu membangun ringkasan S.ov dan merender kartu dasbor.
   function loadOverview() {
     $('ov-error-a').hidden = true;
     $('ov-error-b').hidden = true;
@@ -184,6 +189,7 @@
   }
 
   /* --- Status setup (5 langkah, sesuai gambar) --- */
+  // Merender kartu progres setup 5 langkah prasyarat operasional (otomatis disembunyikan bila seluruh langkah selesai).
   function renderSetup() {
     var o = S.ov;
     var kelasBelumWali = o.kelas.filter(function (k) { return !k.waliAktif; }).length;
@@ -219,6 +225,7 @@
   }
 
   /* --- Kartu tahun ajaran aktif --- */
+  // Merender kartu Tahun Ajaran aktif beserta tombol Ganti Semester (hanya tampil saat semester berjalan adalah Ganjil).
   function renderTahun() {
     var a = S.ov.aktif;
     if (!a) {
@@ -237,6 +244,7 @@
   }
 
   /* --- Kartu kesiapan operasional --- */
+  // Merender kartu kesiapan operasional berdasarkan keberadaan kelas, kelengkapan wali aktif, dan kesiapan tahun ajaran berikutnya.
   function renderKesiapan() {
     var o = S.ov;
     var rows = [];
@@ -265,6 +273,7 @@
   }
 
   /* --- Peringatan (kotak kuning) --- */
+  // Merender kotak peringatan kuning (wali berakun nonaktif atau master mapel/guru kosong) serta memperbarui indikator titik lonceng.
   function renderAlerts() {
     var box = $('alerts');
     var out = [];
@@ -322,6 +331,7 @@
     return 'pada ' + fmtDate(S.date);
   }
 
+  // Memanggil API GET status absensi semua kelas untuk tanggal S.date (memakai absSeq untuk mencegah race condition, dan otomatis menandai hari Minggu libur).
   var absSeq = 0;
   function loadAbsensi() {
     var seq = ++absSeq;
@@ -352,6 +362,7 @@
     });
   }
 
+  // Merender progress bar ringkasan absensi (kelas libur tidak dihitung wajib) dan isi tabel absensi per kelas.
   function renderAbsensi() {
     var rows = S.absRows;
     var st = $('abs-state');
@@ -413,6 +424,7 @@
   /* =====================================================================
    * C. Ganti Semester (dokumen 01 bagian 3.6)
    * ===================================================================== */
+  // State & event handler dialog Ganti Semester: tombol Lanjutkan baru aktif setelah kotak centang konfirmasi dicentang.
   var dlg = $('dlg-semester');
   var chk = $('sem-confirm');
   var ok = $('sem-ok');
@@ -428,6 +440,7 @@
   chk.addEventListener('change', function () { ok.disabled = !chk.checked || semBusy; });
   $('sem-cancel').addEventListener('click', function () { if (!semBusy) dlg.close(); });
 
+  // Event handler submit ganti semester: mengirim API PUT tahun ajaran dengan semester_aktif='genap' dan konfirmasi_semester=true, lalu muat ulang ringkasan.
   $('form-semester').addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (semBusy || !chk.checked || !S.ov || !S.ov.aktif) return;
@@ -452,6 +465,7 @@
   /* =====================================================================
    * D. Kontrol tanggal
    * ===================================================================== */
+  // Event handler kontrol tanggal absensi: tombol Hari Ini, tombol Kemarin, dan pemilih tanggal kalender.
   $('btn-hariini').addEventListener('click', function () {
     S.date = new Date(); S.date.setHours(0, 0, 0, 0); loadAbsensi();
   });
@@ -464,6 +478,7 @@
   });
 
   /* ---------- mulai ---------- */
+  // Inisialisasi awal dasbor: sinkronkan tampilan tanggal lalu muat ringkasan dan status absensi.
   syncDateUi();
   loadOverview();
   loadAbsensi();

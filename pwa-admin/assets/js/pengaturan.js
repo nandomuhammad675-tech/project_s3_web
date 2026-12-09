@@ -1,3 +1,4 @@
+// Modul Pengaturan Konten Website: kelola tautan formulir PPDB dan tautan video profil (auto-konversi YouTube ke embed).
 /* SI-KESA PWA Admin | Konten Website: Pengaturan (dokumen 01 bagian 3.7)
  * Dua tautan, masing-masing punya tombol Simpan dan Hapus sendiri.
  * Validasi: harus diawali http:// atau https://. Kosong diperbolehkan (website publik menyesuaikan).
@@ -77,6 +78,7 @@
   }
 
   /* ---------- util URL ---------- */
+  // Validasi format tautan wajib memakai protokol http:// atau https:// dengan hostname valid.
   function isHttpUrl(s) {
     if (!/^https?:\/\//i.test(s)) return false;
     try {
@@ -95,6 +97,7 @@
     );
   }
 
+  // Konversi tautan YouTube (watch, youtu.be, shorts, live) menjadi URL embed untuk ditampilkan di website.
   /* Ubah alamat YouTube ke bentuk embed. Bila bukan YouTube atau sudah embed, kembalikan apa adanya. */
   function toEmbed(s) {
     if (!isHttpUrl(s)) return s;
@@ -115,6 +118,7 @@
   }
 
   /* ---------- waktu: tampil WIB ---------- */
+  // Format waktu perubahan terakhir ke format tanggal & jam WIB.
   function fmtWaktu(raw) {
     raw = String(raw || "").trim();
     if (!raw) return "";
@@ -171,6 +175,7 @@
   var elState = $("set-state"),
     elMsg = $("set-msg"),
     elMetaText = $("set-meta-text");
+  // State utama: nilai tautan PPDB & video yang tersimpan di server serta flag proses simpan.
   var tersimpan = { ppdb: "", video: "" },
     saving = false;
 
@@ -231,6 +236,7 @@
     else if (w) elMetaText.textContent = "Terakhir diubah pada " + w;
     else elMetaText.textContent = "Belum pernah diubah.";
   }
+  // Render nilai input, status tampil di website, serta kondisi aktif tombol Simpan dan Hapus.
   function tampilkan(k) {
     var ada = !!tersimpan[k];
     el[k].input.value = tersimpan[k];
@@ -262,6 +268,7 @@
     elMsg.hidden = !t;
   }
 
+  // Muat data pengaturan dari server (GET pengaturan) dan tampilkan ke form beserta info pengubah terakhir.
   function muat() {
     elState.hidden = true;
     return Api.get(E.pengaturan).then(
@@ -284,6 +291,7 @@
     );
   }
 
+  // Simpan atau hapus (nilai null) satu tautan pengaturan ke server melalui API PUT.
   function kirim(k, nilai, sukses) {
     var body = {};
     body[SEND[k]] = nilai;
@@ -311,6 +319,7 @@
     );
   }
 
+  // Pasang event handler untuk form PPDB & Video: preview konversi embed saat ketik, validasi + submit (PUT), dan hapus tautan.
   KEY.forEach(function (k) {
     el[k].input.addEventListener("input", function () {
       fieldError(k, "");
@@ -358,5 +367,6 @@
     });
   });
 
+  // Muat pengaturan awal saat halaman dibuka.
   muat();
 })();

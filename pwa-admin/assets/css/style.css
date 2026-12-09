@@ -1,32 +1,32 @@
 /* SI-KESA PWA Admin | dasar, tombol, kartu, dasbor */
-:root {
-  --olive-900: #35471f;
-  --olive-800: #455a2d;
-  --olive-700: #587040;
-  --olive-600: #6d8652;
-  --amber-500: #eba048;
-  --amber-600: #d98c2e;
-  --amber-100: #fdf1da;
-  --amber-50:  #f8efdc;
-  --green-600: #16a34a;
-  --green-100: #dcf5e4;
-  --yellow-100:#fcf3c8;
-  --yellow-50: #fefae6;
-  --yellow-bd: #efdf9a;
-  --yellow-tx: #8a5a00;
-  --red-600:   #dc2626;
-  --blue-700:  #1d4f91;
-  --bg:        #f8f7f3;
-  --surface:   #ffffff;
-  --ink:       #1c2b2d;
-  --ink-2:     #4b5a5c;
-  --ink-3:     #7a8688;
-  --line:      #e7e4dc;
-  --line-2:    #efede6;
-  --radius:    12px;
-  --radius-sm: 8px;
-  --shadow:    0 1px 2px rgba(40, 50, 20, .05), 0 2px 8px rgba(40, 50, 20, .04);
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+:root { /* Pusat variabel warna & ukuran PWA Admin (ubah kode hex di sini untuk live edit warna!) */
+  --olive-900: #35471f; /* Hijau tua banget (hover tombol utama) */
+  --olive-800: #455a2d; /* Hijau utama (sidebar & tombol utama .btn--primary) */
+  --olive-700: #587040; /* Hijau sedang */
+  --olive-600: #6d8652; /* Hijau agak muda */
+  --amber-500: #eba048; /* Oranye/emas (menu aktif & tombol .btn--amber) */
+  --amber-600: #d98c2e; /* Oranye gelap (hover tombol oranye) */
+  --amber-100: #fdf1da; /* Krem oranye sangat muda (sorot hasil cari) */
+  --amber-50:  #f8efdc; /* Latar kartu aksen (.card--accent) */
+  --green-600: #16a34a; /* Hijau sukses / status aktif */
+  --green-100: #dcf5e4; /* Latar badge hijau muda */
+  --yellow-100:#fcf3c8; /* Latar badge kuning */
+  --yellow-50: #fefae6; /* Latar peringatan kuning tipis */
+  --yellow-bd: #efdf9a; /* Garis tepi kotak peringatan kuning */
+  --yellow-tx: #8a5a00; /* Teks peringatan coklat/kuning tua */
+  --red-600:   #dc2626; /* Merah error / hapus / notifikasi */
+  --blue-700:  #1d4f91; /* Biru informasi / tautan */
+  --bg:        #f8f7f3; /* Latar belakang utama seluruh halaman */
+  --surface:   #ffffff; /* Latar putih kartu & topbar */
+  --ink:       #1c2b2d; /* Warna teks utama */
+  --ink-2:     #4b5a5c; /* Warna teks sekunder */
+  --ink-3:     #7a8688; /* Warna teks pudar / placeholder */
+  --line:      #e7e4dc; /* Warna garis tepi utama */
+  --line-2:    #efede6; /* Warna garis pemisah lebih tipis */
+  --radius:    12px; /* Lengkungan sudut kartu */
+  --radius-sm: 8px; /* Lengkungan sudut komponen kecil */
+  --shadow:    0 1px 2px rgba(40, 50, 20, .05), 0 2px 8px rgba(40, 50, 20, .04); /* Bayangan halus kartu */
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; /* Font utama */
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -99,9 +99,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .btn--block { width: 100%; }
-.btn--primary { background: var(--olive-800); color: #fff; }
+.btn--primary { background: var(--olive-800); color: #fff; } /* Tombol utama hijau */
 .btn--primary:hover:not(:disabled) { background: var(--olive-900); }
-.btn--amber { background: var(--amber-500); color: #fff; }
+.btn--amber { background: var(--amber-500); color: #fff; } /* Tombol aksen oranye */
 .btn--amber:hover { background: var(--amber-600); }
 .btn--outline { background: #fff; color: var(--olive-800); border-color: var(--olive-800); }
 .btn--outline:hover { background: #f4f6ea; }
@@ -110,7 +110,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn--ghost { background: transparent; color: var(--olive-800); border-color: var(--line); }
 
 /* ---------- Kartu & umum ---------- */
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); } /* Wadah kartu putih */
 .card--accent { background: var(--amber-50); border-color: #eadfc4; border-left: 4px solid var(--amber-500); }
 .card--flush { padding: 0; }
 .card__row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }

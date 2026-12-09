@@ -24,24 +24,17 @@ $data = [
     // ---- Guru ----
     'kepsek' => null,   // diisi dari database (Guru berjabatan "Kepala Sekolah")
 
-    'guru' => [
-        ['nama' => 'Aji Ariya K. D.',   'foto' => 'assets/img/guru-default.svg'],
-        ['nama' => 'Muhammad A. R.',    'foto' => 'assets/img/guru-default.svg'],
-        ['nama' => 'Muhammad R. F.',    'foto' => 'assets/img/guru-default.svg'],
-        ['nama' => 'Putra Suis A.',     'foto' => 'assets/img/guru-default.svg'],
-        ['nama' => 'Muhammad A.N.M.',   'foto' => 'assets/img/guru-default.svg'],
-        ['nama' => 'Muhammad V. S.',    'foto' => 'assets/img/guru-default.svg'],
-    ],
+    'guru'   => null,   // diisi dari database; tetap null bila API tidak terjangkau
 ];
-require_once __DIR__ . '/../../lib/api.php';
-$data = sikesa_guru($data);
-extract($data);
+require_once __DIR__ . '/../../lib/api.php'; // Muat penghubung API publik
+$data = sikesa_guru($data); // Ambil daftar guru aktif + ekskul ampuannya dari GET /api/public/guru (pisahkan Kepala Sekolah & Guru)
+extract($data); // Pecah key array ($visi, $misi, $kepsek, $guru, $title) jadi variabel lokal
 
-layout_start([
+layout_start([ // Bungkus dengan layout utama + css/pages/guru.css
     'title'       => $title ?? 'SD Negeri Kedungsari 1',
-    'current'     => 'profil',
+    'current'     => 'profil', // Tandai menu "Profil" aktif di navbar
     'description' => 'Website resmi SD Negeri Kedungsari 1 - Cerdas, Berkarakter, Berprestasi',
-    'css'         => 'guru',
+    'css'         => 'guru', // Muat CSS khusus halaman Profil/Guru
 ]);
 ?>
 <main>
@@ -111,35 +104,45 @@ layout_start([
         </div>
     </section>
 
-    <!-- ================= GURU ================= -->
+    <!-- ================= GURU (hanya akun aktif, NIP/email/HP tidak pernah tampil di publik) ================= -->
     <section class="section section--leaf" id="guru">
-        <?php if ($kepsek): ?>
-        <h2 class="title">Kepala Sekolah</h2>
+        <?php if ($guru === null): ?> <!-- Keadaan 1: API gagal dihubungi -->
+            <h2 class="title">Guru &amp; Karyawan</h2>
+            <?php ui_gagal('Data guru', page_url('profil', [], 'guru')); ?>
+        <?php elseif (!$kepsek && !$guru): ?> <!-- Keadaan 2: belum ada data guru di DB -->
+            <h2 class="title">Guru &amp; Karyawan</h2>
+            <?php ui_kosong('Belum ada data guru yang dipublikasikan.'); ?>
+        <?php else: ?> <!-- Keadaan 3: tampilkan Kepala Sekolah di atas, lalu grid Guru-Guru di bawah -->
+            <?php if ($kepsek): ?>
+            <h2 class="title">Kepala Sekolah</h2>
 
-        <figure class="guru guru--kepsek">
-            <img src="<?= sikesa_img($kepsek['foto']) ?>" alt="<?= esc($kepsek['nama']) ?>" loading="lazy">
-            <figcaption>
-                <strong><?= esc($kepsek['nama']) ?></strong>
-                <?php if (!empty($kepsek['jabatan'])): ?><em><?= esc($kepsek['jabatan']) ?></em><?php endif; ?>
-                <?php if (!empty($kepsek['ekskul'])): ?><span>Guru Ekstra <?= esc(implode(', ', $kepsek['ekskul'])) ?></span><?php endif; ?>
-            </figcaption>
-        </figure>
+            <figure class="guru guru--kepsek"> <!-- Kartu khusus Kepala Sekolah -->
+                <img src="<?= sikesa_img($kepsek['foto']) ?>" alt="<?= esc($kepsek['nama']) ?>" loading="lazy">
+                <figcaption>
+                    <strong><?= esc($kepsek['nama']) ?></strong>
+                    <?php if (!empty($kepsek['jabatan'])): ?><em><?= esc($kepsek['jabatan']) ?></em><?php endif; ?>
+                    <?php if (!empty($kepsek['ekskul'])): ?><span>Guru Ekstra <?= esc(implode(', ', $kepsek['ekskul'])) ?></span><?php endif; ?>
+                </figcaption>
+            </figure>
+            <?php endif; ?>
+
+            <?php if ($guru): ?>
+            <h2 class="title<?= $kepsek ? ' title--gap' : '' ?>">Guru - Guru</h2>
+
+            <div class="guru-grid"> <!-- Grid kartu daftar guru aktif -->
+                <?php foreach ($guru as $g): ?>
+                    <figure class="guru">
+                        <img src="<?= sikesa_img($g['foto']) ?>" alt="<?= esc($g['nama']) ?>" loading="lazy">
+                        <figcaption>
+                            <strong><?= esc($g['nama']) ?></strong> <!-- Nama guru -->
+                            <?php if (!empty($g['jabatan'])): ?><em><?= esc($g['jabatan']) ?></em><?php endif; ?> <!-- Jabatan guru -->
+                            <?php if (!empty($g['ekskul'])): ?><span>Guru Ekstra <?= esc(implode(', ', $g['ekskul'])) ?></span><?php endif; ?> <!-- Label pembina ekskul -->
+                        </figcaption>
+                    </figure>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
         <?php endif; ?>
-
-        <h2 class="title title--gap">Guru - Guru</h2>
-
-        <div class="guru-grid">
-            <?php foreach ($guru as $g): ?>
-                <figure class="guru">
-                    <img src="<?= sikesa_img($g['foto']) ?>" alt="<?= esc($g['nama']) ?>" loading="lazy">
-                    <figcaption>
-                        <strong><?= esc($g['nama']) ?></strong>
-                        <?php if (!empty($g['jabatan'])): ?><em><?= esc($g['jabatan']) ?></em><?php endif; ?>
-                        <?php if (!empty($g['ekskul'])): ?><span>Guru Ekstra <?= esc(implode(', ', $g['ekskul'])) ?></span><?php endif; ?>
-                    </figcaption>
-                </figure>
-            <?php endforeach; ?>
-        </div>
     </section>
 
 </main>

@@ -4,11 +4,11 @@
   top: 0;
   align-self: flex-start;
   flex: none;
-  width: 252px;
+  width: 252px; /* Lebar sidebar kiri */
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--olive-800);
+  background: var(--olive-800); /* Warna latar sidebar (ambil dari :root di style.css) */
   color: #eef2e0;
   z-index: 40;
 }
@@ -92,7 +92,7 @@
   background: rgba(255, 255, 255, 0.09);
 }
 .nav-item.is-active {
-  background: var(--amber-500);
+  background: var(--amber-500); /* Warna oranye menu halaman yang sedang aktif */
   color: #fff;
   font-weight: 600;
 }

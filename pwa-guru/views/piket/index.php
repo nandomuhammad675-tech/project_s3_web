@@ -1,16 +1,19 @@
 <?php 
+// Halaman Piket Kelas: pengaturan petugas kebersihan mingguan (Senin-Sabtu) beserta modal ubah & konfirmasi hapus
 // Konfigurasi Halaman & Menu
 $active_menu = 'piket';
 $page_title = 'Piket';
-$page_scripts = ['piket.js', 'page-piket.js'];
+$page_scripts = ['piket.js', 'page-piket.js']; // Modul API piket & pengontrol kartu/modal halaman
 
 // Panggil Layout Header & Sidebar
 require_once __DIR__ . '/../layouts/header.php';
 require_once __DIR__ . '/../layouts/sidebar.php'; 
 ?>
+<!-- Flag halaman: memerlukan kelas wali aktif sebelum memuat jadwal piket (dicek app.js) -->
 <script>window.SIKESA_PAGE = { butuhKelas: true };</script>
 
 <!-- WRAPPER UTAMA -->
+<!-- Latar krem SI-KESA (bg-[#f7f6f0]) dengan scroll hanya di dalam <main> -->
 <div class="flex-1 flex flex-col h-full relative overflow-hidden bg-[#f7f6f0]">
     
     <!-- Topbar -->
@@ -20,6 +23,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
     <main class="flex-1 overflow-y-auto px-10 py-6 flex flex-col relative">
         
         <!-- Header Halaman (Standar Seragam) -->
+        <!-- Judul data-kelas-awalan otomatis ditambah nama kelas oleh app.js -->
         <div class="shrink-0 mb-5">
             <h2 class="text-[26px] font-bold text-[#1f2937] mb-1 leading-tight" data-kelas-awalan="Piket Kelas">Piket Kelas</h2>
             <p class="text-[13px] text-gray-500">Piket berulang setiap hari, bukan per tanggal.</p>
@@ -32,6 +36,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
         </div>
 
         <!-- Grid Piket (diisi page-piket.js) -->
+        <!-- #gridPiket: grid responsif 1/2/3 kolom (md:grid-cols-2 lg:grid-cols-3) berisi kartu petugas Senin-Sabtu -->
         <div id="gridPiket" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pb-12 items-start" aria-live="polite">
             <div class="skel h-36"></div><div class="skel h-36"></div><div class="skel h-36"></div>
         </div>
@@ -42,6 +47,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
     <?php include __DIR__ . '/form.php'; ?>
 
     <!-- MODAL KONFIRMASI HAPUS PIKET (IDENTIK DENGAN PWA ADMIN) -->
+    <!-- <dialog id="dlg-hapus">: #dlg-hapus-target (info hari), #dlg-hapus-msg (error), #dlg-hapus-cancel & #dlg-hapus-ok dikelola page-piket.js -->
     <dialog class="modal modal--sm" id="dlg-hapus" aria-labelledby="dlg-hapus-title">
         <div class="modal__head">
             <h2 id="dlg-hapus-title">Hapus Piket</h2>
@@ -56,6 +62,7 @@ require_once __DIR__ . '/../layouts/sidebar.php';
             <button type="button" class="btn btn--danger" id="dlg-hapus-ok">Hapus</button>
         </div>
     </dialog>
+    <!-- Gaya CSS lokal untuk elemen <dialog id="dlg-hapus"> (warna tombol outline hijau #556b3c & hapus merah #dc2626) -->
     <style>
 #dlg-hapus {
     border: 0;

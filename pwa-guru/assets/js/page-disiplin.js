@@ -1,16 +1,20 @@
 /* SI-KESA PWA Guru | halaman Kedisiplinan (tambah + perbaiki; TIDAK ada hapus). Memakai SIKESA.disiplin, referensi, ui. */
+// Controller halaman Kedisiplinan: mengelola filter, pencarian siswa, dan modal tambah/ubah (tanpa hapus sesuai aturan bisnis).
 (function () {
   'use strict';
   var S = window.SIKESA, D = S.disiplin, U = S.ui;
   var $ = function (id) { return document.getElementById(id); };
+  // State halaman: daftar catatan dari server, daftar referensi siswa, item yang sedang diedit (null = mode tambah).
   var st = { items: [], siswa: [], edit: null, total: 0 };
 
+  // Menyusun parameter query untuk API (hanya filter siswa yang dikirim ke server; filter bulan dilakukan di klien).
   function filter() {
     var q = {};
     if ($('fltSiswa').value) q.id_siswa = $('fltSiswa').value;
     return q;
   }
 
+  // Menyaring st.items berdasarkan bulan (YYYY-MM) di klien lalu merender kartu catatan kedisiplinan ke grid.
   function render() {
     var bulan = $('fltBulan').value;
     var rows = st.items.filter(function (c) { return !bulan || String(c.tanggal).slice(0, 7) === bulan; });
@@ -26,6 +30,7 @@
     }).join('');
   }
 
+  // Memuat daftar catatan dari GET /api/guru/disiplin (maks 100 baris) dengan tampilan skeleton saat loading.
   function muat() {
     $('gridDisiplin').innerHTML = '<div class="skel h-28"></div><div class="skel h-28"></div>';
     var f = filter(); f.per_page = 100;
@@ -34,6 +39,7 @@
     });
   }
 
+  // Menampilkan pesan validasi per field ([data-err]) dan pesan galat umum di dalam modal form.
   function galat(peta) {
     document.querySelectorAll('#formDisiplin [data-err]').forEach(function (p) {
       var m = peta && peta[p.getAttribute('data-err')]; p.hidden = !m; p.textContent = m || '';
@@ -42,6 +48,7 @@
   function alertForm(t) { var a = $('dsAlert'); a.hidden = !t; a.textContent = t || ''; }
 
   /* ---------- pencarian siswa (ketik dulu, hasil muncul) ---------- */
+  // Menetapkan siswa terpilih ke hidden input; saat mode edit (kunci=true), tombol ganti siswa disembunyikan.
   function pilihSiswa(id, nama, kunci) {
     $('inputSiswaDisiplin').value = id == null ? '' : String(id);
     $('dsTerpilih').hidden = id == null;
@@ -49,6 +56,7 @@
     $('dsTerpilihNama').textContent = nama || '';
     $('dsGanti').hidden = !!kunci;       // saat memperbaiki, siswa tidak dapat diganti
   }
+  // Autocomplete nama siswa secara lokal dari st.siswa (maksimal 20 hasil cocok).
   function hasilCari() {
     var q = $('dsCari').value.trim().toLowerCase(), box = $('dsHasil');
     if (!q) { box.hidden = true; return; }
@@ -67,6 +75,7 @@
   });
   $('dsGanti').addEventListener('click', function () { pilihSiswa(null, '', false); $('dsCari').focus(); });
 
+  // Membuka modal form dalam mode tambah (item=null, default tanggal hari ini) atau mode ubah (siswa dikunci).
   function buka(item) {
     st.edit = item || null;
     $('modalTitleDisiplin').textContent = (item ? 'Ubah' : 'Tambah') + ' Catatan Kedisiplinan';
@@ -80,6 +89,7 @@
     m.classList.remove('hidden');
     setTimeout(function () { o.classList.remove('opacity-0'); o.classList.add('opacity-100'); c.classList.remove('scale-95', 'opacity-0'); c.classList.add('scale-100', 'opacity-100'); }, 10);
   }
+  // Menutup modal dengan transisi animasi fade/scale 300ms sebelum menyembunyikan elemen.
   function tutup() {
     var m = $('modalDisiplin'), o = $('modalOverlayDisiplin'), c = $('modalContentDisiplin');
     o.classList.remove('opacity-100'); o.classList.add('opacity-0');
@@ -87,6 +97,7 @@
     setTimeout(function () { m.classList.add('hidden'); }, 300);
   }
 
+  // Event interaksi modal (tutup klik/Escape), tombol tambah, delegasi tombol Ubah di grid, dan filter siswa/bulan.
   $('modalDisiplin').addEventListener('click', function (e) { if (e.target.closest('[data-tutup]')) tutup(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('modalDisiplin').classList.contains('hidden')) tutup(); });
   $('btnTambahDisiplin').addEventListener('click', function () { buka(null); });
@@ -99,6 +110,7 @@
   $('fltBulan').addEventListener('change', render);
   $('fltReset').addEventListener('click', function () { $('fltSiswa').value = ''; $('fltBulan').value = ''; muat(); });
 
+  // Submit form: kirim PUT /api/guru/disiplin/{id} saat ubah atau POST /api/guru/disiplin saat tambah baru.
   $('formDisiplin').addEventListener('submit', function (e) {
     e.preventDefault();
     var edit = st.edit;
@@ -114,6 +126,7 @@
     }).then(function () { btn.disabled = false; });
   });
 
+  // Inisialisasi halaman: setelah profil kelas siap, muat referensi siswa (GET /api/guru/siswa) lalu muat daftar catatan.
   S.me.then(function (me) {
     if (!me || !me.kelas) return;
     return S.referensi.siswa().then(function (r) {

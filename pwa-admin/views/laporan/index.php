@@ -1,4 +1,5 @@
 <?php
+// Halaman Laporan Excel PhpSpreadsheet (dikendalikan laporan.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
 <div class="page__head">
@@ -6,6 +7,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <p>Susun dan unduh rekap data akademik sekolah.</p>
 </div>
 
+<!-- Layout 2 kolom: form parameter laporan di kiri & kotak info isi sheet di kanan -->
 <div class="lap-grid">
   <section class="card lap-card" aria-labelledby="lap-title">
     <div class="lap-head">
@@ -18,6 +20,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
 
     <div class="state-box" id="lap-state" hidden></div>
 
+    <!-- Form #form-laporan: dropdown #lap-ta, #lap-sem, #lap-kelas (opsional) serta tombol #lap-preview & #lap-download -->
     <form id="form-laporan" novalidate>
       <div class="lap-params">
         <div class="field">
@@ -61,6 +64,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </form>
   </section>
 
+  <!-- Panel samping: ringkasan isi workbook Excel yang dihasilkan secara dinamis -->
   <aside class="lap-aside" aria-label="Isi laporan">
     <?= $ico('info', 'ico--sm') ?>
     <h2>Isi laporan</h2>
@@ -73,6 +77,7 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </aside>
 </div>
 
+<!-- Panel pratinjau data Excel (#lap-pv): tab data-sheet="absensi"|"nilai", tabel #lap-pv-thead/#lap-pv-body, & paginasi #lap-pv-pager -->
 <section class="table-card lap-preview" id="lap-pv" aria-label="Pratinjau laporan" hidden>
   <div class="lap-pv__head" id="lap-pv-head"></div>
   <div class="lap-tabs" role="tablist" aria-label="Lembar laporan">

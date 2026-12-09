@@ -3,19 +3,19 @@
 require_once __DIR__ . '/../../config.php';
 $active_menu = $active_menu ?? 'beranda';
 
-$nav = [
-    ['label' => 'Utama', 'items' => [
+$nav = [ // Daftar, teks, & urutan menu sidebar PWA Guru (ubah di sini untuk live edit menu!)
+    ['label' => 'Utama', 'items' => [ // Kelompok 1: operasional harian guru
         ['key' => 'beranda', 'label' => 'Beranda', 'icon' => 'home',         'href' => 'dashboard'],
         ['key' => 'absensi', 'label' => 'Absensi', 'icon' => 'check-square', 'href' => 'absensi'],
         ['key' => 'nilai',   'label' => 'Nilai',   'icon' => 'book-open',    'href' => 'nilai'],
         ['key' => 'jadwal',  'label' => 'Jadwal',  'icon' => 'calendar',     'href' => 'jadwal'],
     ]],
-    ['label' => 'Kelas', 'items' => [
+    ['label' => 'Kelas', 'items' => [ // Kelompok 2: pengelolaan kelas & laporan
         ['key' => 'piket',    'label' => 'Piket',        'icon' => 'clipboard', 'href' => 'piket'],
         ['key' => 'disiplin', 'label' => 'Kedisiplinan', 'icon' => 'shield',    'href' => 'disiplin'],
         ['key' => 'laporan',  'label' => 'Laporan',      'icon' => 'file',      'href' => 'laporan'],
     ]],
-    ['label' => 'Akun & Pengaturan', 'items' => [
+    ['label' => 'Akun & Pengaturan', 'items' => [ // Kelompok 3: profil & tombol logout
         ['key' => 'profil',   'label' => 'Akun Saya', 'icon' => 'user-cog', 'href' => 'profil'],
         ['key' => '__logout', 'label' => 'Keluar',    'icon' => 'logout',   'action' => 'logout'],
     ]],

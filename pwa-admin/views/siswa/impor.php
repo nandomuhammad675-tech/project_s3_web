@@ -1,14 +1,17 @@
+<!-- Modal impor masal Data Siswa dari berkas Excel (#dlg-impor, diproses client-side via SheetJS/XLSX di siswa.js) -->
 <dialog class="dialog dialog--wide" id="dlg-impor" aria-labelledby="im-title" style="width:min(760px,calc(100vw - 32px))">
   <div class="dialog__body">
     <h2 class="dialog__title" id="im-title">Impor Data Siswa dari Excel</h2>
     <p class="dialog__lead">Siswa yang diimpor berstatus <b>Baru</b>. Tempatkan ke kelas lewat menu Penempatan Siswa.</p>
 
+    <!-- Panduan kolom wajib Excel & tombol unduh template (#im-template) -->
     <div class="notice" style="background:#f4f6ea;border:1px solid #dfe5c8;margin-bottom:14px">
       <b>Format berkas (.xlsx):</b> baris pertama adalah judul kolom <code>NISN</code>, <code>Nama Siswa</code>, <code>Nama Wali</code>, <code>No. HP Wali</code>.
       NISN wajib 10 digit dan tidak boleh sama dengan siswa yang sudah ada. Nama Wali dan No. HP Wali boleh kosong.
       <div style="margin-top:8px"><button type="button" class="btn btn--outline" id="im-template">Unduh Contoh Tabel (.xlsx)</button></div>
     </div>
 
+    <!-- Input file Excel (#im-file), pratinjau hasil validasi (#im-preview/#im-ringkas/#im-body), & tombol #im-kirim -->
     <div class="field">
       <label for="im-file">Pilih berkas Excel</label>
       <input class="input" type="file" id="im-file" accept=".xlsx,.xls">

@@ -1,4 +1,5 @@
 <?php $delId = $delId ?? 'dlg-hapus'; ?>
+<!-- Partial modal konfirmasi hapus bersama (ID dasar $delId, default dlg-hapus): #{$delId}-title/-target/-msg/-cancel/-ok -->
 <dialog class="dialog" id="<?= e($delId) ?>" aria-labelledby="<?= e($delId) ?>-title">
   <div class="dialog__body">
     <h2 class="dialog__title" id="<?= e($delId) ?>-title">Hapus data</h2>

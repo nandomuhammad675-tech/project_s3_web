@@ -2,6 +2,8 @@
  * - File statis (css/js/ikon): cache dulu, perbarui di latar belakang.
  * - Halaman: jaringan dulu. Jika offline, tampilkan cadangan.
  * - /api/* TIDAK PERNAH di-cache (data selalu dari server). */
+// Tujuan modul: Service Worker PWA Admin untuk caching aset statis dan halaman cadangan saat offline.
+// Versi cache (ubah versi saat rilis baru) dan daftar aset inti yang di-precache saat instalasi.
 const VERSION = 'sikesa-admin-v9';
 const SHELL = [
   'assets/css/style.css',
@@ -22,6 +24,7 @@ const SHELL = [
   'assets/icons/icon-192.png'
 ];
 
+// Event install: membuka cache versi terbaru, menyimpan seluruh file SHELL, lalu langsung aktif tanpa menunggu tab lama tutup.
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(VERSION).then((c) => c.addAll(SHELL.map((p) => new URL(p, self.registration.scope).href))).catch(() => {})
@@ -29,6 +32,7 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
+// Event activate: membersihkan cache versi lama agar penyimpanan tidak menumpuk dan langsung mengambil alih kontrol klien.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
@@ -36,6 +40,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Event fetch: mencegat request GET dari origin yang sama; request ke /api/* selalu dilewatkan langsung ke server.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -43,6 +48,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/api/')) return;
 
+  // Strategi Stale-While-Revalidate untuk file statis di /assets/: kembalikan cache dulu bila ada sambil perbarui dari server.
   if (url.pathname.includes('/assets/')) {
     event.respondWith(
       caches.match(req).then((hit) => {
@@ -56,6 +62,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Strategi Network-First untuk navigasi halaman: ambil dari jaringan, tampilkan halaman offline HTML jika koneksi gagal.
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).catch(() =>

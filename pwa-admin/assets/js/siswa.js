@@ -1,3 +1,4 @@
+// Modul CRUD Data Master Siswa: daftar siswa, filter status/kelas, tambah/ubah profil siswa, impor Excel, dan hapus.
 /* SI-KESA PWA Admin | Data Master: Siswa (dokumen 01 bagian 3.4.2)
  * Tabel: NISN, Nama, Status (baru/aktif/lulus/pindah), Kelas Tahun Aktif, Aksi.
  * Status aktif dan lulus berubah otomatis (penempatan dan kenaikan kelas), bukan pilihan manual. */
@@ -77,9 +78,11 @@
       elCount = $('sw-count'), elPager = $('sw-pager'), elSearch = $('sw-search'),
       elStatus = $('sw-status'), elKelas = $('sw-kelas'), elTable = $('sw-table');
 
+  // State utama: seluruh data siswa, kata cari, filter status & kelas, urutan kolom, halaman aktif, dan status muat.
   var all = [], query = '', statusFilter = '', kelasFilter = '', sort = null, page = 1, loadState = 'loading';
 
   /* ---------- muat data ---------- */
+  // Memanggil API GET semua halaman data siswa secara paralel.
   function fetchAll() {
     return Api.get(E.siswa).then(function (res) {
       var rows = toList(res);
@@ -94,6 +97,7 @@
     });
   }
 
+  // Muat seluruh data siswa dari server lalu render tabel.
   function load(silent) {
     if (!silent) { loadState = 'loading'; render(); }
     return fetchAll().then(function (rows) {
@@ -107,6 +111,7 @@
     });
   }
 
+  // Muat daftar kelas (GET kelas) untuk mengisi opsi dropdown filter kelas.
   /* Pilihan kelas untuk penyaring. Bila gagal dimuat, penyaring kelas tetap "Semua kelas". */
   function loadKelas() {
     Api.get(E.kelas).then(function (res) {
@@ -124,6 +129,7 @@
   }
 
   /* ---------- tampilan daftar ---------- */
+  // Saring daftar siswa berdasarkan status, kelas, dan pencarian NISN/nama, lalu urutkan sesuai kolom sort.
   function filtered() {
     var q = query.trim().toLowerCase();
     var rows = all.filter(function (r) {
@@ -140,6 +146,7 @@
 
   function showState(html) { elState.innerHTML = html; elState.hidden = !html; }
 
+  // Render isi sel kolom kelas sesuai status siswa (tombol Tempatkan ke Kelas untuk Baru, nama kelas untuk Aktif/Lulus).
   function kelasCell(r) {
     if (r.status === 'baru') {
       return '<a class="btn btn--outline btn--sm" href="' + esc(PENEMPATAN_URL + '?siswa=' + encodeURIComponent(r.id)) + '">Tempatkan ke Kelas</a>';
@@ -153,6 +160,7 @@
     return '<span class="cell-dash">—</span>';
   }
 
+  // Render tabel siswa, indikator sort, state loading/error/kosong, dan navigasi paginasi.
   function render(errMsg) {
     var i;
     Array.prototype.forEach.call(elTable.querySelectorAll('.th-sort'), function (b) {
@@ -226,6 +234,7 @@
   }
 
   /* ---------- cari, filter, urut, reset, halaman ---------- */
+  // Event handler pencarian (debounce 150ms), filter status & kelas, reset, sorting, paginasi, aksi baris, dan tombol Impor Excel.
   var timer = null;
   elSearch.addEventListener('input', function () {
     clearTimeout(timer);
@@ -287,6 +296,7 @@
   Object.keys(F).forEach(function (k) { ERR[k] = $('sw-' + k + '-err'); });
   var btnSave = $('sw-save'), elFormMsg = $('sw-form-msg'),
       elStatusField = $('sw-status-field'), elStatusIn = $('sw-status-in');
+  // State modal form: data siswa yang sedang diubah (null = tambah baru) dan flag proses simpan.
   var editing = null, saving = false;
 
   function fieldError(key, text) {
@@ -302,6 +312,7 @@
     saving = on; btnSave.disabled = on; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan';
   }
 
+  // Buka dialog form tambah/ubah siswa (status hanya tampil saat ubah dan hanya boleh diubah ke Pindah).
   function openForm(item) {
     editing = item || null;
     clearErrors();
@@ -329,10 +340,12 @@
     F.nama.focus();
   }
 
+  // Event handler tombol Tambah Siswa, Batal, dan cegah tutup dialog saat menyimpan.
   $('btn-tambah').addEventListener('click', function () { openForm(null); });
   $('sw-cancel').addEventListener('click', function () { if (!saving) dlg.close(); });
   dlg.addEventListener('cancel', function (ev) { if (saving) ev.preventDefault(); });
 
+  // Validasi form di sisi klien: nama wajib (maks 100), NISN tepat 10 digit angka, nama wali maks 100, HP wali maks 15.
   /* Validasi di layar hanya pelengkap; server yang menentukan. */
   function validate(v) {
     var ok = true, first = null;
@@ -355,6 +368,7 @@
     elFormMsg.textContent = msg; elFormMsg.hidden = false;
   }
 
+  // Event handler submit form: validasi input lalu kirim POST (tambah) atau PUT (ubah) ke API siswa.
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (saving) return;
@@ -391,6 +405,7 @@
 
   function setDelBusy(on) { delBusy = on; dOk.disabled = on; dOk.textContent = on ? 'Menghapus...' : 'Hapus'; }
 
+  // Buka modal konfirmasi hapus siswa.
   function openDelete(item) {
     deleting = item;
     $('dlg-hapus-title').textContent = 'Hapus Siswa';
@@ -405,6 +420,7 @@
   dCancel.addEventListener('click', function () { if (!delBusy) dDlg.close(); });
   dDlg.addEventListener('cancel', function (ev) { if (delBusy) ev.preventDefault(); });
 
+  // Event handler konfirmasi hapus: kirim DELETE ke API siswa dan tampilkan saran ubah status (409) jika sudah punya riwayat.
   dOk.addEventListener('click', function () {
     if (delBusy || !deleting) return;
     setDelBusy(true);
@@ -430,6 +446,7 @@
     }).then(function () { setDelBusy(false); });
   });
 
+  // Muat opsi filter kelas dan data siswa awal saat halaman dibuka.
   loadKelas();
   load();
 })();

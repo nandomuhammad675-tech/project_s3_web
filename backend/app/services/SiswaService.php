@@ -9,6 +9,7 @@ use App\Helpers\Validasi;
 use App\Repositories\DataSiswaRepository;
 use App\Validators\SiswaValidator;
 
+// Service manajemen data induk siswa oleh Admin (CRUD satuan & impor massal Excel hingga 500 baris).
 final class SiswaService
 {
     private DataSiswaRepository $repo;
@@ -18,16 +19,19 @@ final class SiswaService
         $this->repo = $repo ?? new DataSiswaRepository();
     }
 
+    // Daftar siswa untuk Admin dengan pencarian teks, filter status, dan pagination.
     public function daftar(?string $q, ?string $status, array $p): array
     {
         return Pagination::hasil($this->repo->daftarAdmin($q, $status, $p['limit'], $p['offset']), $this->repo->totalAdmin($q, $status), $p);
     }
 
+    // Ambil detail 1 siswa beserta info admin; lempar 404 jika tidak ditemukan.
     public function detail(int $id): array
     {
         return $this->repo->detailAdmin($id) ?? throw HttpException::notFound('Siswa tidak ditemukan.');
     }
 
+    // Tambah siswa baru: validasi field (422), status dipaksa "baru" (422 jika diisi lain); NISN duplikat ditolak DB (1062 => 409).
     /** Siswa baru (hasil PPDB atau pindahan) SELALU berstatus "baru" sampai ditempatkan ke kelas (FR-SISWA-03). */
     public function buat(array $in): array
     {
@@ -42,6 +46,7 @@ final class SiswaService
         return $this->detail($id);
     }
 
+    // Impor massal siswa (1..500 baris, 422 jika kosong/>500): validasi per baris, tolak NISN ganda di berkas/DB, laporkan hasil per baris.
     /**
      * Impor massal siswa (dari berkas Excel yang dibaca klien). Tiap baris divalidasi seperti buat(); baris
      * yang valid disimpan (status baru), yang gagal dilaporkan per baris. Maksimal 500 baris per permintaan.
@@ -67,6 +72,7 @@ final class SiswaService
                 continue;
             }
             $nisn = isset($baris['nisn_resmi']) ? trim((string) $baris['nisn_resmi']) : '';
+            // Cegah duplikat NISN di dalam berkas impor yang sama sebelum memanggil buat().
             if ($nisn !== '' && isset($dalamBerkas[$nisn])) {
                 $hasil[] = ['baris' => $no, 'status' => 'gagal', 'pesan' => 'NISN ganda dalam berkas (sama dengan baris ' . $dalamBerkas[$nisn] . ').'];
                 continue;
@@ -83,6 +89,7 @@ final class SiswaService
                 $ok++;
                 $hasil[] = ['baris' => $no, 'status' => 'berhasil', 'pesan' => 'Tersimpan.'];
             } catch (HttpException $e) {
+                // Tangkap error per baris (409 = NISN sudah terdaftar di DB, 422 = validasi gagal) agar baris lain tetap diproses.
                 $detail = $e->errors ? ' ' . implode(' ', array_map('strval', $e->errors)) : '';
                 $pesan = $e->status === 409 ? 'NISN sudah terdaftar.' : trim($e->getMessage() . $detail);
                 $hasil[] = ['baris' => $no, 'status' => 'gagal', 'pesan' => $pesan];
@@ -91,6 +98,7 @@ final class SiswaService
         return ['total' => count($rows), 'berhasil' => $ok, 'gagal' => count($rows) - $ok, 'hasil' => $hasil];
     }
 
+    // Ubah parsial data siswa: status manual hanya boleh "baru"/"aktif" -> "pindah" (422 untuk transisi lain).
     /**
      * Ubah parsial. Satu-satunya perubahan status manual yang diizinkan: baru atau aktif menjadi "pindah"
      * (TDD §5.5). Status lain berubah otomatis oleh penempatan dan kenaikan kelas.
@@ -104,6 +112,7 @@ final class SiswaService
         $status = $v->enum('status_siswa', 'Status siswa', ['baru', 'aktif', 'lulus', 'pindah'], false);
         $v->selesai();
 
+        // Aturan transisi status manual: hanya boleh menandai siswa baru/aktif menjadi pindah (422 jika melanggar).
         if ($status !== null && $status !== $siswa->status) {
             if ($status !== 'pindah') {
                 throw HttpException::unprocessable(
@@ -124,6 +133,7 @@ final class SiswaService
         return $this->detail($id);
     }
 
+    // Hapus siswa (404 jika tidak ditemukan); ditolak DB (FK 1451 => 409) jika sudah terkait riwayat kelas/data akademik.
     /** Ditolak database (409) bila siswa sudah punya riwayat kelas atau data akademik; gunakan status. */
     public function hapus(int $id): void
     {

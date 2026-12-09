@@ -1,12 +1,15 @@
 /* SI-KESA PWA Admin | kerangka: sidebar, pencarian menu, avatar, toast */
+// Tujuan modul: menginisialisasi kerangka UI bersama seluruh halaman admin (toast, avatar, sidebar, pencarian menu, logout, dan lonceng absensi).
 (function () {
   'use strict';
+  // Validasi sesi login: hentikan inisialisasi kerangka jika halaman mewajibkan autentikasi tetapi token tidak ada.
   var Auth = window.SikesaAuth;
   if (!Auth || (window.SIKESA.requireAuth && !Auth.token())) return;
 
   document.body.classList.add('is-ready');
 
   /* Toast */
+  // Helper global window.SikesaUI.toast untuk menampilkan notifikasi pop-up singkat (otomatis hilang setelah 4,5 detik).
   window.SikesaUI = {
     toast: function (text, type) {
       var stack = document.getElementById('toast-stack');
@@ -20,6 +23,7 @@
   };
 
   /* Avatar: inisial dari nama/username */
+  // Mengambil data user login lalu membentuk inisial 2 huruf pada elemen avatar header.
   var av = document.getElementById('avatar');
   var u = Auth.user();
   if (av && u) {
@@ -30,6 +34,7 @@
   }
 
   /* Sidebar: buka-tutup submenu */
+  // Event handler tombol accordion untuk membuka atau menutup daftar submenu di sidebar.
   document.querySelectorAll('[data-toggle-sub]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var sub = document.getElementById(btn.getAttribute('data-toggle-sub'));
@@ -41,6 +46,7 @@
   });
 
   /* Sidebar versi layar kecil */
+  // Kontrol buka/tutup drawer sidebar pada layar kecil beserta lapisan backdrop gelap.
   var sidebar = document.getElementById('sidebar');
   var backdrop = document.querySelector('.sidebar-backdrop');
   function setSidebar(open) {
@@ -51,11 +57,13 @@
   document.querySelectorAll('[data-sidebar-close]').forEach(function (b) { b.addEventListener('click', function () { setSidebar(false); }); });
 
   /* Keluar */
+  // Event handler tombol keluar (logout) untuk menghapus sesi dan mengarahkan kembali ke halaman login.
   document.querySelectorAll('[data-action="logout"]').forEach(function (b) {
     b.addEventListener('click', function () { Auth.logout(); });
   });
 
   /* Pencarian menu */
+  // Fitur pencarian cepat menu sidebar beserta navigasi keyboard (Panah Atas/Bawah, Enter, Escape).
   var input = document.getElementById('global-search');
   var list = document.getElementById('search-results');
   if (input && list) {
@@ -111,11 +119,13 @@
   }
 
   /* Lonceng: guru/kelas yang belum mengisi absensi hari ini (GET /api/admin/dasbor/absensi) */
+  // State dan elemen lonceng pemberitahuan untuk memantau kelas yang belum mengisi absensi harian.
   var bell = document.getElementById('btn-bell');
   var dot = document.getElementById('bell-dot');
   var panel = document.getElementById('bell-panel');
   var belum = [];
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // Merender isi panel dropdown lonceng berdasarkan status hari libur atau daftar kelas yang belum absensi.
   function renderBell(libur) {
     if (!panel) return;
     var h = '<div class="bell-panel__head">Pemberitahuan</div>';
@@ -129,6 +139,7 @@
     }
     panel.innerHTML = h;
   }
+  // Memanggil API GET /api/admin/dasbor/absensi untuk menghitung kelas berstatus 'belum' dan memperbarui titik indikator lonceng.
   function muatBell() {
     if (!bell || !window.SikesaApi || (window.SIKESA && window.SIKESA.route === 'login')) return;
     window.SikesaApi.get('/api/admin/dasbor/absensi', { per_page: 100 }).then(function (res) {
@@ -141,6 +152,7 @@
       renderBell(libur);
     }, function () { /* tanpa notifikasi bila server tidak terjangkau */ });
   }
+  // Event handler buka/tutup panel lonceng, tutup otomatis saat klik di luar, serta pembaruan berkala tiap 5 menit.
   if (bell) {
     bell.addEventListener('click', function (e) { e.stopPropagation(); if (panel) panel.hidden = !panel.hidden; });
     document.addEventListener('click', function (e) { if (panel && !panel.hidden && !e.target.closest('#bell-panel')) panel.hidden = true; });

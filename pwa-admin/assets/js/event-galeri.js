@@ -1,12 +1,14 @@
 /* SI-KESA PWA Admin | Foto galeri (per event atau galeri umum).
  * Foto diunggah ke server (database + folder website assets/img/event|galeri), lalu dicatat di tabel galeri_kegiatan
  * lewat POST /api/admin/galeri { id_event | null, file_gambar: path, keterangan }. Website menampilkan dari sana. */
+// Tujuan modul: mengelola dialog galeri foto (per event maupun galeri umum) mencakup lihat, unggah, dan hapus foto.
 (function () {
   'use strict';
   var Api = window.SikesaApi, E = window.SIKESA.endpoints;
   var dlg = document.getElementById('dlg-galeri');
   if (!Api || !dlg) return;
   var $ = function (id) { return document.getElementById(id); };
+  // Batas resolusi gambar dan state utama modal: konteks target galeri (ctx), status unggah (sibuk), dan file terpilih (pilih).
   var MAX_SIDE = 1600;
   var ctx = { idEvent: null, nama: '' };
   var sibuk = false, pilih = [];
@@ -15,6 +17,7 @@
   function pesan(t) { var m = $('gl-msg'); m.hidden = !t; m.textContent = t || ''; }
   function toast(t, j) { if (window.SikesaUI) window.SikesaUI.toast(t, j); }
 
+  // Memperkecil dimensi gambar (maks 1600 px) dan mengompresi menjadi blob JPEG di browser sebelum diunggah.
   function compress(file) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file), img = new Image();
@@ -32,6 +35,7 @@
     });
   }
 
+  // Memanggil API GET galeri sesuai konteks (per id_event atau mandiri=1) lalu merender grid foto dan tombol hapusnya.
   function daftar() {
     $('gl-grid').innerHTML = '';
     var q = ctx.idEvent ? { id_event: ctx.idEvent, per_page: 100 } : { mandiri: 1, per_page: 100 };
@@ -46,6 +50,7 @@
     }, function (err) { if (!(err && err.status === 401)) pesan((err && err.message) || 'Foto belum bisa dimuat.'); });
   }
 
+  // Membuka dialog galeri, mereset isian form unggah, menyesuaikan judul/deskripsi, lalu memuat daftar foto.
   function buka(c) {
     ctx = c; pilih = []; pesan(''); $('gl-file').value = ''; $('gl-ket').value = ''; $('gl-unggah').disabled = true; $('gl-progress').hidden = true;
     $('gl-title').textContent = c.idEvent ? 'Foto Event: ' + c.nama : 'Galeri Umum';
@@ -56,6 +61,7 @@
     daftar();
   }
 
+  // Event handler input file: memvalidasi ukuran tiap foto (maks 2 MB) dan mengaktifkan tombol unggah jika ada file valid.
   $('gl-file').addEventListener('change', function (e) {
     pesan('');
     var MAX = 2 * 1024 * 1024;
@@ -69,6 +75,7 @@
     $('gl-unggah').disabled = !pilih.length;
 });
 
+  // Event handler tombol unggah: memproses file satu per satu (kompres -> Api.upload -> POST metadata ke E.galeri) lalu refresh daftar.
   $('gl-unggah').addEventListener('click', function () {
     if (sibuk || !pilih.length) return;
     sibuk = true; $('gl-unggah').disabled = true; pesan('');
@@ -98,6 +105,7 @@
     }, function () { /* 401 dialihkan ke login */ }).then(function () { sibuk = false; $('gl-unggah').disabled = true; });
   });
 
+  // Event handler tombol hapus pada grid foto: minta konfirmasi user lalu panggil API DELETE galeri.
   $('gl-grid').addEventListener('click', function (e) {
     var b = e.target.closest('[data-hapus]'); if (!b || sibuk) return;
     if (!window.confirm('Hapus foto ini dari galeri? Berkasnya ikut dihapus.')) return;
@@ -106,6 +114,7 @@
       function (err) { b.disabled = false; pesan((err && err.message) || 'Foto gagal dihapus.'); });
   });
 
+  // Event handler tutup dialog (ditahan selama proses unggah) dan listener custom event 'sikesa:galeri-buka' dari modul lain.
   $('gl-tutup').addEventListener('click', function () { if (!sibuk) dlg.close(); });
   dlg.addEventListener('cancel', function (e) { if (sibuk) e.preventDefault(); });
   document.addEventListener('sikesa:galeri-buka', function (e) { buka(e.detail || { idEvent: null, nama: '' }); });

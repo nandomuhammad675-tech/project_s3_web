@@ -1,8 +1,10 @@
+<!-- Modal ubah Program Pembiasaan (#dlg-program & #form-program dikendalikan program-pembiasaan.js) -->
 <dialog class="dialog dialog--wide" id="dlg-program" aria-labelledby="pb-form-title">
   <form id="form-program" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="pb-form-title">Ubah Program</h2>
     <p class="dialog__lead" id="pb-form-lead">Perbarui nama, deskripsi, atau ikon program.</p>
 
+    <!-- Label hari tetap (#pb-hari diisi JS, tidak bisa diubah) -->
     <div class="field">
       <label>Hari</label>
       <div class="pb-hari" id="pb-hari"></div>
@@ -21,6 +23,7 @@
       <div class="field__error" id="pb-deskripsi-err" hidden></div>
     </div>
 
+    <!-- Unggah & pratinjau ikon program (#pb-ikon, #pb-ikon-preview, tombol #pb-ikon-clear) -->
     <div class="field">
       <label for="pb-ikon">Ikon <span class="opt">(opsional)</span></label>
       <div class="foto-pick">
@@ -34,6 +37,7 @@
       <div class="field__error" id="pb-ikon-err" hidden></div>
     </div>
 
+    <!-- Pesan error form (#pb-form-msg) & tombol aksi (#pb-cancel, #pb-save) -->
     <div class="notice notice--warn" id="pb-form-msg" role="alert" hidden></div>
 
     <div class="dialog__actions">
