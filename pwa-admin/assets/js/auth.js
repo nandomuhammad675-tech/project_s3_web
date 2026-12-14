@@ -31,6 +31,22 @@
       window.location.replace(url('login'));
     }
   };
+  /** Baca waktu kedaluwarsa (detik epoch) dari token JWT tanpa verifikasi; null bila tak terbaca. */
+  function expToken(t) {
+    try {
+      var b = String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      var p = JSON.parse(decodeURIComponent(escape(window.atob(b))));
+      return typeof p.exp === 'number' ? p.exp : null;
+    } catch (e) { return null; }
+  }
+  /** Ada token yang belum kedaluwarsa menurut jam perangkat (server tetap yang memutuskan). */
+  Auth.valid = function () {
+    var t = Auth.token();
+    if (!t) return false;
+    var e = expToken(t);
+    return e === null || e * 1000 > Date.now();
+  };
   window.SikesaAuth = Auth;
 
   // Mode demo (tanpa server): buka /dashboard?demo=1
@@ -42,12 +58,20 @@
   // Penjaga halaman (kenyamanan saja; server yang menolak sebenarnya)
   if (CFG.requireAuth) {
     var u = Auth.user();
-    if (!Auth.token() || (u && u.role && u.role !== 'admin')) {
+    if (!Auth.valid() || (u && u.role && u.role !== 'admin')) {
       Auth.clear();
       window.location.replace(url('login'));
       return;
     }
-  } else if (CFG.route === 'login' && Auth.token()) {
+    // Periksa ulang sesi saat halaman dipulihkan dari cache tombol Kembali (bfcache), saat tab lain keluar,
+    // dan saat tab kembali aktif. Tanpa ini halaman lama tetap tampil setelah logout.
+    var periksaSesi = function () {
+      if (!Auth.valid()) { Auth.clear(); window.location.replace(url('login')); }
+    };
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) periksaSesi(); });
+    window.addEventListener('storage', function (ev) { if (ev.key === Api.TOKEN_KEY) periksaSesi(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) periksaSesi(); });
+  } else if (CFG.route === 'login' && Auth.valid()) {
     window.location.replace(url('dashboard'));
     return;
   }

@@ -6,7 +6,7 @@
     <div class="field">
       <label for="gl-file">Tambah foto (boleh banyak sekaligus)</label>
       <input class="input" type="file" id="gl-file" accept="image/jpeg,image/png,image/webp" multiple>
-      <div class="field__hint">JPG, PNG, atau WEBP. Foto diperkecil otomatis dan maksimal 2 MB per foto.</div>
+      <div class="field__hint">JPG, PNG, atau WEBP. Maksimal 2 MB per foto.</div>
     </div>
     <div class="field">
       <label for="gl-ket">Keterangan foto (opsional)</label>

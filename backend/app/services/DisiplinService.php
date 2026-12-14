@@ -10,7 +10,7 @@ use App\Repositories\CatatanKedisiplinanRepository;
 use App\Repositories\RiwayatKelasRepository;
 use App\Validators\DisiplinValidator;
 
-/** Catatan kedisiplinan kelas sendiri. Dapat ditambah dan diperbaiki, TIDAK dapat dihapus (tidak ada method hapus). */
+/** Catatan kedisiplinan kelas sendiri. Input/ubah dikunci ke semester berjalan; TIDAK dapat dihapus. */
 final class DisiplinService
 {
     private CatatanKedisiplinanRepository $repo;
@@ -26,17 +26,20 @@ final class DisiplinService
     {
         $kelas = (int) $g['id_kelas'];
         $tahun = (int) $g['id_tahun_ajaran'];
-        return Pagination::hasil(
-            $this->repo->daftar($kelas, $tahun, $idSiswa, $p['limit'], $p['offset']),
-            $this->repo->total($kelas, $tahun, $idSiswa),
-            $p
-        );
+        $semAktif = (string) ($g['semester'] ?? 'ganjil');
+        $rows = array_map(static function (array $r) use ($semAktif): array {
+            $r['bisa_ubah'] = ($r['semester'] === $semAktif);
+            return $r;
+        }, $this->repo->daftar($kelas, $tahun, $idSiswa, $p['limit'], $p['offset']));
+        return Pagination::hasil($rows, $this->repo->total($kelas, $tahun, $idSiswa), $p);
     }
 
     public function detail(array $g, int $id): array
     {
-        return $this->repo->cari($id, (int) $g['id_kelas'], (int) $g['id_tahun_ajaran'])
+        $r = $this->repo->cari($id, (int) $g['id_kelas'], (int) $g['id_tahun_ajaran'])
             ?? throw HttpException::notFound('Catatan kedisiplinan tidak ditemukan.');
+        $r['bisa_ubah'] = ($r['semester'] === (string) ($g['semester'] ?? 'ganjil'));
+        return $r;
     }
 
     public function buat(array $g, array $in): array
@@ -46,14 +49,20 @@ final class DisiplinService
         $v->selesai();
 
         $this->periksaSiswa($g, (int) $d['id_siswa']);
-        $id = $this->repo->buat((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], (int) $g['id_guru'], $d);
+        $id = $this->repo->buat((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], (string) $g['semester'], (int) $g['id_guru'], $d);
         return $this->detail($g, $id);
     }
 
-    /** Ubah parsial: tanggal, jenis_pelanggaran, catatan. Siswa pada catatan tidak dapat diganti. */
+    /** Ubah parsial (hanya untuk catatan di semester berjalan). Siswa tidak dapat diganti. */
     public function ubah(array $g, int $id, array $in): array
     {
         $c = $this->detail($g, $id);
+        if ($c['semester'] !== (string) $g['semester']) {
+            throw HttpException::unprocessable(
+                'Perubahan catatan kedisiplinan hanya diperbolehkan pada semester yang sedang berjalan (Semester ' . ucfirst((string) $g['semester']) . ').',
+                ['semester' => 'Catatan berasal dari semester sebelumnya.']
+            );
+        }
 
         if (array_key_exists('id_siswa', $in) && (int) $in['id_siswa'] !== $c['id_siswa']) {
             throw HttpException::unprocessable('Siswa pada catatan tidak dapat diganti.', ['id_siswa' => 'Tidak dapat diubah.']);
@@ -68,7 +77,6 @@ final class DisiplinService
         return $this->detail($g, $id);
     }
 
-    /** Hanya siswa AKTIF di kelas Guru ini (TDD §4: input untuk siswa non-aktif 422). */
     private function periksaSiswa(array $g, int $idSiswa): void
     {
         $boleh = array_column($this->riwayat->siswaAktifKelas((int) $g['id_kelas'], (int) $g['id_tahun_ajaran']), 'id_siswa');

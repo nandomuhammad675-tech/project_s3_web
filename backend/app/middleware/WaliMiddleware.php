@@ -28,6 +28,8 @@ final class WaliMiddleware
             throw HttpException::unauthorized(AuthService::PESAN_WALI_GAGAL);
         }
 
+        \App\Core\AplikasiMaintenance::pastikanTersedia();
+
         $siswa = (new DataSiswaRepository())->cariWaliAktifById((int) $claims['id_siswa']);
         if ($siswa === null) {
             throw HttpException::unauthorized(AuthService::PESAN_WALI_GAGAL);

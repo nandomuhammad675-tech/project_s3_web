@@ -85,7 +85,7 @@
 
   function ubahKeError(res, json, opsi) {
     var pesan = (json && json.message) || 'Terjadi gangguan, coba lagi.';
-    if (res.status === 401 && opsi.auth !== false) sesiBerakhir(pesan);
+    if ((res.status === 401 || res.status === 503) && opsi.auth !== false) sesiBerakhir(pesan);
     return ApiError(res.status, pesan, json && json.errors);
   }
 

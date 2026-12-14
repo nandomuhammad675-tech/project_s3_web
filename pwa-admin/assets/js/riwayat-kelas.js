@@ -332,26 +332,65 @@
     else openDelete(item);
   });
 
-  /* ---------- formulir tempatkan / ubah nomor absen ---------- */
+  /* ---------- formulir tempatkan (satuan & massal) / ubah nomor absen ---------- */
   var dlg = $('dlg-rk'), form = $('form-rk');
-  var F = { cari: $('rk-f-cari'), siswa: $('rk-f-siswa'), tahun: $('rk-f-tahun'), kelas: $('rk-f-kelas'), absen: $('rk-f-absen') };
+  var F = {
+    cari: $('rk-f-cari'),
+    siswa: $('rk-f-siswa'),
+    siswaList: $('rk-f-siswa-list'),
+    tahun: $('rk-f-tahun'),
+    kelas: $('rk-f-kelas'),
+    absen: $('rk-f-absen'),
+    autoAbsen: $('rk-f-auto-absen')
+  };
   var errBox = { siswa: $('rk-f-siswa-err'), tahun: $('rk-f-tahun-err'), kelas: $('rk-f-kelas-err'), absen: $('rk-f-absen-err') };
   var btnSave = $('rk-save'), elFormMsg = $('rk-form-msg');
+  var elPilihCount = $('rk-pilih-count'), elMultiWrap = $('rk-multi-wrap'), elSingleWrap = $('rk-single-siswa-wrap');
+  var elAbsenSingle = $('rk-absen-single-wrap'), elAbsenAuto = $('rk-absen-auto-wrap');
   var editing = null, saving = false;
   var siswaPool = [], siswaState = 'idle', wantSiswa = '';
+  var selectedIds = {}; // map idString -> true
+
+  function selectedList() {
+    return Object.keys(selectedIds).filter(function (k) { return !!selectedIds[k]; });
+  }
+
+  function updateSelectionUI() {
+    var list = selectedList();
+    var n = list.length;
+    if (elPilihCount) elPilihCount.textContent = n + ' dipilih';
+    if (!editing) {
+      var multi = n > 1;
+      elAbsenSingle.hidden = multi;
+      elAbsenAuto.hidden = !multi;
+      if (!saving) {
+        btnSave.textContent = multi ? ('Tempatkan ' + n + ' Siswa') : 'Simpan';
+      }
+    }
+  }
 
   function fieldError(key, text) {
-    var box = errBox[key], input = F[key];
-    box.textContent = text || ''; box.hidden = !text;
-    input.classList.toggle('is-invalid', !!text);
-    input.setAttribute('aria-invalid', text ? 'true' : 'false');
+    var box = errBox[key], input = key === 'siswa' ? (editing ? F.siswa : F.cari) : F[key];
+    if (box) { box.textContent = text || ''; box.hidden = !text; }
+    if (input) {
+      input.classList.toggle('is-invalid', !!text);
+      input.setAttribute('aria-invalid', text ? 'true' : 'false');
+    }
   }
   function clearErrors() {
     Object.keys(errBox).forEach(function (k) { fieldError(k, ''); });
     elFormMsg.hidden = true; elFormMsg.textContent = '';
   }
   function setSaving(on) {
-    saving = on; btnSave.disabled = on; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan';
+    saving = on;
+    btnSave.disabled = on;
+    if (on) {
+      btnSave.textContent = 'Menyimpan...';
+    } else if (!editing && selectedList().length > 1) {
+      btnSave.textContent = 'Tempatkan ' + selectedList().length + ' Siswa';
+    } else {
+      btnSave.textContent = 'Simpan';
+    }
   }
   function setOnly(sel, val, label) {
     sel.innerHTML = '<option value="' + esc(val) + '">' + esc(label) + '</option>';
@@ -371,8 +410,13 @@
     var rows = kelasList.filter(function (k) { return k.idTA === F.tahun.value; });
     rows.sort(function (a, b) { return (a.tingkat - b.tingkat) || cmpText(a.nama, b.nama); });
     var h = rows.length ? '<option value="">Pilih kelas</option>' : '<option value="">Belum ada kelas di tahun ini</option>';
-    rows.forEach(function (k) { h += '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; });
+    rows.forEach(function (k) { h += '<option value="' + esc(k.id) + '">Kelas ' + esc(k.nama) + '</option>'; });
     F.kelas.innerHTML = h;
+  }
+
+  function filteredPool() {
+    var q = F.cari.value.trim().toLowerCase();
+    return siswaPool.filter(function (s) { return !q || (s.nisn + ' ' + s.nama).toLowerCase().indexOf(q) > -1; });
   }
 
   /* Siswa: status baru atau aktif, belum punya kelas tahun aktif. Lulus dan pindah tidak ditampilkan. */
@@ -385,7 +429,13 @@
         return (s.status === 'baru' || s.status === 'aktif') && !s.kelas && !placed[s.id];
       });
       siswaPool.sort(function (x, y) { return cmpText(x.nama, y.nama); });
-      siswaState = 'ok'; renderSiswa();
+      if (wantSiswa) {
+        if (siswaPool.some(function (s) { return s.id === wantSiswa; })) selectedIds[wantSiswa] = true;
+        wantSiswa = '';
+      }
+      siswaState = 'ok';
+      renderSiswa();
+      updateSelectionUI();
     }).catch(function (err) {
       if (err && err.status === 401) return;
       siswaState = 'error'; renderSiswa();
@@ -396,37 +446,75 @@
 
   function renderSiswa() {
     if (editing) return;
-    var cur = F.siswa.value;
-    if (siswaState === 'loading' || siswaState === 'idle') { F.siswa.innerHTML = '<option value="">Memuat siswa...</option>'; return; }
-    if (siswaState === 'error') { F.siswa.innerHTML = '<option value="">Daftar siswa gagal dimuat</option>'; return; }
-    var q = F.cari.value.trim().toLowerCase();
-    var rows = siswaPool.filter(function (s) { return !q || (s.nisn + ' ' + s.nama).toLowerCase().indexOf(q) > -1; });
-    var h;
-    if (!siswaPool.length) h = '<option value="">Tidak ada siswa yang menunggu penempatan</option>';
-    else if (!rows.length) h = '<option value="">Tidak ada siswa yang cocok</option>';
-    else {
-      h = '<option value="">Pilih siswa</option>' + rows.map(function (s) {
-        return '<option value="' + esc(s.id) + '">' + esc(s.nisn) + ' · ' + esc(s.nama) + ' (' + LABEL[s.status] + ')</option>';
-      }).join('');
+    if (siswaState === 'loading' || siswaState === 'idle') {
+      F.siswaList.innerHTML = '<div style="padding:14px;text-align:center;color:var(--muted);font-size:.86rem">Memuat daftar siswa...</div>';
+      return;
     }
-    F.siswa.innerHTML = h;
-    var want = wantSiswa || cur;
-    for (var i = 0; i < F.siswa.options.length; i++) {
-      if (want && F.siswa.options[i].value === String(want)) { F.siswa.selectedIndex = i; wantSiswa = ''; break; }
+    if (siswaState === 'error') {
+      F.siswaList.innerHTML = '<div style="padding:14px;text-align:center;color:#a32d20;font-size:.86rem">Daftar siswa gagal dimuat.</div>';
+      return;
     }
+    var rows = filteredPool();
+    if (!siswaPool.length) {
+      F.siswaList.innerHTML = '<div style="padding:14px;text-align:center;color:var(--muted);font-size:.86rem">Tidak ada siswa yang menunggu penempatan.</div>';
+      return;
+    }
+    if (!rows.length) {
+      F.siswaList.innerHTML = '<div style="padding:14px;text-align:center;color:var(--muted);font-size:.86rem">Tidak ada siswa yang cocok dengan pencarian.</div>';
+      return;
+    }
+    F.siswaList.innerHTML = rows.map(function (s) {
+      var chk = selectedIds[s.id] ? ' checked' : '';
+      return '<label style="display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;cursor:pointer;border-bottom:1px solid #f0f2ec;font-size:.86rem">' +
+        '<input type="checkbox" data-sid="' + esc(s.id) + '"' + chk + '>' +
+        '<span style="flex:1;min-width:0">' +
+          '<b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(s.nama) + '</b>' +
+          '<small style="color:var(--muted)">NISN ' + esc(s.nisn) + '</small>' +
+        '</span>' +
+        '<span class="badge badge--' + s.status + '">' + LABEL[s.status] + '</span>' +
+      '</label>';
+    }).join('');
   }
+
+  F.siswaList.addEventListener('change', function (ev) {
+    var cb = ev.target;
+    if (!cb || cb.type !== 'checkbox') return;
+    var sid = cb.getAttribute('data-sid');
+    if (!sid) return;
+    if (cb.checked) selectedIds[sid] = true;
+    else delete selectedIds[sid];
+    fieldError('siswa', '');
+    updateSelectionUI();
+  });
+
+  $('rk-pilih-semua').addEventListener('click', function () {
+    if (saving || siswaState !== 'ok') return;
+    filteredPool().forEach(function (s) { selectedIds[s.id] = true; });
+    renderSiswa();
+    fieldError('siswa', '');
+    updateSelectionUI();
+  });
+
+  $('rk-batal-semua').addEventListener('click', function () {
+    if (saving) return;
+    selectedIds = {};
+    renderSiswa();
+    updateSelectionUI();
+  });
 
   function openForm(item, preset) {
     editing = item || null;
+    selectedIds = {};
     clearErrors();
     var isEdit = !!editing;
     $('rk-form-title').textContent = isEdit ? 'Ubah Nomor Absen' : 'Tempatkan Siswa';
     $('rk-form-lead').textContent = isEdit
       ? 'Hanya nomor absen yang dapat diubah. Untuk memindahkan kelas, hubungi pengembang.'
-      : 'Pilih siswa yang belum punya kelas, lalu tentukan kelas dan nomor absen.';
-    $('rk-cari-wrap').hidden = isEdit;
-    $('rk-f-siswa-hint').hidden = isEdit;
+      : 'Centang satu atau banyak siswa sekaligus, lalu pilih kelas tujuan pada tahun ajaran aktif.';
+    elSingleWrap.hidden = !isEdit;
+    elMultiWrap.hidden = isEdit;
     F.cari.value = '';
+    F.autoAbsen.checked = true;
 
     if (isEdit) {
       setOnly(F.siswa, editing.idSiswa, editing.nisn + ' · ' + editing.nama);
@@ -434,15 +522,20 @@
       setOnly(F.kelas, editing.idKelas, editing.kelas);
       lockSelects(true);
       F.absen.value = editing.absen === null ? '' : String(editing.absen);
+      elAbsenSingle.hidden = false;
+      elAbsenAuto.hidden = true;
     } else {
       lockSelects(false);
       fillTahunForm();
       renderKelasForm();
       F.absen.value = '';
+      elAbsenSingle.hidden = false;
+      elAbsenAuto.hidden = true;
       wantSiswa = preset ? String(preset) : '';
       loadSiswa();
     }
     setSaving(false);
+    updateSelectionUI();
     dlg.showModal();
     (isEdit ? F.absen : F.cari).focus();
   }
@@ -459,35 +552,56 @@
     if (saving) return;
     clearErrors();
 
+    var ids = selectedList();
+    var isMassal = !editing && ids.length > 1;
     var absenRaw = F.absen.value.trim(), ok = true, first = null;
-    function bad(key, text) { fieldError(key, text); ok = false; if (!first) first = F[key]; }
+    function bad(key, text) { fieldError(key, text); ok = false; if (!first) first = key === 'siswa' ? F.cari : F[key]; }
 
     if (!editing) {
-      if (!F.siswa.value) bad('siswa', 'Pilih siswa');
+      if (!ids.length) bad('siswa', 'Centang minimal satu siswa');
       if (!F.tahun.value) bad('tahun', 'Belum ada tahun ajaran aktif');
       if (!F.kelas.value) bad('kelas', 'Pilih kelas');
     }
-    if (absenRaw !== '' && !/^[1-9]\d*$/.test(absenRaw)) bad('absen', 'Nomor absen harus angka positif');
+    if (!isMassal && absenRaw !== '' && !/^[1-9]\d*$/.test(absenRaw)) bad('absen', 'Nomor absen harus angka positif');
     if (!ok) { first.focus(); return; }
-
-    var body = {};
-    body[SEND.absen] = absenRaw === '' ? null : Number(absenRaw);
-    if (!editing) {
-      body[SEND.siswa] = num(F.siswa.value);
-      body[SEND.tahun] = num(F.tahun.value);
-      body[SEND.kelas] = num(F.kelas.value);
-    }
 
     setSaving(true);
     var wasEdit = !!editing;
-    var req = wasEdit ? Api.put(itemUrl(editing.id), body) : Api.post(E.riwayatKelas, body);
-    req.then(function () {
+    var req;
+    if (wasEdit) {
+      var bodyEdit = {};
+      bodyEdit[SEND.absen] = absenRaw === '' ? null : Number(absenRaw);
+      req = Api.put(itemUrl(editing.id), bodyEdit);
+    } else if (isMassal) {
+      req = Api.post(E.riwayatKelas + '/massal', {
+        id_tahun_ajaran: num(F.tahun.value),
+        id_kelas: num(F.kelas.value),
+        id_siswa_list: ids.map(num),
+        otomatis_absen: F.autoAbsen.checked
+      });
+    } else {
+      var bodySingle = {};
+      bodySingle[SEND.absen] = absenRaw === '' ? null : Number(absenRaw);
+      bodySingle[SEND.siswa] = num(ids[0]);
+      bodySingle[SEND.tahun] = num(F.tahun.value);
+      bodySingle[SEND.kelas] = num(F.kelas.value);
+      req = Api.post(E.riwayatKelas, bodySingle);
+    }
+
+    req.then(function (res) {
       dlg.close();
-      toast(wasEdit ? 'Nomor absen diperbarui' : 'Siswa berhasil ditempatkan dan kini berstatus aktif');
+      if (wasEdit) {
+        toast('Nomor absen diperbarui');
+      } else if (isMassal) {
+        var d = (res && res.data) || {};
+        toast((d.berhasil || ids.length) + ' siswa berhasil ditempatkan ke Kelas ' + (d.nama_kelas || '') + (d.gagal ? ' (' + d.gagal + ' gagal).' : ' dan kini berstatus aktif.'));
+      } else {
+        toast('Siswa berhasil ditempatkan dan kini berstatus aktif');
+      }
       return load(true);
     }).catch(function (err) {
       if (err && err.status === 401) return;
-      elFormMsg.textContent = errText(err);   /* 409 / 422: pesan server apa adanya */
+      elFormMsg.textContent = errText(err);
       elFormMsg.hidden = false;
     }).then(function () { setSaving(false); });
   });

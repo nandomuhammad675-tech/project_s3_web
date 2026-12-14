@@ -15,6 +15,7 @@
   <?php endif; ?>
 
   <div class="topbar__right">
+    <a href="<?= e(url('tahun-ajaran')) ?>" class="pill pill--green topbar__ta" id="topbar-ta-badge" hidden title="Tahun ajaran dan semester yang sedang berjalan"></a>
     <div class="search" role="search">
       <svg class="ico search__ico" aria-hidden="true"><use href="#i-search"/></svg>
       <input type="search" id="global-search" class="search__input" placeholder="Cari menu atau data..."

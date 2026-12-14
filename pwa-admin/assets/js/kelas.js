@@ -87,6 +87,7 @@
     return {
       id: String(pick(r, GURU_KEYS.id, '')),
       nama: str(pick(r, GURU_KEYS.nama, '')),
+      tipe: str(pick(r, ['tipe_guru'], 'guru_kelas')),
       aktif: a === null ? true : flag(a)   /* bila server tidak mengirim status, anggap aktif */
     };
   }
@@ -380,6 +381,7 @@
     });
     var h = '<option value="">Belum ditetapkan</option>';
     guruList.forEach(function (g) {
+      if (g.tipe !== 'guru_kelas' && g.id !== selected) return;
       if (!g.aktif && g.id !== selected) return;
       var u = used[g.id];
       h += '<option value="' + esc(g.id) + '"' + (u ? ' disabled' : '') + '>' + esc(g.nama) +

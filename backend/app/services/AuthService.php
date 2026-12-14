@@ -54,6 +54,9 @@ final class AuthService
             throw HttpException::unauthorized(self::PESAN_LOGIN_GAGAL);
         }
 
+        if ($akun->role === 'guru') {
+            \App\Core\AplikasiMaintenance::pastikanTersedia();   // 503 bila mode pemeliharaan aktif (Admin dikecualikan)
+        }
         if ($kUser !== null) {
             RateLimiter::clear($kUser);
         }
@@ -124,6 +127,8 @@ final class AuthService
             || RateLimiter::count($kIp, $cfg['window']) >= $cfg['max_ip']) {
             throw HttpException::tooManyRequests();
         }
+
+        \App\Core\AplikasiMaintenance::pastikanTersedia();   // 503 bila mode pemeliharaan aktif
 
         $siswa = $formatOk ? $this->siswaRepo->cariWaliAktifByNisn($nisn) : null;
         if ($siswa === null) {

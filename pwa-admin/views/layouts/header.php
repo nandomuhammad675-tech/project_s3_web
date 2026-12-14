@@ -12,16 +12,43 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
-  <link rel="stylesheet" href="<?= e(url('assets/css/sidebar.css')) ?>?v=2">
-  <link rel="stylesheet" href="<?= e(url('assets/css/table.css')) ?>">
-  <link rel="stylesheet" href="<?= e(url('assets/css/form.css')) ?>">
+  <link rel="stylesheet" href="<?= e(assetUrl('assets/css/style.css')) ?>">
+  <link rel="stylesheet" href="<?= e(assetUrl('assets/css/sidebar.css')) ?>">
+  <link rel="stylesheet" href="<?= e(assetUrl('assets/css/table.css')) ?>">
+  <link rel="stylesheet" href="<?= e(assetUrl('assets/css/form.css')) ?>">
   <?php foreach (($pageStyles ?? []) as $css): ?>
-  <link rel="stylesheet" href="<?= e(url('assets/css/' . $css)) ?>">
+  <link rel="stylesheet" href="<?= e(assetUrl('assets/css/' . $css)) ?>">
   <?php endforeach; ?>
   <script>
     window.SIKESA = <?= json_encode($config + ['requireAuth' => $requireAuth, 'route' => $activeRoute], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
   </script>
+<script>
+/* Penjaga sesi inline: dimuat dari server pada setiap kunjungan (tidak lewat cache service worker). */
+if (window.SIKESA && window.SIKESA.requireAuth) {
+(function () {
+  var K = 'sikesa_admin_token', U = 'sikesa_admin_user', LOGIN = (window.SIKESA.base || '') + '/login';
+  function ok() {
+    try {
+      var t = localStorage.getItem(K);
+      if (!t) return false;
+      if (t.indexOf('.') < 0) return true;
+      var b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      var p = JSON.parse(atob(b));
+      return typeof p.exp !== 'number' || p.exp * 1000 > Date.now();
+    } catch (e) { return false; }
+  }
+  function pergi() {
+    try { localStorage.removeItem(K); localStorage.removeItem(U); } catch (e) { }
+    location.replace(LOGIN);
+  }
+  if (!ok()) { pergi(); return; }
+  addEventListener('pageshow', function (e) { if (e.persisted && !ok()) pergi(); });
+  addEventListener('storage', function (e) { if (e.key === K && !ok()) pergi(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !ok()) pergi(); });
+})();
+}
+</script>
 </head>
 <body class="<?= $requireAuth ? 'is-guarded' : '' ?>">
 <a class="skip-link" href="#main">Lewati ke konten</a>

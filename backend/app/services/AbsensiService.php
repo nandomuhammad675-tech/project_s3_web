@@ -13,8 +13,8 @@ use App\Repositories\RiwayatKelasRepository;
 use App\Validators\AbsensiValidator;
 
 /**
- * Absensi harian kelas sendiri. id_kelas, id_tahun_ajaran, semester (dari semester_aktif), dan id_guru diisi SERVER
- * dari konteks Guru ($g), bukan dari input (FR-ABS-08).
+ * Absensi harian kelas sendiri. id_kelas, id_tahun_ajaran, semester (dari semester_aktif), dan id_guru diisi SERVER.
+ * Koreksi hanya diperbolehkan untuk absensi pada semester yang sedang berjalan (Poin 6).
  */
 final class AbsensiService
 {
@@ -36,18 +36,24 @@ final class AbsensiService
     /** Daftar siswa aktif + status absensi pada tanggal ini, beserta status kelas (sudah/belum/libur). */
     public function lihat(array $g, string $tanggal): array
     {
+        $items = $this->repo->untukTanggal((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], $tanggal);
+        $semAktif = (string) ($g['semester'] ?? '');
+        $terkunci = false;
+        foreach ($items as $it) {
+            if ($it['id_absensi'] !== null && ($it['semester'] ?? null) !== null && $it['semester'] !== $semAktif) {
+                $terkunci = true;
+                break;
+            }
+        }
         return [
-            'tanggal'      => $tanggal,
-            'status_kelas' => $this->dasbor->statusKelas((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], $tanggal),
-            'items'        => $this->repo->untukTanggal((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], $tanggal),
+            'tanggal'         => $tanggal,
+            'semester_aktif'  => $semAktif,
+            'terkunci'        => $terkunci,
+            'status_kelas'    => $this->dasbor->statusKelas((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], $tanggal),
+            'items'           => $items,
         ];
     }
 
-    /**
-     * Simpan batch dalam satu transaksi. Ditolak seluruhnya (422) bila tanggal hari Minggu atau hari libur kelas,
-     * atau ada siswa yang bukan siswa aktif kelas ini. Satu siswa hanya satu catatan per tanggal (409 bila sudah ada;
-     * untuk memperbaiki gunakan PUT). Sabtu adalah hari efektif.
-     */
     public function simpan(array $g, array $in): array
     {
         $v = new Validasi($in);
@@ -74,11 +80,18 @@ final class AbsensiService
         return ['tanggal' => $tanggal, 'jumlah' => count($items), 'status_kelas' => 'sudah'];
     }
 
-    /** Perbaiki status kehadiran satu catatan milik kelas sendiri. */
+    /** Perbaiki status kehadiran satu catatan milik kelas sendiri (hanya semester berjalan). */
     public function koreksi(array $g, int $id, array $in): array
     {
         $a = $this->repo->cari($id, (int) $g['id_kelas'], (int) $g['id_tahun_ajaran'])
             ?? throw HttpException::notFound('Data absensi tidak ditemukan.');
+
+        if (($a['semester'] ?? null) !== null && $a['semester'] !== (string) $g['semester']) {
+            throw HttpException::unprocessable(
+                'Perubahan absensi hanya diperbolehkan untuk semester yang sedang berjalan (Semester ' . ucfirst((string) $g['semester']) . ').',
+                ['semester' => 'Data absensi berasal dari semester sebelumnya.']
+            );
+        }
 
         $v = new Validasi($in);
         $status = AbsensiValidator::status($v);
@@ -103,7 +116,6 @@ final class AbsensiService
         }
     }
 
-    /** Hanya siswa AKTIF di kelas Guru ini yang boleh diabsen (SRS-ABS-12). */
     private function periksaSiswa(array $g, array $ids): void
     {
         $boleh = array_column($this->riwayat->siswaAktifKelas((int) $g['id_kelas'], (int) $g['id_tahun_ajaran']), 'id_siswa');

@@ -37,7 +37,7 @@
           <input class="input input--file" type="file" id="md-gambar" accept="image/jpeg,image/png,image/webp" aria-describedby="md-gambar-hint md-gambar-err">
         </div>
       </div>
-      <div class="field__hint" id="md-gambar-hint">Wajib. JPG, PNG, atau WebP, maksimal 2 MB. Gambar dikecilkan otomatis sebelum dikirim.</div>
+      <div class="field__hint" id="md-gambar-hint">Wajib. JPG, PNG, atau WebP, maksimal 2 MB.</div>
       <div class="field__error" id="md-gambar-err" hidden></div>
     </div>
 

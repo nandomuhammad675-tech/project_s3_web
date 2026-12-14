@@ -20,8 +20,8 @@ $page_title = $page_title ?? 'Beranda';
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <link rel="stylesheet" href="<?= sk_e($sk['base']) ?>/assets/css/style.css">
-    <link rel="stylesheet" href="<?= sk_e($sk['base']) ?>/assets/css/sidebar.css">
+    <link rel="stylesheet" href="<?= sk_e(sk_asset('assets/css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= sk_e(sk_asset('assets/css/sidebar.css')) ?>">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
@@ -39,5 +39,30 @@ $page_title = $page_title ?? 'Beranda';
             'base'     => $sk['base'],
         ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
     </script>
+<script>
+/* Penjaga sesi inline: dimuat dari server pada setiap kunjungan (tidak lewat cache service worker). */
+(function () {
+  var K = window.SIKESA_CONFIG.tokenKey, U = window.SIKESA_CONFIG.userKey, LOGIN = window.SIKESA_CONFIG.loginUrl;
+  function ok() {
+    try {
+      var t = localStorage.getItem(K);
+      if (!t) return false;
+      if (t.indexOf('.') < 0) return true;
+      var b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      var p = JSON.parse(atob(b));
+      return typeof p.exp !== 'number' || p.exp * 1000 > Date.now();
+    } catch (e) { return false; }
+  }
+  function pergi() {
+    try { localStorage.removeItem(K); localStorage.removeItem(U); } catch (e) { }
+    location.replace(LOGIN);
+  }
+  if (!ok()) { pergi(); return; }
+  addEventListener('pageshow', function (e) { if (e.persisted && !ok()) pergi(); });
+  addEventListener('storage', function (e) { if (e.key === K && !ok()) pergi(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !ok()) pergi(); });
+})();
+</script>
 </head>
 <body class="bg-[#f7f6f0] flex h-screen overflow-hidden text-gray-800">

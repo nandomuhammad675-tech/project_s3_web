@@ -20,6 +20,15 @@ function url(string $path = ''): string
     return $scriptDir . '/' . ltrim($path, '/');
 }
 
+/** URL aset dengan ?v=filemtime agar browser & Service Worker selalu memuat versi terbaru. */
+function assetUrl(string $path): string
+{
+    $clean = ltrim($path, '/');
+    $file  = __DIR__ . '/' . $clean;
+    $v     = is_file($file) ? ('?v=' . filemtime($file)) : '';
+    return url($clean) . $v;
+}
+
 function e(?string $s): string
 {
     return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -40,7 +49,7 @@ if (isset($legacy[$route])) {
  * Alamat API dan PWA Guru diturunkan otomatis dari lokasi folder ini
  * (susunan XAMPP: htdocs/si-kesa/{backend,pwa-admin,pwa-guru,...}).
  * Ubah lewat environment (SIKESA_API_BASE, SIKESA_GURU_URL) atau config.local.php:
- *   <?php return ['apiBase' => 'https://api.sekolah.sch.id/api', 'guruUrl' => 'https://guru.sekolah.sch.id/index.php?hal=login'];
+ *   <?php return ['apiBase' => 'https://api.sekolah.sch.id/api', 'guruUrl' => 'https://guru.sekolah.sch.id/login'];
  * apiBase = alamat backend/public DITAMBAH "/api", tanpa garis miring akhir.
  */
 $induk = rtrim(str_replace('\\', '/', dirname($scriptDir)), '/');
@@ -52,12 +61,14 @@ $config = [
     'schoolName'   => 'SDN Kedungsari 1',
     'appName'      => 'SI-KESA',
     'apiBase'      => rtrim((string)(getenv('SIKESA_API_BASE') ?: $induk . '/backend/public/api'), '/'),
-    'guruUrl'      => getenv('SIKESA_GURU_URL') ?: $induk . '/pwa-guru/index.php?hal=login',
-    'guruHome'     => getenv('SIKESA_GURU_HOME') ?: $induk . '/pwa-guru/index.php?hal=dashboard',
+    'guruUrl'      => getenv('SIKESA_GURU_URL') ?: $induk . '/pwa-guru/login',
+    'guruHome'     => getenv('SIKESA_GURU_HOME') ?: $induk . '/pwa-guru/dashboard',
     'base'         => $scriptDir,
     'endpoints'    => [
         'tahunAjaran' => '/api/admin/tahun-ajaran',
         'mapel'       => '/api/admin/mapel',
+        'slotJam'     => '/api/admin/slot-jam',
+        'jadwal'      => '/api/admin/jadwal',
         'guru'        => '/api/admin/guru',
         'siswa'       => '/api/admin/siswa',
         'kelas'       => '/api/admin/kelas',
@@ -100,6 +111,8 @@ $routes = [
     'ubah-password'      => ['view' => 'auth/ubah-password',       'title' => 'Ganti Password Saya'],
     'kenaikan-kelas'     => ['view' => 'kenaikan-kelas/index',     'title' => 'Tahun Ajaran & Kenaikan Kelas', 'scripts' => ['kenaikan-kelas.js'], 'styles' => ['wizard.css']],
     'mata-pelajaran' => ['view' => 'mata-pelajaran/index', 'title' => 'Mata Pelajaran', 'scripts' => ['mata-pelajaran.js'], 'styles' => ['master.css']],
+    'slot-jam' => ['view' => 'slot-jam/index', 'title' => 'Jam Pelajaran (JP)', 'scripts' => ['slot-jam.js'], 'styles' => ['master.css']],
+    'jadwal' => ['view' => 'jadwal/index', 'title' => 'Jadwal Pelajaran', 'crumb' => ['Operasional'], 'scripts' => ['jadwal.js'], 'styles' => ['master.css']],
     'tahun-ajaran' => ['view' => 'tahun-ajaran/index', 'title' => 'Tahun Ajaran', 'scripts' => ['tahun-ajaran.js'], 'styles' => ['master.css']],
     'guru'               => ['view' => 'guru/index',               'title' => 'Guru', 'scripts' => ['guru.js'], 'styles' => ['master.css']],
     'siswa'              => ['view' => 'siswa/index',              'title' => 'Siswa', 'scripts' => ['siswa.js', 'siswa-impor.js'], 'styles' => ['master.css']],
@@ -110,7 +123,7 @@ $routes = [
     'event' => ['view' => 'event/index', 'title' => 'Event & Galeri', 'scripts' => ['event.js', 'event-galeri.js'], 'styles' => ['master.css', 'event.css']],
     'galeri-mading' => ['view' => 'galeri-mading/index', 'title' => 'Mading', 'crumb' => ['Konten Website'], 'scripts' => ['galeri-mading.js'], 'styles' => ['master.css', 'mading.css']],
     'program-pembiasaan' => ['view' => 'program-pembiasaan/index', 'title' => 'Program Pembiasaan', 'crumb' => ['Konten Website'], 'scripts' => ['program-pembiasaan.js'], 'styles' => ['master.css', 'pembiasaan.css']],
-    'pengaturan' => ['view' => 'pengaturan/index', 'title' => 'Pengaturan Website', 'crumb' => ['Konten Website'], 'scripts' => ['pengaturan.js'], 'styles' => ['master.css', 'pengaturan.css']],
+    'pengaturan' => ['view' => 'pengaturan/index', 'title' => 'Pengaturan Website', 'crumb' => ['Konten Website'], 'scripts' => ['pengaturan.js'], 'styles' => ['master.css', 'penganturan.css']],
     'absensi'            => ['view' => 'absensi/index',            'title' => 'Data Akademik: Absensi'],
     'nilai'              => ['view' => 'nilai/index',              'title' => 'Data Akademik: Nilai'],
     'disiplin'           => ['view' => 'disiplin/index',           'title' => 'Data Akademik: Kedisiplinan'],
@@ -120,11 +133,13 @@ $routes = [
 
 ];
 
-foreach (['mata-pelajaran', 'tahun-ajaran', 'guru', 'siswa', 'kelas', 'hari-libur', 'ekstrakurikuler'] as $k) {
+foreach (['mata-pelajaran', 'slot-jam', 'tahun-ajaran', 'guru', 'siswa', 'kelas', 'hari-libur', 'ekstrakurikuler'] as $k) {
     $routes[$k]['crumb'] = ['Data Master'];
 }
 
 header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 header('Referrer-Policy: same-origin');
 header('X-Frame-Options: SAMEORIGIN');
 

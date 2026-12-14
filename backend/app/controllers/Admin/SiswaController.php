@@ -11,15 +11,26 @@ use App\Services\SiswaService;
 
 final class SiswaController
 {
-    /** POST /api/admin/siswa/impor  { "rows": [ {nama_siswa, nisn_resmi, nama_wali?, no_hp_wali?}, ... ] } */
+    /** POST /api/admin/siswa/impor  { "rows": [...], "id_kelas"?: int, "otomatis_absen"?: bool } */
     public function impor(Request $req): void
     {
-        $rows = $req->json()['rows'] ?? null;
+        $body = $req->json();
+        $rows = $body['rows'] ?? null;
         if (!is_array($rows)) {
             throw HttpException::badRequest('Kirim daftar baris pada field "rows".');
         }
-        $h = (new SiswaService())->impor($rows);
-        ResponseHelper::success($h['berhasil'] . ' dari ' . $h['total'] . ' siswa berhasil diimpor.', $h);
+        $opsi = [
+            'id_kelas' => $body['id_kelas'] ?? null,
+        ];
+        if (array_key_exists('otomatis_absen', $body)) {
+            $opsi['otomatis_absen'] = $body['otomatis_absen'];
+        }
+        $h = (new SiswaService())->impor($rows, $opsi);
+        $pesan = $h['berhasil'] . ' dari ' . $h['total'] . ' siswa berhasil diimpor';
+        if (($h['ditempatkan'] ?? 0) > 0) {
+            $pesan .= ' (' . $h['ditempatkan'] . ' langsung ditempatkan ke kelas)';
+        }
+        ResponseHelper::success($pesan . '.', $h);
     }
 
     /** GET /api/admin/siswa?q=nama-atau-nisn&status=baru|aktif|lulus|pindah */

@@ -22,5 +22,6 @@ class HttpException extends \RuntimeException
     public static function methodNotAllowed(string $m = 'Metode tidak tersedia.'): self { return new self(405, $m); }
     public static function conflict(string $m, array $e = []): self { return new self(409, $m, $e); }
     public static function unprocessable(string $m, array $e = []): self { return new self(422, $m, $e); }
+    public static function serviceUnavailable(string $m = 'Sistem sedang dalam pemeliharaan.'): self { return new self(503, $m); }
     public static function tooManyRequests(string $m = 'Terlalu banyak percobaan. Coba lagi nanti.'): self { return new self(429, $m); }
 }

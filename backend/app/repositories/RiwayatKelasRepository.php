@@ -90,6 +90,18 @@ final class RiwayatKelasRepository
         return (int) $st->fetchColumn();
     }
 
+    /** Daftar nomor_absen (int) yang sudah terpakai pada satu kelas. @return array<int, true> */
+    public function nomorAbsenTerpakai(int $idKelas): array
+    {
+        $st = $this->db->prepare('SELECT nomor_absen FROM riwayat_kelas WHERE id_kelas = ? AND nomor_absen IS NOT NULL');
+        $st->execute([$idKelas]);
+        $map = [];
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $n) {
+            $map[(int) $n] = true;
+        }
+        return $map;
+    }
+
     /**
      * Daftar siswa yang dipakai Guru (FR-SISWA-07): hanya siswa berstatus AKTIF pada kelas dan tahun ajaran ini.
      * Siswa baru, lulus, dan pindah tidak tampil (datanya tetap ada untuk laporan).

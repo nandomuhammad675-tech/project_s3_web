@@ -17,12 +17,15 @@
     var el = $('gridDisiplin');
     if (!rows.length) { el.innerHTML = '<div class="col-span-full bg-white rounded-xl p-10 text-center text-sm text-gray-500 border border-gray-100">Belum ada catatan kedisiplinan.</div>'; return; }
     el.innerHTML = rows.map(function (c) {
+      var tombolUbah = c.bisa_ubah === false
+        ? '<span class="shrink-0 text-[10px] font-semibold text-gray-400 px-2.5 py-1 rounded-lg bg-gray-50 border border-gray-100">Semester lalu</span>'
+        : '<button type="button" data-ubah="' + c.id_catatan + '" class="shrink-0 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 px-3.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition"><i class="ph ph-pencil-simple text-sm"></i> Ubah</button>';
       return '<div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 flex flex-col h-full">' +
         '<div class="flex justify-between items-center mb-1.5"><h4 class="font-bold text-[#1f2937] text-[15px] leading-tight">' + U.esc(c.nama_siswa) + '</h4>' +
         '<span class="text-[10px] font-semibold text-gray-400">' + U.esc(U.tanggalPendek(c.tanggal)) + '</span></div>' +
         '<div class="mb-2"><span class="bg-[#fef2f2] text-red-500 px-2 py-0.5 rounded text-[10px] font-bold inline-block">' + U.esc(c.jenis_pelanggaran) + '</span></div>' +
         '<div class="flex justify-between items-end gap-4 mt-auto"><p class="text-[13px] text-gray-500 leading-snug flex-1 whitespace-pre-line">' + U.esc(c.catatan) + '</p>' +
-        '<button type="button" data-ubah="' + c.id_catatan + '" class="shrink-0 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 px-3.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition"><i class="ph ph-pencil-simple text-sm"></i> Ubah</button></div></div>';
+        tombolUbah + '</div></div>';
     }).join('');
   }
 

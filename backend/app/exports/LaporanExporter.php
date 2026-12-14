@@ -35,7 +35,14 @@ final class LaporanExporter
     /** Nama berkas aman untuk header: huruf, angka, minus, garis bawah saja. */
     public static function namaFile(array $meta): string
     {
-        $bagian = ['laporan', $meta['semester'], $meta['tahun_ajaran'], $meta['kelas'] === 'Semua kelas' ? null : $meta['kelas'], isset($meta['siswa']) ? $meta['siswa'] : null];
+        $bagian = [
+            'laporan',
+            $meta['semester'],
+            $meta['tahun_ajaran'],
+            isset($meta['mapel']) && $meta['mapel'] !== '' ? $meta['mapel'] : null,
+            $meta['kelas'] === 'Semua kelas' ? null : $meta['kelas'],
+            isset($meta['siswa']) ? $meta['siswa'] : null,
+        ];
         $nama = implode('-', array_filter($bagian, static fn($b) => $b !== null));
         return preg_replace('/[^A-Za-z0-9_-]+/', '-', $nama) . '.xlsx';
     }
@@ -70,6 +77,9 @@ final class LaporanExporter
             ['Kelas', $meta['kelas']],
             ['Siswa', $meta['siswa'] ?? 'Semua siswa'],
         ];
+        if (!empty($meta['mapel'])) {
+            $baris[] = ['Mata Pelajaran', (string) $meta['mapel']];
+        }
         // Periode mengikuti jenis laporan: nilai = nama semester, absensi = rentang tanggal data absensi.
         if ($jenis === 'nilai' || $jenis === 'semua') {
             $baris[] = ['Periode penilaian', 'Semester ' . ucfirst($meta['semester']) . ' ' . $meta['tahun_ajaran']];

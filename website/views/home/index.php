@@ -32,21 +32,24 @@ $data = [
         ['img' => 'assets/img/ekstra/komputer.jpg', 'nama' => 'Ekstra Hari Kamis', 'ket' => '(Komputer)'],
     ],
 
-    'visi' => 'Menumbuhkan kebaikan budi dan kecerdasan anak dalam kehangatan keluarga sekolah.',
+    'visi' => 'Terwujudnya Murid Berkarakter,Berakhlak Mulia, Cerdas, Mandiri, dan Berbudaya Lingkungan.',
 
     'misi' => [
-        'Membangun iklim akademik yang mendalam dengan mengintegrasikan eksplorasi, kolaborasi, dan refleksi untuk mendukung pencapaian visi sekolah.',
-        'Menyiapkan lulusan yang memiliki karakter yang kuat, kemampuan berpikir kritis, inovatif, serta memiliki daya saing yang tinggi melalui pendidikan yang mengutamakan pembelajaran mendalam.',
-        'Menyelenggarakan pembelajaran berbasis teknologi dan informasi yang mendorong kolaborasi, kreativitas, dan penguasaan soft skill.',
-        'Melaksanakan dan menjamin mutu layanan akademik standar nasional dan internasional yang mendukung pembelajaran mendalam.',
-        'Memberikan layanan manajerial yang bermutu dan berkolaborasi dengan Dunia Usaha dan Dunia Industri (DUDI).',
+        'Menyelenggarakan pembelajaran dan pembiasaan untuk menumbuhkan akhlak mulia melalui praktik ibadah dan nilai-nilai moral.',
+        'Meningkatkan kolaborasi dengan orang tua dan masyarakat dalam mewujudkan sekolah cakap digital, kreatif, inovatif, dan peduli lingkungan.',
+        'Mengembangkan kemandirian Murid melalui program pengembangan diri dan pemberian tanggung jawab.',
+        'Membudayakan perilaku peduli dan cinta lingkungan melalui kegiatan edukasi dan aksi nyata.',
     ],
 
     'youtubeId' => 'B1-57ogRm-Q', // ID video dari https://youtu.be/B1-57ogRm-Q
 ];
 
-$visi = $data['visi'];
-$misi = $data['misi'];
+$info    = site_info();
+$profil  = sikesa_profil();
+$namaSekolah = $info['nama'] ?: 'SD Negeri Kedungsari 1';
+$visi = $profil['visi'];
+$misi = $profil['misi'];
+$sambutan = $profil['sambutan'];
 
 // 3 kegiatan & prestasi terbaru (event status_tampil = 1; terbaru di atas). null = API tidak terjangkau
 $berita = sikesa_event(null, 1, 3);
@@ -66,9 +69,9 @@ $youtubeId = sikesa_youtube_id();
 $kepsek = sikesa_kepsek();
 
 layout_start([
-    'title'       => 'SD Negeri Kedungsari 1',
+    'title'       => $namaSekolah,
     'current'     => 'home',
-    'description' => 'Website resmi SD Negeri Kedungsari 1 - Cerdas, Berkarakter, Berprestasi',
+    'description' => $info['deskripsi'] ?: ('Website resmi ' . $namaSekolah),
     'css'         => 'home',
     'js'          => 'home',
 ]);
@@ -79,8 +82,8 @@ layout_start([
     <!-- ================= HERO (foto berganti otomatis + teks mengetik berulang) ================= -->
     <?php ui_hero_slides(
         'SELAMAT DATANG DI WEBSITE',
-        ['SD NEGERI', 'KEDUNGSARI 1'],
-        'Cerdas • Kreatif • Beriman • Berwawasan Lingkungan dan Inovatif',
+        [strtoupper($namaSekolah)],
+        $info['tagline'] ?: 'Cerdas • Kreatif • Beriman • Berwawasan Lingkungan dan Inovatif',
         ['Pendaftaran Siswa Baru', page_url('ppdb')]
     ); ?>
 
@@ -95,12 +98,13 @@ layout_start([
 
             <div class="sambutan__card">
                 <blockquote>"<?= esc($visi) ?>"</blockquote>
-                <p>Selamat datang di SD Negeri Kedungsari 1. Kami percaya bahwa pendidikan dasar adalah pondasi utama pembentukan jiwa. Setiap anak memiliki keunikan dan potensi tersendiri yang kami rawat dengan penuh ketulusan, rasa aman, dan kasih sayang.</p>
-                <p>Melalui kerja sama erat bersama para orang tua, kami berkomitmen memberikan generasi yang berakhlak mulia, berwawasan luas, serta siap menyongsong masa depan dengan percaya diri.</p>
+                <?php foreach ($sambutan as $paragraf): ?>
+                    <p><?= esc($paragraf) ?></p>
+                <?php endforeach; ?>
 
                 <div class="sambutan__name">
                     <?php if ($kepsek): ?><strong><?= esc($kepsek['nama']) ?></strong><?php endif; ?>
-                    <small><?= esc(($kepsek['jabatan'] ?? '') ?: 'Kepala Sekolah') ?> SDN Kedungsari 1</small>
+                    <small><?= esc(($kepsek['jabatan'] ?? '') ?: 'Kepala Sekolah') ?> <?= esc($namaSekolah) ?></small>
                 </div>
             </div>
         </div>
@@ -227,7 +231,7 @@ layout_start([
     <section class="section section--leaf" id="video">
         <p class="kicker">PROFIL SEKOLAH</p>
         <h2 class="title title--plain">Video Profil Sekolah</h2>
-        <p class="subtitle">Mengenal lebih dekat SD Negeri Kedungsari 1 melalui video profil kami.</p>
+        <p class="subtitle">Mengenal lebih dekat <?= esc($namaSekolah) ?> melalui video profil kami.</p>
 
         <div class="video" id="videoBox" data-yt="<?= esc($youtubeId) ?>"
              style="--bg:url('https://img.youtube.com/vi/<?= esc($youtubeId) ?>/maxresdefault.jpg'),url('https://img.youtube.com/vi/<?= esc($youtubeId) ?>/hqdefault.jpg')">
@@ -251,14 +255,14 @@ layout_start([
                 </p>
 
                 <div class="portal-card__actions">
-                    <a href="http://localhost/project_s3_web/pwa-guru/index.php?hal=login" class="btn-portal btn-portal--green">
+                    <a href="<?= esc(base_url('pwa-admin/login')) ?>" class="btn-portal btn-portal--green">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                         </svg>
                         <span>Login Admin</span>
                     </a>
 
-                    <a href="http://localhost/project_s3_web/pwa-guru/index.php?hal=login" class="btn-portal btn-portal--outline">
+                    <a href="<?= esc(base_url('pwa-guru/login')) ?>" class="btn-portal btn-portal--outline">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                             <circle cx="12" cy="7" r="4"/>
@@ -282,7 +286,7 @@ layout_start([
                 </p>
 
                 <div class="portal-card__actions">
-                    <a href="<?= asset('apk/si-kesa-walimurid.apk') ?>" class="btn-portal btn-portal--orange btn-portal--sm" download>
+                    <a href="<?= asset('apk/SI-KESA.apk') ?>" class="btn-portal btn-portal--orange btn-portal--sm" download>
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                             <polyline points="7 10 12 15 17 10"/>

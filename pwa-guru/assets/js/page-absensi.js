@@ -15,9 +15,9 @@
     alpa: 'peer-checked:bg-red-600 peer-checked:border-red-600'
   };
 
-  var st = { tanggal: A.hariIni(), awal: [], pilihan: {}, statusKelas: 'belum', memuat: false, kunci: false };
+  var st = { tanggal: A.hariIni(), awal: [], pilihan: {}, statusKelas: 'belum', memuat: false, kunci: false, terkunciSem: false };
 
-  function kunciInput() { return st.kunci || st.statusKelas === 'libur' || st.memuat; }
+  function kunciInput() { return st.kunci || st.terkunciSem || st.statusKelas === 'libur' || st.memuat; }
 
   function banner(teks, jenis) {
     var b = $('bannerStatus');
@@ -81,9 +81,11 @@
     return A.lihat(st.tanggal).then(function (d) {
       st.awal = d.items || [];
       st.statusKelas = d.status_kelas;
+      st.terkunciSem = !!d.terkunci;
       st.pilihan = {};
       st.awal.forEach(function (r) { if (r.status) st.pilihan[r.id_siswa] = r.status; });
       if (d.status_kelas === 'libur') banner(A.adalahMinggu(st.tanggal) ? 'Hari Minggu: tidak ada absensi.' : 'Hari libur: absensi tidak diproses pada tanggal ini.', 'libur');
+      else if (st.terkunciSem) banner('Data absensi tanggal ini berasal dari semester sebelumnya dan tidak dapat diubah.', 'libur');
       else if (d.status_kelas === 'sudah') banner('Absensi tanggal ini sudah tercatat. Anda dapat memperbaiki statusnya.', 'ok');
       st.memuat = false;
       render();

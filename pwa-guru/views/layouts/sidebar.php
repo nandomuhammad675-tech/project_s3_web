@@ -62,7 +62,7 @@ $icon = fn(string $n) => '<svg class="ico" aria-hidden="true"><use href="#gi-' .
             $active = $item['key'] === 'profil'
                 ? in_array($active_menu, ['profil', 'akun'], true)
                 : $active_menu === $item['key']; ?>
-          <a class="nav-item<?= $active ? ' is-active' : '' ?>" href="<?= sk_url($item['href']) ?>" <?= $active ? 'aria-current="page"' : '' ?>>
+          <a class="nav-item<?= $active ? ' is-active' : '' ?>" data-menu-key="<?= sk_e($item['key']) ?>" href="<?= sk_url($item['href']) ?>" <?= $active ? 'aria-current="page"' : '' ?>>
             <?= $icon($item['icon']) ?><span class="nav-item__text"><?= sk_e($item['label']) ?></span>
           </a>
         <?php endif; ?>

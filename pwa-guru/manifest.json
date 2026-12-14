@@ -2,7 +2,7 @@
   "name": "SI-KESA Guru | SDN Kedungsari 1",
   "short_name": "SI-KESA Guru",
   "description": "Aplikasi Guru/Wali Kelas SDN Kedungsari 1",
-  "start_url": "./index.php?hal=dashboard",
+  "start_url": "./dashboard",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f7f6f0",
@@ -28,5 +28,5 @@
       "purpose": "maskable"
     }
   ],
-  "id": "./index.php"
+  "id": "./dashboard"
 }

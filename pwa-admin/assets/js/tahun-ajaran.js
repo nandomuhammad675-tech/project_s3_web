@@ -65,6 +65,7 @@
     if (!silent) { loadState = 'loading'; render(); }
     return Api.get(E.tahunAjaran).then(function (res) {
       all = toList(res).map(norm);
+      updateBanner();
       loadState = 'ok';
       render();
     }).catch(function (err) {
@@ -87,10 +88,23 @@
 
   function showState(html) { elState.innerHTML = html; elState.hidden = !html; }
 
-  /* Semester tampil "—" untuk tahun yang belum pernah aktif. */
-  function semesterLabel(r) {
-    if (r.aktif) return r.semester === 'genap' ? 'Genap' : 'Ganjil';
-    return r.semester === 'genap' ? 'Genap' : '—';
+  /* Semester tampil jelas mana yang sedang berjalan (Poin 5). */
+  function semesterCell(r) {
+    if (r.aktif) {
+      var lbl = r.semester === 'genap' ? 'Genap' : 'Ganjil';
+      return '<strong>Semester ' + lbl + '</strong> <span class="badge badge--aktif" style="margin-left:6px">Sedang Berjalan</span>';
+    }
+    return r.semester === 'genap' ? '<span class="cell-italic">Genap (Selesai)</span>' : '<span class="cell-italic">Belum berjalan</span>';
+  }
+  function updateBanner() {
+    var b = $('ta-aktif-banner'), t = $('ta-aktif-teks'), sb = $('ta-aktif-sem-badge');
+    if (!b) return;
+    var aktif = all.find(function (x) { return x.aktif; });
+    if (!aktif) { b.hidden = true; return; }
+    var sem = aktif.semester === 'genap' ? 'Semester Genap' : 'Semester Ganjil';
+    t.textContent = 'Tahun Ajaran ' + aktif.nama + ' — ' + sem;
+    sb.textContent = sem + ' (Berjalan)';
+    b.hidden = false;
   }
 
   function tindakan(r) {
@@ -147,7 +161,7 @@
     elBody.innerHTML = slice.map(function (r) {
       return '<tr>' +
         '<td>' + esc(r.nama) + '</td>' +
-        '<td>' + esc(semesterLabel(r)) + '</td>' +
+        '<td>' + semesterCell(r) + '</td>' +
         '<td><span class="badge ' + (r.aktif ? 'badge--aktif' : 'badge--nonaktif') + '">' + (r.aktif ? 'Aktif' : 'Nonaktif') + '</span></td>' +
         '<td>' + tindakan(r) + '</td>' +
         '<td><div class="row-actions">' +

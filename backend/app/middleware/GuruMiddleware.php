@@ -8,12 +8,13 @@ use App\Core\Request;
 use App\Repositories\DataGuruRepository;
 
 /**
- * Scope Guru (TDD §3.1, §4). Dijalankan SETELAH AuthMiddleware('guru').
- * Kelas Guru SELALU diambil dari database (kelas.id_guru_wali pada tahun ajaran aktif),
- * tidak pernah dari parameter, body, atau klaim token (AC-15).
+ * Scope Guru. Dijalankan SETELAH AuthMiddleware('guru').
  *
- *   [GuruMiddleware::class]               => wajib punya kelas, bila tidak 403
- *   [GuruMiddleware::class, 'opsional']   => tetap lanjut dengan kelas = null (untuk GET /api/guru/me)
+ * Mode:
+ *   'wajib' / 'wali' => Khusus Guru Kelas (Wali Kelas) yang punya kelas pada tahun ajaran aktif (Absensi, Piket, Disiplin).
+ *   'pengajar'       => Guru Kelas (punya kelas aktif) ATAU Guru Mapel (punya id_mapel & ada tahun aktif)
+ *                       (Jadwal, Nilai, Mapel, Siswa/Kelas ajar, Laporan).
+ *   'opsional'       => Semua akun guru (termasuk Kepsek/Staf/belum dapat kelas) untuk GET /api/guru/me.
  */
 final class GuruMiddleware
 {
@@ -23,7 +24,7 @@ final class GuruMiddleware
     {
         $auth = $req->get('auth');
         if (!is_array($auth)) {
-            throw HttpException::unauthorized();   // salah pasang: harus setelah AuthMiddleware
+            throw HttpException::unauthorized();
         }
 
         $k = (new DataGuruRepository())->konteksAktif((int) $auth['id_user']);
@@ -31,12 +32,39 @@ final class GuruMiddleware
             throw HttpException::forbidden('Akun ini belum memiliki data guru.');
         }
 
-        if ($this->mode !== 'opsional' && $k['id_kelas'] === null) {
-            throw HttpException::forbidden(
-                $k['id_tahun_ajaran'] === null
-                    ? 'Belum ada tahun ajaran aktif.'
-                    : 'Anda belum ditetapkan sebagai wali kelas pada tahun ajaran aktif.'
-            );
+        if ($this->mode === 'opsional') {
+            $req->set('guru', $k);
+            return;
+        }
+
+        if ($k['id_tahun_ajaran'] === null) {
+            throw HttpException::forbidden('Belum ada tahun ajaran aktif.');
+        }
+
+        $tipe = (string) ($k['tipe_guru'] ?? 'guru_kelas');
+
+        if ($this->mode === 'pengajar') {
+            if ($tipe === 'guru_kelas') {
+                if ($k['id_kelas'] === null) {
+                    throw HttpException::forbidden('Anda belum ditetapkan sebagai wali kelas pada tahun ajaran aktif.');
+                }
+            } elseif ($tipe === 'guru_mapel') {
+                if ($k['id_mapel'] === null) {
+                    throw HttpException::forbidden('Mata pelajaran yang Anda ampu belum ditetapkan oleh Admin.');
+                }
+            } else {
+                throw HttpException::forbidden('Akun dengan jabatan ini tidak memiliki akses fitur pengajaran kelas.');
+            }
+            $req->set('guru', $k);
+            return;
+        }
+
+        // Mode 'wajib' / 'wali': hanya Guru Kelas yang punya kelas aktif
+        if ($tipe !== 'guru_kelas') {
+            throw HttpException::forbidden('Menu ini hanya tersedia untuk Wali Kelas (Guru Kelas).');
+        }
+        if ($k['id_kelas'] === null) {
+            throw HttpException::forbidden('Anda belum ditetapkan sebagai wali kelas pada tahun ajaran aktif.');
         }
 
         $req->set('guru', $k);

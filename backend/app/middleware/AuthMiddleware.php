@@ -46,6 +46,9 @@ final class AuthMiddleware
             throw HttpException::unauthorized('Token tidak valid atau sudah kedaluwarsa.');
         }
 
+        if ($akun->role === 'guru') {
+            \App\Core\AplikasiMaintenance::pastikanTersedia();
+        }
         if ($this->roles && !in_array($akun->role, $this->roles, true)) {
             throw HttpException::forbidden();
         }

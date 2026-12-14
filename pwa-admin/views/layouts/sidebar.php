@@ -12,6 +12,7 @@ $nav = [
         ['key' => 'kenaikan-kelas', 'label' => 'Tahun Ajaran & Kenaikan', 'icon' => 'calendar-cog', 'href' => 'kenaikan-kelas'],
         ['key' => 'data-master',    'label' => 'Data Master',             'icon' => 'database', 'children' => [
             ['key' => 'mata-pelajaran',  'label' => 'Mata Pelajaran'],
+            ['key' => 'slot-jam',        'label' => 'Jam Pelajaran (JP)'],
             ['key' => 'tahun-ajaran',    'label' => 'Tahun Ajaran'],
             ['key' => 'guru',            'label' => 'Guru'],
             ['key' => 'siswa',           'label' => 'Siswa'],
@@ -22,6 +23,7 @@ $nav = [
     ]],
     ['label' => 'Operasional', 'items' => [
         ['key' => 'riwayat-kelas', 'label' => 'Penempatan Siswa', 'icon' => 'user-plus', 'href' => 'riwayat-kelas'],
+        ['key' => 'jadwal',        'label' => 'Jadwal Pelajaran', 'icon' => 'calendar',  'href' => 'jadwal'],
         ['key' => 'konten',        'label' => 'Konten Website',   'icon' => 'layout', 'children' => [
             ['key' => 'event',              'label' => 'Event & Galeri'],
             ['key' => 'galeri-mading',      'label' => 'Mading'],

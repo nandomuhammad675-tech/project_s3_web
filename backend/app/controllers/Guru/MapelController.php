@@ -4,18 +4,18 @@ declare(strict_types=1);
 namespace App\Controllers\Guru;
 
 use App\Core\Request;
-use App\Helpers\Pagination;
 use App\Helpers\ResponseHelper;
 use App\Services\MapelService;
 
 final class MapelController
 {
     /**
-     * GET /api/guru/mapel : daftar mata pelajaran (read-only) untuk pilihan pada form Jadwal dan Nilai.
-     * Mapel adalah data master milik Admin; Guru hanya membaca. Tidak ada rute tulis di sini.
+     * GET /api/guru/mapel : daftar mata pelajaran yang relevan untuk guru yang sedang login.
+     * - Wali Kelas: mapel yang berlaku untuk tingkat kelasnya, dengan flag bisa_input (true bila guru_kelas, false bila guru_mapel).
+     * - Guru Mapel: hanya mapel yang diampunya dengan bisa_input = true.
      */
     public function index(Request $req): void
     {
-        ResponseHelper::success('OK', (new MapelService())->daftar(Pagination::dari($req, 200, 500)));
+        ResponseHelper::success('OK', (new MapelService())->untukGuru($req->get('guru')));
     }
 }

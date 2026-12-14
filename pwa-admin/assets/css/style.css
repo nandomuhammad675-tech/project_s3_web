@@ -189,7 +189,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .alert { display: flex; gap: 12px; padding: 12px 14px; background: var(--yellow-50); border: 1px solid var(--yellow-bd); border-radius: 10px; color: var(--yellow-tx); }
 .alert .ico { margin-top: 2px; }
 .alert strong { display: block; font-size: 13px; font-weight: 600; margin-bottom: 1px; }
-.alert p { font-size: 12.5px; }
+.alert p { font-size: 12.5px; line-height: 1.5; }
+.alert p strong { display: inline; font-size: inherit; margin-bottom: 0; }
 .alert a { color: inherit; font-weight: 600; }
 
 .skeleton { display: inline-block; width: 120px; height: 14px; border-radius: 6px; background: linear-gradient(90deg, #eceae2 25%, #f6f4ee 50%, #eceae2 75%); background-size: 200% 100%; animation: shimmer 1.3s infinite linear; }
@@ -263,3 +264,5 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bell-panel__list li{display:flex;flex-direction:column;gap:2px;padding:10px 16px;border-bottom:1px solid var(--line-2);font-size:.88rem}
 .bell-panel__list li span{color:#a32d20}
 a.avatar{text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}
+.topbar__ta{text-decoration:none;font-size:12px;white-space:nowrap;padding:4px 10px}
+@media (max-width: 900px) { .topbar__ta { display: none; } }

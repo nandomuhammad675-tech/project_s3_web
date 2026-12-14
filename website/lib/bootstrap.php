@@ -9,6 +9,11 @@ define('SIKESA_BOOTSTRAP_LOADED', true);
 
 date_default_timezone_set('Asia/Jakarta');
 
+/** Folder web publik (berisi index.php dan assets/): ../public (pengembangan) atau induk _app/ (hosting). */
+if (!defined('SIKESA_PUBLIC')) {
+    define('SIKESA_PUBLIC', is_dir(__DIR__ . '/../public') ? __DIR__ . '/../public' : dirname(__DIR__, 2));
+}
+
 /** URL dasar folder public/ (tempat folder assets berada), dihitung dari document root. */
 function base_url(string $path = ''): string
 {
@@ -16,7 +21,7 @@ function base_url(string $path = ''): string
     if ($base === null) {
         $base = '';
         $root = rtrim(str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: ''), '/');
-        $pub  = realpath(__DIR__ . '/../public');
+        $pub  = realpath(SIKESA_PUBLIC);
         if ($pub) {
             $pub = str_replace('\\', '/', $pub);
             if ($root !== '' && stripos($pub, $root) === 0) {
@@ -33,7 +38,7 @@ function base_url(string $path = ''): string
 /** URL file di public/assets (+ ?v=waktu-ubah supaya cache browser ikut diperbarui). */
 function asset(string $path): string
 {
-    $file = __DIR__ . '/../public/assets/' . ltrim($path, '/');
+    $file = SIKESA_PUBLIC . '/assets/' . ltrim($path, '/');
     return base_url('assets/' . ltrim($path, '/')) . (is_file($file) ? '?v=' . filemtime($file) : '');
 }
 
@@ -107,11 +112,45 @@ function layout_end(): void
 }
 
 
-/** Data kontak statis sekolah (satu sumber: footer + halaman Hubungi Kami). */
+/** Data identitas & kontak sekolah: dinamis dari API (/api/public/pengaturan), fallback ke partials/site-info.php bila API tidak terjangkau. */
 function site_info(): array
 {
     static $info = null;
-    return $info ??= require __DIR__ . '/../views/partials/site-info.php';
+    if ($info !== null) { return $info; }
+    $base = require __DIR__ . '/../views/partials/site-info.php';
+    $base += [
+        'nama'      => 'SD Negeri Kedungsari 1',
+        'tagline'   => 'Cerdas • Kreatif • Beriman • Berwawasan Lingkungan dan Inovatif',
+        'deskripsi' => 'Situs resmi SD Negeri Kedungsari 1 untuk informasi akademik dan kegiatan sekolah.',
+        'youtube'   => '',
+        'tiktok'    => '',
+    ];
+    require_once __DIR__ . '/api.php';
+    $p = sikesa_pengaturan();
+    if (is_array($p)) {
+        $map = [
+            'nama'      => 'sekolah_nama',
+            'tagline'   => 'sekolah_tagline',
+            'deskripsi' => 'sekolah_deskripsi',
+            'alamat'    => 'kontak_alamat',
+            'telepon'   => 'kontak_telepon',
+            'whatsapp'  => 'kontak_whatsapp',
+            'email'     => 'kontak_email',
+            'jam'       => 'kontak_jam_layanan',
+            'instagram' => 'sosmed_instagram',
+            'facebook'  => 'sosmed_facebook',
+            'youtube'   => 'sosmed_youtube',
+            'tiktok'    => 'sosmed_tiktok',
+            'peta'      => 'kontak_peta_embed',
+            'peta_link' => 'kontak_peta_link',
+        ];
+        foreach ($map as $lokal => $kunci) {
+            if (array_key_exists($kunci, $p)) {
+                $base[$lokal] = trim((string) ($p[$kunci] ?? ''));
+            }
+        }
+    }
+    return $info = $base;
 }
 
 /** Kotak keadaan "gagal memuat" (ada tombol Coba Lagi). */
@@ -174,7 +213,7 @@ function ui_hero(string $judul, string $sub = '', ?string $bg = null): void
 function ui_hero_slides(string $kecil, array $judul, $tag = '', array $tombol = [], ?array $foto = null, bool $tengah = false, array $tombol2 = []): void
 {
     $imgs = array_values(array_filter($foto ?? hero_foto_bawaan(), function ($f) {
-        return is_file(__DIR__ . '/../public/assets/' . $f);
+        return is_file(SIKESA_PUBLIC . '/assets/' . $f);
     }));
     if (!$imgs) { $imgs = ['img/home.jpg']; }
 

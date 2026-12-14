@@ -43,7 +43,7 @@
           <button type="button" class="btn btn--soft btn--sm" id="ev-banner-clear" hidden>Hapus banner</button>
         </div>
       </div>
-      <div class="field__hint" id="ev-banner-hint">JPG, PNG, atau WebP, maksimal 2 MB. Gambar dikecilkan otomatis sebelum dikirim.</div>
+      <div class="field__hint" id="ev-banner-hint">JPG, PNG, atau WebP, maksimal 2 MB.</div>
       <div class="field__error" id="ev-banner-err" hidden></div>
     </div>
 

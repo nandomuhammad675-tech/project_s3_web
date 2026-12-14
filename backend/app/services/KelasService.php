@@ -42,7 +42,8 @@ final class KelasService
         $v->selesai();
 
         $idTahun = (int) $d['id_tahun_ajaran'];
-        if ($this->tahunRepo->cari($idTahun) === null) {
+        $tahun = $this->tahunRepo->cari($idTahun);
+        if ($tahun === null) {
             throw HttpException::unprocessable('Tahun ajaran tidak ditemukan.', ['id_tahun_ajaran' => 'Tahun ajaran tidak ditemukan.']);
         }
         $this->periksaRombel($idTahun, (int) $d['tingkat_kelas'], null);
@@ -52,6 +53,9 @@ final class KelasService
         }
 
         $id = $this->repo->buat($idTahun, (int) $d['tingkat_kelas'], (string) $d['nama_kelas'], $wali === null ? null : (int) $wali);
+        if ($wali !== null && $tahun->statusAktif) {
+            $this->sinkronJabatanWali((int) $wali, (string) $d['nama_kelas']);
+        }
         return $this->detail($id);
     }
 
@@ -79,14 +83,25 @@ final class KelasService
         }
 
         $this->repo->ubah($id, $d);
+
+        $tahun = $this->tahunRepo->cari($k->idTahunAjaran);
+        if ($tahun !== null && $tahun->statusAktif) {
+            $namaKelasBaru = (string) ($d['nama_kelas'] ?? $k->namaKelas);
+            if (array_key_exists('id_guru_wali', $d)) {
+                if ($k->idGuruWali !== null && $k->idGuruWali !== $d['id_guru_wali']) {
+                    $this->sinkronJabatanWali($k->idGuruWali, null);
+                }
+                if ($d['id_guru_wali'] !== null) {
+                    $this->sinkronJabatanWali((int) $d['id_guru_wali'], $namaKelasBaru);
+                }
+            } elseif (isset($d['nama_kelas']) && $k->idGuruWali !== null) {
+                $this->sinkronJabatanWali($k->idGuruWali, $namaKelasBaru);
+            }
+        }
+
         return $this->detail($id);
     }
 
-    /**
-     * Ditolak (409) bila kelas masih menjadi target hari libur (database tidak menolak karena CASCADE; tanpa
-     * pemeriksaan ini libur khusus kelas berubah menjadi libur semua kelas), dan oleh database (1451 => 409)
-     * bila masih terkait riwayat kelas, absensi, nilai, jadwal, piket, atau log.
-     */
     public function hapus(int $id): void
     {
         $this->ambil($id);
@@ -101,7 +116,6 @@ final class KelasService
         return $this->repo->cari($id) ?? throw HttpException::notFound('Kelas tidak ditemukan.');
     }
 
-    /** Tingkat 2-5: satu kelas per tahun ajaran; tingkat 1 dan 6: maksimal dua (FR-KELAS-08). */
     private function periksaRombel(int $idTahun, int $tingkat, ?int $kecuali): void
     {
         $maks = in_array($tingkat, [1, 6], true) ? 2 : 1;
@@ -114,11 +128,30 @@ final class KelasService
 
     private function periksaWali(int $idTahun, int $idGuru, ?int $kecuali): void
     {
-        if ($this->guruRepo->cari($idGuru) === null) {
+        $g = $this->guruRepo->cari($idGuru);
+        if ($g === null) {
             throw HttpException::unprocessable('Guru tidak ditemukan.', ['id_guru_wali' => 'Guru tidak ditemukan.']);
+        }
+        if ($g->tipeGuru !== 'guru_kelas') {
+            throw HttpException::unprocessable(
+                'Hanya Guru Kelas yang dapat ditetapkan sebagai wali kelas. "' . $g->namaGuru . '" berjenis ' . str_replace('_', ' ', $g->tipeGuru) . '.',
+                ['id_guru_wali' => 'Pilih guru dengan jenis Guru Kelas.']
+            );
         }
         if ($this->repo->waliSudahDipakai($idTahun, $idGuru, $kecuali)) {
             throw HttpException::conflict('Guru sudah menjadi wali kelas lain pada tahun ajaran ini.');
+        }
+    }
+
+    private function sinkronJabatanWali(int $idGuru, ?string $namaKelas): void
+    {
+        $g = $this->guruRepo->cari($idGuru);
+        if ($g === null || $g->tipeGuru !== 'guru_kelas') {
+            return;
+        }
+        $jabLama = (string) ($g->jabatan ?? '');
+        if ($jabLama === '' || stripos($jabLama, 'Guru Kelas') === 0) {
+            $this->guruRepo->ubah($idGuru, ['jabatan' => $namaKelas ? ('Guru Kelas ' . $namaKelas) : 'Guru Kelas']);
         }
     }
 }

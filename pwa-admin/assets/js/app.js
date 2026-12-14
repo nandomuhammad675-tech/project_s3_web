@@ -147,4 +147,23 @@
     muatBell();
     setInterval(muatBell, 5 * 60 * 1000);
   }
+
+  /* Poin 5: Badge Semester Berjalan di Topbar Admin */
+  var taBadge = document.getElementById('topbar-ta-badge');
+  if (taBadge && window.SikesaApi && window.SIKESA && window.SIKESA.route !== 'login') {
+    window.SikesaApi.get('/api/admin/tahun-ajaran').then(function (res) {
+      var list = (res && res.data && res.data.items) || (res && res.data) || [];
+      if (!Array.isArray(list)) return;
+      var aktif = list.find(function (t) { return t && (t.status_aktif === true || t.status_aktif === 1 || String(t.status_aktif) === '1'); });
+      if (!aktif) {
+        taBadge.textContent = 'Belum ada TA aktif';
+        taBadge.className = 'pill pill--amber topbar__ta';
+        taBadge.hidden = false;
+        return;
+      }
+      var sem = String(aktif.semester_aktif || 'ganjil').toLowerCase() === 'genap' ? 'Genap' : 'Ganjil';
+      taBadge.textContent = 'TA ' + aktif.nama_tahun + ' · Semester ' + sem + ' (Berjalan)';
+      taBadge.hidden = false;
+    }).catch(function () {});
+  }
 })();

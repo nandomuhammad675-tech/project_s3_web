@@ -92,6 +92,139 @@ final class RiwayatKelasService
         return $this->detail((int) $id);
     }
 
+    /**
+     * Penempatan massal banyak siswa sekaligus ke satu kelas pada tahun ajaran aktif.
+     * Payload: { id_kelas: int, id_siswa_list: int[], otomatis_absen?: bool }.
+     * @return array{total:int, berhasil:int, gagal:int, nama_kelas:string, hasil:array<int, array<string, mixed>>}
+     */
+    public function buatMassal(array $in): array
+    {
+        $v = new Validasi($in);
+        $idKelas = $v->bilangan('id_kelas', 'Kelas', true, 1, 65535);
+        $idTahunKirim = $v->bilangan('id_tahun_ajaran', 'Tahun ajaran', false, 1, 65535);
+        $v->selesai();
+
+        $rawIds = $in['id_siswa_list'] ?? null;
+        if (!is_array($rawIds) || $rawIds === []) {
+            throw HttpException::unprocessable('Pilih minimal satu siswa untuk ditempatkan.', ['id_siswa_list' => 'Minimal 1 siswa wajib dipilih.']);
+        }
+        if (count($rawIds) > 200) {
+            throw HttpException::unprocessable('Maksimal 200 siswa per penempatan massal.');
+        }
+
+        $otomatisAbsen = !array_key_exists('otomatis_absen', $in) || filter_var($in['otomatis_absen'], FILTER_VALIDATE_BOOLEAN);
+
+        $kelas = $this->kelasRepo->cari((int) $idKelas)
+            ?? throw HttpException::unprocessable('Kelas tidak ditemukan.', ['id_kelas' => 'Kelas tidak ditemukan.']);
+
+        if ($idTahunKirim !== null && $idTahunKirim !== $kelas->idTahunAjaran) {
+            throw HttpException::unprocessable('Tahun ajaran mengikuti kelas dan tidak dapat berbeda.', ['id_tahun_ajaran' => 'Tidak sesuai dengan tahun ajaran kelas.']);
+        }
+
+        $aktif = $this->tahunRepo->aktif();
+        if ($aktif === null || $aktif->idTahunAjaran !== $kelas->idTahunAjaran) {
+            throw HttpException::unprocessable(
+                'Penempatan langsung hanya ke kelas pada tahun ajaran aktif. Untuk tahun ajaran berikutnya gunakan proses kenaikan kelas.',
+                ['id_kelas' => 'Kelas bukan milik tahun ajaran aktif.']
+            );
+        }
+
+        // Deduplikasi id_siswa dan kumpulkan objek siswa agar urutan absen otomatis rapi sesuai abjad nama
+        $ids = [];
+        foreach ($rawIds as $x) {
+            if (is_int($x) || (is_string($x) && ctype_digit($x))) {
+                $idInt = (int) $x;
+                if ($idInt > 0) {
+                    $ids[$idInt] = $idInt;
+                }
+            }
+        }
+        if ($ids === []) {
+            throw HttpException::unprocessable('Daftar ID siswa tidak valid.', ['id_siswa_list' => 'ID siswa tidak valid.']);
+        }
+
+        $daftarSiswa = [];
+        foreach ($ids as $idSiswa) {
+            $daftarSiswa[] = ['id' => $idSiswa, 'obj' => $this->siswaRepo->cariById($idSiswa)];
+        }
+        usort($daftarSiswa, static function (array $a, array $b): int {
+            $na = $a['obj'] !== null ? $a['obj']->nama : '';
+            $nb = $b['obj'] !== null ? $b['obj']->nama : '';
+            return strcasecmp($na, $nb) ?: ($a['id'] <=> $b['id']);
+        });
+
+        $terpakai = $this->repo->nomorAbsenTerpakai($kelas->idKelas);
+        $nextNo   = $terpakai === [] ? 1 : (max(array_keys($terpakai)) + 1);
+
+        $hasil = [];
+        $ok = 0;
+        foreach ($daftarSiswa as $item) {
+            $idSiswa = (int) $item['id'];
+            $siswa = $item['obj'];
+            if ($siswa === null) {
+                $hasil[] = ['id_siswa' => $idSiswa, 'status' => 'gagal', 'pesan' => 'Siswa tidak ditemukan.'];
+                continue;
+            }
+            if (in_array($siswa->status, ['lulus', 'pindah'], true)) {
+                $hasil[] = ['id_siswa' => $idSiswa, 'nama_siswa' => $siswa->nama, 'status' => 'gagal', 'pesan' => 'Status siswa ' . $siswa->status . ' tidak dapat ditempatkan.'];
+                continue;
+            }
+
+            $nomor = $otomatisAbsen ? self::cariNomorKosong($terpakai, $nextNo) : null;
+            try {
+                Database::transaksi(function () use ($siswa, $kelas, $nomor): void {
+                    if ($this->repo->sudahDitempatkan($siswa->idSiswa, $kelas->idTahunAjaran)) {
+                        throw HttpException::conflict('Siswa sudah ditempatkan pada tahun ajaran ini.');
+                    }
+                    $this->repo->buat($siswa->idSiswa, $kelas->idKelas, $kelas->idTahunAjaran, $nomor);
+                    if ($siswa->status === 'baru') {
+                        $this->siswaRepo->ubah($siswa->idSiswa, ['status_siswa' => 'aktif']);
+                    }
+                });
+                if ($nomor !== null) {
+                    $terpakai[$nomor] = true;
+                    $nextNo = $nomor + 1;
+                }
+                $ok++;
+                $hasil[] = [
+                    'id_siswa'    => $siswa->idSiswa,
+                    'nama_siswa'  => $siswa->nama,
+                    'status'      => 'berhasil',
+                    'nomor_absen' => $nomor,
+                    'pesan'       => 'Ditempatkan di kelas ' . $kelas->namaKelas . ($nomor !== null ? ' (No. Absen ' . $nomor . ')' : '') . '.',
+                ];
+            } catch (HttpException $e) {
+                $hasil[] = ['id_siswa' => $siswa->idSiswa, 'nama_siswa' => $siswa->nama, 'status' => 'gagal', 'pesan' => $e->getMessage()];
+            }
+        }
+
+        return [
+            'total'      => count($daftarSiswa),
+            'berhasil'   => $ok,
+            'gagal'      => count($daftarSiswa) - $ok,
+            'nama_kelas' => $kelas->namaKelas,
+            'hasil'      => $hasil,
+        ];
+    }
+
+    /** Cari nomor absen kosong (1..255) tanpa mengubah array sampai transaksi berhasil. */
+    public static function cariNomorKosong(array $terpakai, int $mulai): ?int
+    {
+        $n = max(1, $mulai);
+        while ($n <= 255 && isset($terpakai[$n])) {
+            $n++;
+        }
+        if ($n <= 255) {
+            return $n;
+        }
+        for ($i = 1; $i <= 255; $i++) {
+            if (!isset($terpakai[$i])) {
+                return $i;
+            }
+        }
+        return null;
+    }
+
     /** Hanya nomor_absen yang dapat diubah (null = mengosongkan). Pindah kelas belum tersedia (BR-37). */
     public function ubah(int $id, array $in): array
     {

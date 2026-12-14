@@ -1,10 +1,11 @@
 /* SI-KESA PWA Guru | Service Worker
- * - Berkas statis (assets/): cache dulu, perbarui di latar belakang.
+ * - Berkas JS & CSS: jaringan dulu (network-first) agar pembaruan kode langsung aktif; offline pakai cache.
+ * - Aset gambar/ikon: cache dulu, perbarui di latar belakang.
  * - Halaman: jaringan dulu; offline => halaman cadangan.
  * - /api/* TIDAK PERNAH di-cache. */
-const VERSION = "sikesa-guru-v8";
+const VERSION = "sikesa-guru-v11";
 
-self.addEventListener("install", (event) => {
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
@@ -27,6 +28,18 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("/api/")) return;
+
+  if (url.pathname.includes("/assets/js/") || url.pathname.includes("/assets/css/")) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone()));
+          return res;
+        })
+        .catch(() => caches.match(req)),
+    );
+    return;
+  }
 
   if (url.pathname.includes("/assets/") && !url.pathname.includes("/vidio/")) {
     event.respondWith(

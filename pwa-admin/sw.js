@@ -1,24 +1,10 @@
 /* SI-KESA PWA Admin | Service Worker
- * - File statis (css/js/ikon): cache dulu, perbarui di latar belakang.
+ * - Berkas JS & CSS: jaringan dulu (network-first) agar pembaruan kode langsung aktif; offline pakai cache.
+ * - Gambar/ikon: cache dulu, perbarui di latar belakang.
  * - Halaman: jaringan dulu. Jika offline, tampilkan cadangan.
  * - /api/* TIDAK PERNAH di-cache (data selalu dari server). */
-const VERSION = 'sikesa-admin-v9';
+const VERSION = 'sikesa-admin-v12';
 const SHELL = [
-  'assets/css/style.css',
-  'assets/css/sidebar.css',
-  'assets/css/table.css',
-  'assets/css/form.css',
-  'assets/css/master.css',
-  'assets/js/pwa-install.js',
-  'assets/js/apiClient.js',
-  'assets/js/auth.js',
-  'assets/js/app.js',
-  'assets/js/dashboard.js',
-  'assets/js/mata-pelajaran.js',
-  'assets/js/tahun-ajaran.js',
-  'assets/js/guru.js',
-  'assets/js/siswa.js',
-  'assets/js/kelas.js',
   'assets/icons/icon-192.png'
 ];
 
@@ -43,6 +29,18 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/api/')) return;
 
+  // JS & CSS: selalu ambil versi terbaru dari jaringan terlebih dahulu
+  if (url.pathname.includes('/assets/js/') || url.pathname.includes('/assets/css/')) {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone()));
+        return res;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Aset gambar/ikon lain: cache dulu, perbarui di latar belakang
   if (url.pathname.includes('/assets/')) {
     event.respondWith(
       caches.match(req).then((hit) => {

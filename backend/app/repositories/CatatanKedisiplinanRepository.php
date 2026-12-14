@@ -7,15 +7,12 @@ use App\Core\Database;
 use App\Helpers\SqlHelper;
 use PDO;
 
-/**
- * Catatan kedisiplinan. TIDAK ada method hapus: catatan tidak dapat dihapus oleh siapa pun (FR-DIS-05, BR-29).
- * Semua query dibatasi kelas dan tahun ajaran milik Guru yang login.
- */
+/** Catatan kedisiplinan. TIDAK dapat dihapus; perubahan dikunci ke semester berjalan. */
 final class CatatanKedisiplinanRepository
 {
     private const KOLOM_UBAH = ['tanggal', 'jenis_pelanggaran', 'catatan'];
 
-    private const SELECT = 'SELECT c.id_catatan, c.id_siswa, s.nama_siswa, c.tanggal, c.jenis_pelanggaran, c.catatan
+    private const SELECT = 'SELECT c.id_catatan, c.id_siswa, s.nama_siswa, c.semester, c.tanggal, c.jenis_pelanggaran, c.catatan
             FROM catatan_kedisiplinan c JOIN data_siswa s ON s.id_siswa = c.id_siswa';
 
     private PDO $db;
@@ -56,15 +53,9 @@ final class CatatanKedisiplinanRepository
         return $r === false ? null : $this->rapikan($r);
     }
 
-    /**
-     * Untuk Wali Murid (read-only): catatan siswa pada token di tahun ajaran aktif, terbaru di atas.
-     * Hanya tanggal, jenis_pelanggaran, dan catatan; TANPA id_guru/nama Guru/id_kelas (FR-DIS-06).
-     * $bulan opsional berformat YYYY-MM (sudah divalidasi controller).
-     * @return array<int, array{tanggal:string, jenis_pelanggaran:string, catatan:string}>
-     */
     public function untukSiswa(int $idSiswa, int $idTahun, ?string $bulan): array
     {
-        $sql = 'SELECT tanggal, jenis_pelanggaran, catatan FROM catatan_kedisiplinan WHERE id_siswa = ? AND id_tahun_ajaran = ?';
+        $sql = 'SELECT tanggal, jenis_pelanggaran, catatan, semester FROM catatan_kedisiplinan WHERE id_siswa = ? AND id_tahun_ajaran = ?';
         $p   = [$idSiswa, $idTahun];
         if ($bulan !== null) {
             $awal = new \DateTimeImmutable($bulan . '-01');
@@ -77,13 +68,13 @@ final class CatatanKedisiplinanRepository
         return $st->fetchAll();
     }
 
-    public function buat(int $idKelas, int $idTahun, int $idGuru, array $d): int
+    public function buat(int $idKelas, int $idTahun, string $semester, int $idGuru, array $d): int
     {
         $st = $this->db->prepare(
-            'INSERT INTO catatan_kedisiplinan (id_siswa, id_guru, id_kelas, id_tahun_ajaran, tanggal, jenis_pelanggaran, catatan)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO catatan_kedisiplinan (id_siswa, id_guru, id_kelas, id_tahun_ajaran, semester, tanggal, jenis_pelanggaran, catatan)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         );
-        $st->execute([$d['id_siswa'], $idGuru, $idKelas, $idTahun, $d['tanggal'], $d['jenis_pelanggaran'], $d['catatan']]);
+        $st->execute([$d['id_siswa'], $idGuru, $idKelas, $idTahun, $semester, $d['tanggal'], $d['jenis_pelanggaran'], $d['catatan']]);
         return (int) $this->db->lastInsertId();
     }
 
@@ -96,6 +87,7 @@ final class CatatanKedisiplinanRepository
     {
         $r['id_catatan'] = (int) $r['id_catatan'];
         $r['id_siswa']   = (int) $r['id_siswa'];
+        $r['semester']   = (string) ($r['semester'] ?? 'ganjil');
         return $r;
     }
 }

@@ -10,11 +10,16 @@ use App\Services\GuruService;
 
 final class GuruController
 {
-    /** GET /api/admin/guru?q=nama-atau-nip */
+    /** GET /api/admin/guru?q=nama-atau-nip&tipe=guru_kelas|guru_mapel|kepala_sekolah|staf */
     public function index(Request $req): void
     {
         $q = $req->query('q');
-        ResponseHelper::success('OK', (new GuruService())->daftar(is_string($q) ? trim($q) : null, Pagination::dari($req)));
+        $tipe = $req->query('tipe');
+        ResponseHelper::success('OK', (new GuruService())->daftar(
+            is_string($q) ? trim($q) : null,
+            Pagination::dari($req),
+            is_string($tipe) && trim($tipe) !== '' ? trim($tipe) : null
+        ));
     }
 
     public function show(Request $req): void

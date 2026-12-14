@@ -6,9 +6,6 @@
   var E = CFG.endpoints;
   if (!Api || !window.SikesaAuth || !window.SikesaAuth.token()) return;
 
-  /* Nama kolom dari/ke server. Ubah di sini bila kontrak API berbeda. */
-  var KEYS = { id: ['id_mapel', 'id'], kode: ['kode_mapel', 'kode'], nama: ['nama_mapel', 'nama'] };
-  var SEND = { kode: 'kode_mapel', nama: 'nama_mapel' };
   var PER_PAGE = 10;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -31,12 +28,25 @@
   }
   function icon(n, cls) { return '<svg class="ico ' + (cls || '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
   function toast(t, type) { if (window.SikesaUI) window.SikesaUI.toast(t, type); }
+  function parseTingkat(raw) {
+    if (Array.isArray(raw)) return raw.map(Number).filter(function (n) { return n >= 1 && n <= 6; }).sort();
+    if (typeof raw === 'string' && raw.trim()) return raw.split(',').map(Number).filter(function (n) { return n >= 1 && n <= 6; }).sort();
+    return [1, 2, 3, 4, 5, 6];
+  }
   function norm(r) {
     return {
-      id: pick(r, KEYS.id, null),
-      kode: String(pick(r, KEYS.kode, '') || '').trim(),
-      nama: String(pick(r, KEYS.nama, '') || '').trim()
+      id: pick(r, ['id_mapel', 'id'], null),
+      kode: String(pick(r, ['kode_mapel', 'kode'], '') || '').trim(),
+      nama: String(pick(r, ['nama_mapel', 'nama'], '') || '').trim(),
+      kategori: String(pick(r, ['kategori'], 'wajib') || 'wajib'),
+      pengampu: String(pick(r, ['jenis_pengampu'], 'guru_kelas') || 'guru_kelas'),
+      tingkat: parseTingkat(r && r.tingkat_berlaku)
     };
+  }
+  function formatTingkat(arr) {
+    if (!arr || !arr.length) return '-';
+    if (arr.length === 6) return 'Semua (Kelas 1–6)';
+    return 'Kelas ' + arr.join(', ');
   }
   function itemUrl(id) { return E.mapel + '/' + encodeURIComponent(id); }
   function byId(id) {
@@ -46,22 +56,14 @@
 
   var elBody = $('mp-body'), elState = $('mp-state'), elFooter = $('mp-footer'),
       elCount = $('mp-count'), elPager = $('mp-pager'), elSearch = $('mp-search'),
+      elFilterPengampu = $('mp-filter-pengampu'), elFilterKategori = $('mp-filter-kategori'),
       elTable = $('mp-table');
 
-  var all = [], query = '', sort = null, page = 1, loadState = 'loading';
+  var all = [], query = '', filterPengampu = '', filterKategori = '', sort = null, page = 1, loadState = 'loading';
 
-  /* ---------- muat data ---------- */
   function fetchAll() {
-    return Api.get(E.mapel).then(function (res) {
-      var rows = toList(res);
-      var last = Number(res && res.meta && res.meta.last_page) || 0;
-      if (last <= 1) return rows;
-      var jobs = [];
-      for (var p = 2; p <= last; p++) jobs.push(Api.get(E.mapel, { page: p }));
-      return Promise.all(jobs).then(function (rs) {
-        rs.forEach(function (r) { rows = rows.concat(toList(r)); });
-        return rows;
-      });
+    return Api.get(E.mapel, { per_page: 200 }).then(function (res) {
+      return toList(res);
     });
   }
 
@@ -78,10 +80,11 @@
     });
   }
 
-  /* ---------- tampilan daftar ---------- */
   function filtered() {
     var q = query.trim().toLowerCase();
     var rows = all.filter(function (r) {
+      if (filterPengampu && r.pengampu !== filterPengampu) return false;
+      if (filterKategori && r.kategori !== filterKategori) return false;
       return !q || (r.kode + ' ' + r.nama).toLowerCase().indexOf(q) > -1;
     });
     if (sort) {
@@ -104,7 +107,7 @@
 
     if (loadState === 'loading') {
       var sk = '';
-      for (i = 0; i < 3; i++) sk += '<tr class="is-skeleton"><td colspan="3"><span class="skeleton skeleton--row"></span></td></tr>';
+      for (i = 0; i < 3; i++) sk += '<tr class="is-skeleton"><td colspan="6"><span class="skeleton skeleton--row"></span></td></tr>';
       elBody.innerHTML = sk; showState(''); elFooter.hidden = true;
       return;
     }
@@ -125,8 +128,8 @@
     var rows = filtered();
     if (!rows.length) {
       elBody.innerHTML = ''; elFooter.hidden = true;
-      showState('<strong>Tidak ada hasil</strong>Tidak ada mata pelajaran yang cocok dengan “' + esc(query.trim()) + '”.' +
-        '<br><button type="button" class="btn btn--outline" data-act="reset">' + icon('refresh', 'ico--sm') + ' Reset pencarian</button>');
+      showState('<strong>Tidak ada hasil</strong>Tidak ada mata pelajaran yang cocok dengan filter saat ini.' +
+        '<br><button type="button" class="btn btn--outline" data-act="reset">' + icon('refresh', 'ico--sm') + ' Reset filter</button>');
       return;
     }
     showState('');
@@ -138,9 +141,18 @@
 
     elBody.innerHTML = slice.map(function (r) {
       var kode = r.kode ? esc(r.kode) : '<span class="is-muted">-</span>';
+      var katBadge = r.kategori === 'wajib'
+        ? '<span class="badge badge--aktif">Wajib</span>'
+        : '<span class="badge badge--nonaktif">Pilihan</span>';
+      var pngBadge = r.pengampu === 'guru_mapel'
+        ? '<span class="badge" style="background:#fef3c7;color:#92400e">Guru Mapel</span>'
+        : '<span class="badge" style="background:#e8f0fe;color:#1d4ed8">Guru Kelas</span>';
       return '<tr>' +
         '<td>' + kode + '</td>' +
-        '<td>' + esc(r.nama) + '</td>' +
+        '<td><strong>' + esc(r.nama) + '</strong></td>' +
+        '<td>' + katBadge + '</td>' +
+        '<td>' + pngBadge + '</td>' +
+        '<td>' + esc(formatTingkat(r.tingkat)) + '</td>' +
         '<td><div class="row-actions">' +
           '<button type="button" class="icon-act" data-act="edit" data-id="' + esc(r.id) + '" aria-label="Ubah ' + esc(r.nama) + '" title="Ubah">' + icon('pencil', 'ico--sm') + '</button>' +
           '<button type="button" class="icon-act icon-act--danger" data-act="del" data-id="' + esc(r.id) + '" aria-label="Hapus ' + esc(r.nama) + '" title="Hapus">' + icon('trash', 'ico--sm') + '</button>' +
@@ -163,14 +175,21 @@
     elPager.innerHTML = h;
   }
 
-  /* ---------- cari, urut, reset, halaman ---------- */
   var timer = null;
   elSearch.addEventListener('input', function () {
     clearTimeout(timer);
     timer = setTimeout(function () { query = elSearch.value; page = 1; render(); }, 150);
   });
+  if (elFilterPengampu) elFilterPengampu.addEventListener('change', function () { filterPengampu = elFilterPengampu.value; page = 1; render(); });
+  if (elFilterKategori) elFilterKategori.addEventListener('change', function () { filterKategori = elFilterKategori.value; page = 1; render(); });
 
-  function resetView() { query = ''; sort = null; page = 1; elSearch.value = ''; render(); }
+  function resetView() {
+    query = ''; filterPengampu = ''; filterKategori = ''; sort = null; page = 1;
+    elSearch.value = '';
+    if (elFilterPengampu) elFilterPengampu.value = '';
+    if (elFilterKategori) elFilterKategori.value = '';
+    render();
+  }
   $('mp-reset').addEventListener('click', resetView);
 
   elTable.querySelector('thead').addEventListener('click', function (ev) {
@@ -188,14 +207,12 @@
     if (!b || b.disabled) return;
     page = Number(b.getAttribute('data-page')); render();
   });
-
   elState.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-act]');
     if (!b) return;
     if (b.getAttribute('data-act') === 'retry') load();
     if (b.getAttribute('data-act') === 'reset') resetView();
   });
-
   elBody.addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-act]');
     if (!b) return;
@@ -207,17 +224,45 @@
 
   /* ---------- formulir tambah / ubah ---------- */
   var dlg = $('dlg-mapel'), form = $('form-mapel');
-  var elKode = $('mp-kode'), elNama = $('mp-nama'), btnSave = $('mp-save');
-  var elKodeErr = $('mp-kode-err'), elNamaErr = $('mp-nama-err'), elFormMsg = $('mp-form-msg');
+  var elKode = $('mp-kode'), elNama = $('mp-nama'), elKategori = $('mp-kategori'),
+      elPengampu = $('mp-pengampu'), btnSave = $('mp-save');
+  var elKodeErr = $('mp-kode-err'), elNamaErr = $('mp-nama-err'),
+      elTingkatErr = $('mp-tingkat-err'), elFormMsg = $('mp-form-msg');
   var editing = null, saving = false;
+
+  function setTingkatChecks(arr) {
+    var set = {};
+    (arr || []).forEach(function (n) { set[Number(n)] = true; });
+    form.querySelectorAll('input[name="tingkat"]').forEach(function (cb) {
+      cb.checked = !!set[Number(cb.value)];
+    });
+  }
+  function getTingkatChecks() {
+    var out = [];
+    form.querySelectorAll('input[name="tingkat"]:checked').forEach(function (cb) {
+      out.push(Number(cb.value));
+    });
+    return out;
+  }
+
+  $('mp-preset-all').addEventListener('click', function () { setTingkatChecks([1, 2, 3, 4, 5, 6]); });
+  $('mp-preset-atas').addEventListener('click', function () { setTingkatChecks([4, 5, 6]); });
+  $('mp-preset-bawah').addEventListener('click', function () { setTingkatChecks([1, 2, 3]); });
+
+  elKategori.addEventListener('change', function () {
+    if (elKategori.value === 'wajib' && !editing) setTingkatChecks([1, 2, 3, 4, 5, 6]);
+  });
 
   function fieldError(input, box, text) {
     box.textContent = text || ''; box.hidden = !text;
-    input.classList.toggle('is-invalid', !!text);
-    input.setAttribute('aria-invalid', text ? 'true' : 'false');
+    if (input) {
+      input.classList.toggle('is-invalid', !!text);
+      input.setAttribute('aria-invalid', text ? 'true' : 'false');
+    }
   }
   function clearErrors() {
     fieldError(elKode, elKodeErr, ''); fieldError(elNama, elNamaErr, '');
+    fieldError(null, elTingkatErr, '');
     elFormMsg.hidden = true; elFormMsg.textContent = '';
   }
   function setSaving(on) {
@@ -228,9 +273,12 @@
     editing = item || null;
     clearErrors();
     $('mp-form-title').textContent = editing ? 'Ubah Mata Pelajaran' : 'Tambah Mata Pelajaran';
-    $('mp-form-lead').textContent = editing ? 'Perbarui data mata pelajaran, lalu simpan.' : 'Isi data mata pelajaran, lalu simpan.';
+    $('mp-form-lead').textContent = editing ? 'Perbarui data mata pelajaran, lalu simpan.' : 'Siapkan kategori, pengampu, dan tingkat kelas berlaku.';
     elKode.value = editing ? editing.kode : '';
     elNama.value = editing ? editing.nama : '';
+    elKategori.value = editing ? editing.kategori : 'wajib';
+    elPengampu.value = editing ? editing.pengampu : 'guru_kelas';
+    setTingkatChecks(editing ? editing.tingkat : [1, 2, 3, 4, 5, 6]);
     setSaving(false);
     dlg.showModal();
     elNama.focus();
@@ -245,15 +293,20 @@
     if (saving) return;
     clearErrors();
 
-    var kode = elKode.value.trim(), nama = elNama.value.trim(), ok = true;
+    var kode = elKode.value.trim(), nama = elNama.value.trim(), tingkat = getTingkatChecks(), ok = true;
     if (!nama) { fieldError(elNama, elNamaErr, 'Nama wajib diisi'); ok = false; }
     else if (nama.length > 50) { fieldError(elNama, elNamaErr, 'Nama maksimal 50 karakter'); ok = false; }
     if (kode.length > 10) { fieldError(elKode, elKodeErr, 'Kode maksimal 10 karakter'); ok = false; }
+    if (!tingkat.length) { fieldError(null, elTingkatErr, 'Pilih minimal satu tingkat kelas (1–6)'); ok = false; }
     if (!ok) { (elNamaErr.hidden ? elKode : elNama).focus(); return; }
 
-    var body = {};
-    body[SEND.kode] = kode || null;
-    body[SEND.nama] = nama;
+    var body = {
+      kode_mapel: kode || null,
+      nama_mapel: nama,
+      kategori: elKategori.value,
+      jenis_pengampu: elPengampu.value,
+      tingkat_berlaku: tingkat
+    };
 
     setSaving(true);
     var wasEdit = !!editing;
@@ -301,9 +354,8 @@
       if (err && err.status === 401) return;
       var msg = err && err.message ? err.message : 'Terjadi gangguan, coba lagi';
       if (err && err.status === 409) {
-        // Kotak informasi (bukan error merah) + saran jalan keluar
         dMsg.className = 'notice notice--info';
-        dMsg.innerHTML = esc(msg) + '<span class="notice__hint">Mata pelajaran yang masih dipakai pada jadwal atau nilai tidak dapat dihapus.</span>';
+        dMsg.innerHTML = esc(msg) + '<span class="notice__hint">Mata pelajaran yang masih dipakai oleh Guru Mapel, jadwal, atau nilai tidak dapat dihapus.</span>';
         dOk.hidden = true; dCancel.textContent = 'Tutup';
       } else {
         dMsg.className = 'notice notice--warn';

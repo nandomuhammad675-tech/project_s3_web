@@ -10,7 +10,7 @@ define('SIKESA_API_LOADED', true);
 
 function sikesa_api_base(): string
 {
-        $u = getenv('SIKESA_API_URL') ?: 'http://localhost/project_s3_web/backend/public';
+        $u = getenv('SIKESA_API_URL') ?: 'https://sdnegerikedungsarisatu.pbltifnganjuk.com/backend/public';
     return rtrim($u, '/');
 }
 
@@ -37,7 +37,7 @@ function sikesa_img(?string $p): string
     if ($p === '') { return asset('img/home.jpg'); }
     if (preg_match('#^https?://#i', $p)) { return $p; }
     if (preg_match('#^assets/img/(event|galeri|mading|guru|ekstrakurikuler|program-pembiasaan)/[a-z0-9-]+\.(jpg|png|webp)$#', $p)) {
-        return is_file(__DIR__ . '/../public/' . $p)
+        return is_file(SIKESA_PUBLIC . '/' . $p)
             ? base_url($p)
             : sikesa_api_base() . '/api/media?path=' . rawurlencode($p);
     }
@@ -65,9 +65,10 @@ function sikesa_guru(array $data): array
             if ($n !== '') { $ekskul[] = $n; }
         }
         $item = ['nama' => (string) $r['nama_guru'], 'ekskul' => $ekskul,
+                 'tipe' => (string) ($r['tipe_guru'] ?? ''),
                  'jabatan' => trim((string) ($r['jabatan'] ?? '')),
                  'foto' => $r['foto_profil'] ?: 'assets/img/guru-default.svg'];
-        if ($kepsek === null && preg_match('/kepala/i', (string) ($r['jabatan'] ?? ''))) {
+        if ($kepsek === null && ($item['tipe'] === 'kepala_sekolah' || preg_match('/kepala/i', (string) ($r['jabatan'] ?? '')))) {
             $kepsek = $item;
         } else {
             $guru[] = $item;
@@ -193,31 +194,100 @@ function sikesa_youtube_id(): ?string
 }
 
 
-/** Pengaturan publik (hanya ppdb_form_url dan video_profil_url); null bila API tidak terjangkau. */
+/** Pengaturan website publik lengkap dari API; null bila API tidak terjangkau. */
 function sikesa_pengaturan(): ?array
 {
     $p = sikesa_api('pengaturan');
     return is_array($p) ? $p : null;
 }
 
+/** Konten profil sekolah dinamis (Visi, Misi, Sambutan, Sejarah); fallback ke lib/konten.php bila API gagal. */
+function sikesa_profil(): array
+{
+    static $cache = null;
+    if ($cache !== null) { return $cache; }
+    $fallback = require __DIR__ . '/konten.php';
+    $p = sikesa_pengaturan();
+    if (!is_array($p)) {
+        return $cache = [
+            'visi'     => (string) ($fallback['visi'] ?? ''),
+            'misi'     => (array) ($fallback['misi'] ?? []),
+            'sambutan' => (array) ($fallback['sambutan'] ?? []),
+            'sejarah'  => (array) ($fallback['sejarah'] ?? []),
+        ];
+    }
+
+    $sambutanRaw = trim((string) ($p['profil_sambutan'] ?? ''));
+    $sambutan = $sambutanRaw !== ''
+        ? array_values(array_filter(array_map('trim', preg_split('/\R{2,}/', $sambutanRaw) ?: [])))
+        : (array) ($fallback['sambutan'] ?? []);
+
+    $sejarah = [];
+    if (isset($p['profil_sejarah']) && is_array($p['profil_sejarah'])) {
+        foreach ($p['profil_sejarah'] as $s) {
+            if (!is_array($s)) { continue; }
+            $isiRaw = trim((string) ($s['isi'] ?? ''));
+            $sejarah[] = [
+                'judul' => trim((string) ($s['judul'] ?? '')),
+                'isi'   => $isiRaw !== '' ? array_values(array_filter(array_map('trim', preg_split('/\R{2,}/', $isiRaw) ?: []))) : [],
+            ];
+        }
+    }
+
+    return $cache = [
+        'visi'     => trim((string) ($p['profil_visi'] ?? '')) ?: (string) ($fallback['visi'] ?? ''),
+        'misi'     => (isset($p['profil_misi']) && is_array($p['profil_misi']) && count($p['profil_misi']) > 0)
+            ? $p['profil_misi'] : (array) ($fallback['misi'] ?? []),
+        'sambutan' => $sambutan,
+        'sejarah'  => $sejarah ?: (array) ($fallback['sejarah'] ?? []),
+    ];
+}
+
 /**
- * Status formulir PPDB dari database (pengaturan_sistem.ppdb_form_url):
- *   ['status' => 'ada',    'url' => ..., 'embed' => ...]  URL terisi
- *   ['status' => 'kosong']                                  URL belum diisi Admin
- *   ['status' => 'gagal']                                   API tidak terjangkau
- * Jawaban formulir tetap di Google Drive sekolah; SI-KESA tidak menerima/menyimpannya.
+ * Data PPDB lengkap & dinamis dari database (status, jadwal tahapan, informasi, persyaratan, alur, NIK, FAQ, formulir).
  */
 function sikesa_ppdb(): array
 {
     $p = sikesa_pengaturan();
-    if ($p === null) { return ['status' => 'gagal']; }
+    if ($p === null) {
+        return [
+            'api_ok'         => false,
+            'status'         => 'gagal',
+            'status_efektif' => 'belum_dibuka',
+            'url'            => null,
+            'embed'          => null,
+        ];
+    }
+
+    $efektif = (string) ($p['ppdb_status_efektif'] ?? 'belum_dibuka');
     $u = trim((string) ($p['ppdb_form_url'] ?? ''));
-    if ($u === '' || !preg_match('#^https?://#i', $u)) { return ['status' => 'kosong']; }
+    $formAda = ($u !== '' && preg_match('#^https?://#i', $u));
     $embed = null;
-    if (preg_match('#^https://docs\.google\.com/forms/#i', $u)) {
+    if ($formAda && preg_match('#^https://docs\.google\.com/forms/#i', $u)) {
         $embed = $u . (strpos($u, '?') === false ? '?' : '&') . 'embedded=true';
     }
-    return ['status' => 'ada', 'url' => $u, 'embed' => $embed];
+
+    return [
+        'api_ok'              => true,
+        'status'              => $formAda ? 'ada' : 'kosong',
+        'status_efektif'      => $efektif,
+        'tahun_ajaran'        => trim((string) ($p['ppdb_tahun_ajaran'] ?? '')),
+        'tanggal_buka'        => trim((string) ($p['ppdb_tanggal_buka'] ?? '')),
+        'tanggal_tutup'       => trim((string) ($p['ppdb_tanggal_tutup'] ?? '')),
+        'pesan_belum_dibuka'  => trim((string) ($p['ppdb_pesan_belum_dibuka'] ?? '')) ?: 'Jadwal pendaftaran PPDB belum dibuka. Silakan pantau informasi terbaru atau hubungi pihak sekolah.',
+        'pesan_ditutup'       => trim((string) ($p['ppdb_pesan_ditutup'] ?? '')) ?: 'Pendaftaran PPDB untuk tahun ajaran ini telah ditutup.',
+        'url'                 => $formAda ? $u : null,
+        'embed'               => $embed,
+        'jadwal'              => is_array($p['ppdb_jadwal'] ?? null) ? $p['ppdb_jadwal'] : [],
+        'informasi_judul'     => trim((string) ($p['ppdb_informasi_judul'] ?? '')) ?: 'Informasi',
+        'informasi'           => is_array($p['ppdb_informasi'] ?? null) ? $p['ppdb_informasi'] : [],
+        'persyaratan_judul'   => trim((string) ($p['ppdb_persyaratan_judul'] ?? '')) ?: 'Persyaratan Pendaftaran',
+        'persyaratan'         => is_array($p['ppdb_persyaratan'] ?? null) ? $p['ppdb_persyaratan'] : [],
+        'catatan_persyaratan' => trim((string) ($p['ppdb_catatan_persyaratan'] ?? '')),
+        'alur'                => is_array($p['ppdb_alur'] ?? null) ? $p['ppdb_alur'] : [],
+        'catatan_nik'         => trim((string) ($p['ppdb_catatan_nik'] ?? '')),
+        'faq'                 => is_array($p['ppdb_faq'] ?? null) ? $p['ppdb_faq'] : [],
+    ];
 }
 
 /** Enam program pembiasaan (Senin-Sabtu); null bila API tidak terjangkau. */

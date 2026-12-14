@@ -8,8 +8,10 @@ use App\Core\Request;
 use App\Helpers\Pagination;
 use App\Helpers\ResponseHelper;
 use App\Services\JadwalService;
+use App\Services\SlotJamService;
 use App\Validators\JadwalValidator;
 
+/** Jadwal pelajaran untuk Guru (READ-ONLY; pengelolaan jadwal dilakukan Admin). */
 final class JadwalController
 {
     /** GET /api/guru/jadwal?semester=ganjil|genap&hari=senin..sabtu (opsional) */
@@ -24,33 +26,23 @@ final class JadwalController
             throw HttpException::badRequest('Parameter hari harus salah satu dari: ' . implode(', ', JadwalValidator::HARI) . '.');
         }
 
-        $hasil = (new JadwalService())->daftar(
+        $hasil = (new JadwalService())->daftarGuru(
             $req->get('guru'),
             ($semester === null || $semester === '') ? null : (string) $semester,
             ($hari === null || $hari === '') ? null : (string) $hari,
-            Pagination::dari($req, 100)
+            Pagination::dari($req, 200, 500)
         );
         ResponseHelper::success('OK', $hasil);
     }
 
     public function show(Request $req): void
     {
-        ResponseHelper::success('OK', (new JadwalService())->detail($req->get('guru'), $req->id()));
+        ResponseHelper::success('OK', (new JadwalService())->detailGuru($req->get('guru'), $req->id()));
     }
 
-    public function store(Request $req): void
+    /** GET /api/guru/slot-jam : daftar master slot JP + istirahat (read-only). */
+    public function slots(Request $req): void
     {
-        ResponseHelper::created('Jadwal berhasil dibuat.', (new JadwalService())->buat($req->get('guru'), $req->json()));
-    }
-
-    public function update(Request $req): void
-    {
-        ResponseHelper::success('Jadwal diperbarui.', (new JadwalService())->ubah($req->get('guru'), $req->id(), $req->json()));
-    }
-
-    public function destroy(Request $req): void
-    {
-        (new JadwalService())->hapus($req->get('guru'), $req->id());
-        ResponseHelper::success('Jadwal berhasil dihapus.');
+        ResponseHelper::success('OK', (new SlotJamService())->daftar(true));
     }
 }

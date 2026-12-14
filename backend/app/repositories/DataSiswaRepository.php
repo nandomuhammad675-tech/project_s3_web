@@ -79,6 +79,35 @@ final class DataSiswaRepository
         return $r === false ? null : $r;
     }
 
+    /** Konteks kelas + tahun aktif siswa untuk layanan Wali (absensi hari ini, jadwal, piket). */
+    public function konteksWali(int $idSiswa): ?array
+    {
+        $st = $this->db->prepare(
+            'SELECT s.id_siswa, s.nama_siswa, r.id_kelas, k.nama_kelas, k.tingkat_kelas,
+                    t.id_tahun_ajaran, t.nama_tahun, t.semester_aktif
+             FROM data_siswa s
+             JOIN riwayat_kelas r ON r.id_siswa = s.id_siswa
+             JOIN tahun_ajaran t  ON t.id_tahun_ajaran = r.id_tahun_ajaran AND t.status_aktif = 1
+             JOIN kelas k         ON k.id_kelas = r.id_kelas
+             WHERE s.id_siswa = ? AND s.status_siswa = \'aktif\' LIMIT 1'
+        );
+        $st->execute([$idSiswa]);
+        $r = $st->fetch();
+        if ($r === false) {
+            return null;
+        }
+        return [
+            'id_siswa'        => (int) $r['id_siswa'],
+            'nama_siswa'      => (string) $r['nama_siswa'],
+            'id_kelas'        => (int) $r['id_kelas'],
+            'nama_kelas'      => (string) $r['nama_kelas'],
+            'tingkat_kelas'   => (int) $r['tingkat_kelas'],
+            'id_tahun_ajaran' => (int) $r['id_tahun_ajaran'],
+            'nama_tahun'      => (string) $r['nama_tahun'],
+            'semester_aktif'  => (string) $r['semester_aktif'],
+        ];
+    }
+
     // ------------------------------------------------------------ Admin
 
     /** Siswa apa pun statusnya, sebagai model (untuk aturan penempatan). */

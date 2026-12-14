@@ -6,7 +6,7 @@ namespace App\Repositories;
 use App\Core\Database;
 use PDO;
 
-/** Absensi harian (tanpa mata pelajaran). Semua query dibatasi kelas dan tahun ajaran milik Guru yang login. */
+/** Absensi harian (tanpa mata pelajaran). */
 final class AbsensiSiswaRepository
 {
     private PDO $db;
@@ -16,14 +16,11 @@ final class AbsensiSiswaRepository
         $this->db = $db ?? Database::connection();
     }
 
-    /**
-     * Seluruh siswa AKTIF kelas ini beserta status absensi pada $tanggal (null bila belum diisi).
-     * @return array<int, array{id_siswa:int, nama_siswa:string, nomor_absen:?int, id_absensi:?int, status:?string}>
-     */
+    /** Seluruh siswa AKTIF kelas ini beserta status absensi pada $tanggal (null bila belum diisi). */
     public function untukTanggal(int $idKelas, int $idTahun, string $tanggal): array
     {
         $st = $this->db->prepare(
-            "SELECT s.id_siswa, s.nama_siswa, r.nomor_absen, a.id_absensi, a.status_kehadiran AS status
+            "SELECT s.id_siswa, s.nama_siswa, r.nomor_absen, a.id_absensi, a.status_kehadiran AS status, a.semester
              FROM riwayat_kelas r
              JOIN data_siswa s ON s.id_siswa = r.id_siswa AND s.status_siswa = 'aktif'
              LEFT JOIN absensi_siswa a ON a.id_siswa = s.id_siswa AND a.tanggal_absen = ? AND a.id_kelas = r.id_kelas
@@ -39,7 +36,7 @@ final class AbsensiSiswaRepository
         }, $st->fetchAll());
     }
 
-    /** @param int[] $idSiswa @return int[] id siswa yang SUDAH punya absensi pada tanggal ini */
+    /** @param int[] $idSiswa @return int[] */
     public function sudahAda(array $idSiswa, string $tanggal): array
     {
         if (!$idSiswa) {
@@ -66,7 +63,7 @@ final class AbsensiSiswaRepository
     public function cari(int $id, int $idKelas, int $idTahun): ?array
     {
         $st = $this->db->prepare(
-            'SELECT id_absensi, id_siswa, tanggal_absen, status_kehadiran AS status FROM absensi_siswa
+            'SELECT id_absensi, id_siswa, tanggal_absen, status_kehadiran AS status, semester FROM absensi_siswa
              WHERE id_absensi = ? AND id_kelas = ? AND id_tahun_ajaran = ?'
         );
         $st->execute([$id, $idKelas, $idTahun]);
@@ -79,17 +76,22 @@ final class AbsensiSiswaRepository
         return $r;
     }
 
+    /** Status kehadiran satu siswa pada tanggal tertentu (untuk status hari ini di Home Mobile Wali). */
+    public function statusSiswaTanggal(int $idSiswa, string $tanggal): ?string
+    {
+        $st = $this->db->prepare('SELECT status_kehadiran FROM absensi_siswa WHERE id_siswa = ? AND tanggal_absen = ? LIMIT 1');
+        $st->execute([$idSiswa, $tanggal]);
+        $v = $st->fetchColumn();
+        return $v === false ? null : (string) $v;
+    }
+
     public function ubahStatus(int $id, string $status): void
     {
         $st = $this->db->prepare('UPDATE absensi_siswa SET status_kehadiran = ? WHERE id_absensi = ?');
         $st->execute([$status, $id]);
     }
 
-    /**
-     * Absensi satu siswa untuk Wali (read-only), tahun ajaran tertentu. Filter opsional: semester dan/atau bulan.
-     * @param ?string $bulan "YYYY-MM"
-     * @return array<int, array{tanggal:string, status:string, semester:string}>
-     */
+    /** Absensi satu siswa untuk Wali (read-only), tahun ajaran tertentu. */
     public function untukSiswa(int $idSiswa, int $idTahun, ?string $semester, ?string $bulan): array
     {
         $sql = 'SELECT tanggal_absen AS tanggal, status_kehadiran AS status, semester FROM absensi_siswa

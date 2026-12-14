@@ -1,6 +1,5 @@
 /*
- * SI-KESA PWA Guru: laporan semester kelas sendiri (TANPA DOM). Bergantung pada apiClient.js.
- * Hanya tahun ajaran AKTIF (id dari profil.me().tahun_ajaran.id_tahun_ajaran); selain itu server membalas 403.
+ * SI-KESA PWA Guru: laporan semester (Wali Kelas maupun Guru Mapel; tahun ajaran aktif, boleh pilih ganjil/genap).
  */
 (function (global) {
   'use strict';
@@ -13,21 +12,31 @@
     return null;
   }
 
-  /** Pratinjau JSON: { meta, kelas: [{ absensi: [...], nilai: [...] }] }. p: { semester, tahunAjaran }. */
   function preview(p) {
     var e = periksa(p);
     if (e) return Promise.reject(e);
-    return api.get('/api/guru/laporan', { semester: p.semester, tahun_ajaran: p.tahunAjaran, siswa: p.idSiswa || undefined, mapel: p.idMapel || undefined });
+    return api.get('/api/guru/laporan', {
+      semester: p.semester,
+      tahun_ajaran: p.tahunAjaran,
+      kelas: p.idKelas || undefined,
+      siswa: p.idSiswa || undefined,
+      mapel: p.idMapel || undefined
+    });
   }
 
-  /** Unduh XLSX => { blob, namaFile }. p: { semester, tahunAjaran, jenis?: 'absensi'|'nilai'|'semua' }. */
   function unduh(p) {
     var e = periksa(p);
     if (e) return Promise.reject(e);
-    return api.unduh('/api/guru/laporan/excel', { semester: p.semester, tahun_ajaran: p.tahunAjaran, jenis: p.jenis, siswa: p.idSiswa || undefined, mapel: p.idMapel || undefined });
+    return api.unduh('/api/guru/laporan/excel', {
+      semester: p.semester,
+      tahun_ajaran: p.tahunAjaran,
+      jenis: p.jenis,
+      kelas: p.idKelas || undefined,
+      siswa: p.idSiswa || undefined,
+      mapel: p.idMapel || undefined
+    });
   }
 
-  /** Unduh lalu langsung disimpan oleh browser. Mengembalikan nama berkas. */
   function unduhDanSimpan(p) {
     return unduh(p).then(function (r) { api.simpanBlob(r.blob, r.namaFile); return r.namaFile; });
   }

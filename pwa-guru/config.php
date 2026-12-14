@@ -69,10 +69,25 @@ function sk_routes(): array
     ];
 }
 
-/** URL halaman, mis. sk_url('absensi') => /si-kesa/pwa-guru/index.php?hal=absensi */
-function sk_url(string $hal = 'dashboard'): string
+/** URL halaman bersih, mis. sk_url('absensi') => /si-kesa/pwa-guru/absensi */
+function sk_url(string $hal = 'dashboard', array $params = []): string
 {
-    return sk_cfg()['base'] . '/index.php?hal=' . rawurlencode($hal);
+    $base = rtrim((string) sk_cfg()['base'], '/');
+    $url  = $base . '/' . rawurlencode(ltrim($hal, '/'));
+    if ($params !== []) {
+        $url .= '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    }
+    return $url;
+}
+
+/** URL aset dengan ?v=filemtime agar browser & Service Worker selalu memuat versi terbaru. */
+function sk_asset(string $path): string
+{
+    $tanpaQuery = explode('?', $path, 2)[0];
+    $clean = ltrim($tanpaQuery, '/');
+    $file  = __DIR__ . '/' . $clean;
+    $v     = is_file($file) ? ('?v=' . filemtime($file)) : '';
+    return rtrim((string) sk_cfg()['base'], '/') . '/' . $clean . $v;
 }
 
 function sk_e($t): string

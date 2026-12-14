@@ -11,7 +11,7 @@ use App\Services\NilaiService;
 
 final class NilaiController
 {
-    /** GET /api/guru/nilai?id_mapel=&semester=&id_siswa= (semua opsional) */
+    /** GET /api/guru/nilai?id_kelas=&id_mapel=&semester=&id_siswa= (semua opsional) */
     public function index(Request $req): void
     {
         $semester = $req->query('semester');
@@ -19,11 +19,12 @@ final class NilaiController
             throw HttpException::badRequest('Parameter semester harus ganjil atau genap.');
         }
         $filter = [
+            'id_kelas' => Pagination::angka($req, 'id_kelas'),
             'id_mapel' => Pagination::angka($req, 'id_mapel'),
             'id_siswa' => Pagination::angka($req, 'id_siswa'),
             'semester' => ($semester === null || $semester === '') ? null : (string) $semester,
         ];
-        ResponseHelper::success('OK', (new NilaiService())->daftar($req->get('guru'), $filter, Pagination::dari($req, 100)));
+        ResponseHelper::success('OK', (new NilaiService())->daftar($req->get('guru'), $filter, Pagination::dari($req, 200, 500)));
     }
 
     public function show(Request $req): void

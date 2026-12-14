@@ -31,6 +31,16 @@ final class RiwayatKelasController
         ResponseHelper::created('Siswa berhasil ditempatkan.', (new RiwayatKelasService())->buat($req->json()));
     }
 
+    /** POST /api/admin/riwayat-kelas/massal { id_kelas, id_siswa_list: [...], otomatis_absen?: bool } */
+    public function storeMassal(Request $req): void
+    {
+        $h = (new RiwayatKelasService())->buatMassal($req->json());
+        ResponseHelper::created(
+            $h['berhasil'] . ' dari ' . $h['total'] . ' siswa berhasil ditempatkan ke kelas ' . $h['nama_kelas'] . '.',
+            $h
+        );
+    }
+
     public function update(Request $req): void
     {
         ResponseHelper::success('Nomor absen diperbarui.', (new RiwayatKelasService())->ubah($req->id(), $req->json()));
