@@ -13,8 +13,8 @@ use App\Repositories\RiwayatKelasRepository;
 use App\Validators\AbsensiValidator;
 
 /**
- * Absensi harian kelas sendiri. id_kelas, id_tahun_ajaran, semester (dari semester_aktif), dan id_guru diisi SERVER
- * dari konteks Guru ($g), bukan dari input (FR-ABS-08).
+ * Absensi harian kelas sendiri. id_kelas, id_tahun_ajaran, semester (dari semester_aktif), dan id_guru diisi SERVER.
+ * Koreksi hanya diperbolehkan untuk absensi pada semester yang sedang berjalan (Poin 6).
  */
 final class AbsensiService
 {
@@ -34,81 +34,93 @@ final class AbsensiService
     }
 
     /** Daftar siswa aktif + status absensi pada tanggal ini, beserta status kelas (sudah/belum/libur). */
-    public function lihat(array $g, string $tanggal): array // $g = konteks aman dari GuruMiddleware
+    public function lihat(array $g, string $tanggal): array
     {
+        $items = $this->repo->untukTanggal((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], $tanggal);
+        $semAktif = (string) ($g['semester'] ?? '');
+        $terkunci = false;
+        foreach ($items as $it) {
+            if ($it['id_absensi'] !== null && ($it['semester'] ?? null) !== null && $it['semester'] !== $semAktif) {
+                $terkunci = true;
+                break;
+            }
+        }
         return [
-            'tanggal'      => $tanggal, // Tanggal yang diminta
-            'status_kelas' => $this->dasbor->statusKelas((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], $tanggal), // sudah / belum / libur
-            'items'        => $this->repo->untukTanggal((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], $tanggal), // Daftar siswa + statusnya
+            'tanggal'         => $tanggal,
+            'semester_aktif'  => $semAktif,
+            'terkunci'        => $terkunci,
+            'status_kelas'    => $this->dasbor->statusKelas((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], $tanggal),
+            'items'           => $items,
         ];
     }
 
-    /**
-     * Simpan batch dalam satu transaksi. Ditolak seluruhnya (422) bila tanggal hari Minggu atau hari libur kelas,
-     * atau ada siswa yang bukan siswa aktif kelas ini. Satu siswa hanya satu catatan per tanggal (409 bila sudah ada;
-     * untuk memperbaiki gunakan PUT). Sabtu adalah hari efektif.
-     */
-    public function simpan(array $g, array $in): array // Simpan absensi batch baru
+    public function simpan(array $g, array $in): array
     {
-        $v = new Validasi($in); // Mulai validator input JSON
-        [$tanggal, $items] = AbsensiValidator::batch($v, $in); // Validasi tanggal & daftar items (maks 100 siswa)
-        $v->selesai(); // Jika ada error validasi -> lempar 422
+        $v = new Validasi($in);
+        [$tanggal, $items] = AbsensiValidator::batch($v, $in);
+        $v->selesai();
 
-        $this->periksaHariEfektif((int) $g['id_kelas'], (string) $tanggal); // Tolak 422 jika hari Minggu atau hari libur
-        $ids = array_column($items, 'id_siswa'); // Kumpulkan semua id_siswa dari input
-        $this->periksaSiswa($g, $ids); // Tolak 422 jika ada siswa yang bukan siswa aktif kelas Guru ini
+        $this->periksaHariEfektif((int) $g['id_kelas'], (string) $tanggal);
+        $ids = array_column($items, 'id_siswa');
+        $this->periksaSiswa($g, $ids);
 
-        $sudah = $this->repo->sudahAda($ids, (string) $tanggal); // Cek apakah ada siswa yg sudah pernah diabsen di tanggal ini
-        if ($sudah) { // Jika sudah ada -> tolak seluruh batch dengan 409 Conflict (koreksi wajib pakai PUT)
+        $sudah = $this->repo->sudahAda($ids, (string) $tanggal);
+        if ($sudah) {
             throw HttpException::conflict(
                 'Absensi tanggal ' . $tanggal . ' sudah tercatat untuk siswa: ' . implode(', ', $sudah) . '. Gunakan perbaikan (PUT) untuk mengubahnya.',
                 ['id_siswa' => $sudah]
             );
         }
 
-        Database::transaksi(function () use ($g, $tanggal, $items): void { // 1 transaksi All-or-Nothing (commit semua atau rollback semua)
-            $this->repo->buatBanyak((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], (string) $g['semester'], (int) $g['id_guru'], (string) $tanggal, $items); // 1. Insert ke absensi_siswa
-            $this->jurnal->tandaiSudah((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], (string) $tanggal); // 2. Tandai jurnal_absen_kelas = sudah
+        Database::transaksi(function () use ($g, $tanggal, $items): void {
+            $this->repo->buatBanyak((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], (string) $g['semester'], (int) $g['id_guru'], (string) $tanggal, $items);
+            $this->jurnal->tandaiSudah((int) $g['id_kelas'], (int) $g['id_tahun_ajaran'], (string) $tanggal);
         });
 
-        return ['tanggal' => $tanggal, 'jumlah' => count($items), 'status_kelas' => 'sudah']; // Kembalikan ringkasan
+        return ['tanggal' => $tanggal, 'jumlah' => count($items), 'status_kelas' => 'sudah'];
     }
 
-    /** Perbaiki status kehadiran satu catatan milik kelas sendiri. */
-    public function koreksi(array $g, int $id, array $in): array // Koreksi status 1 siswa lewat PUT
+    /** Perbaiki status kehadiran satu catatan milik kelas sendiri (hanya semester berjalan). */
+    public function koreksi(array $g, int $id, array $in): array
     {
-        $a = $this->repo->cari($id, (int) $g['id_kelas'], (int) $g['id_tahun_ajaran']) // Cari absensi milik kelas & tahun ajaran Guru sendiri
-            ?? throw HttpException::notFound('Data absensi tidak ditemukan.'); // Jika bukan milik kelasnya -> 404
+        $a = $this->repo->cari($id, (int) $g['id_kelas'], (int) $g['id_tahun_ajaran'])
+            ?? throw HttpException::notFound('Data absensi tidak ditemukan.');
+
+        if (($a['semester'] ?? null) !== null && $a['semester'] !== (string) $g['semester']) {
+            throw HttpException::unprocessable(
+                'Perubahan absensi hanya diperbolehkan untuk semester yang sedang berjalan (Semester ' . ucfirst((string) $g['semester']) . ').',
+                ['semester' => 'Data absensi berasal dari semester sebelumnya.']
+            );
+        }
 
         $v = new Validasi($in);
-        $status = AbsensiValidator::status($v); // Validasi status (hadir/sakit/izin/alpa)
-        $v->selesai(); // Lempar 422 jika invalid
+        $status = AbsensiValidator::status($v);
+        $v->selesai();
 
-        $this->periksaSiswa($g, [$a['id_siswa']]); // Pastikan siswa masih berstatus aktif di kelas ini
-        $this->repo->ubahStatus($id, (string) $status); // Update status di DB
+        $this->periksaSiswa($g, [$a['id_siswa']]);
+        $this->repo->ubahStatus($id, (string) $status);
 
-        $a['status'] = $status; // Perbarui nilai status untuk respons JSON
+        $a['status'] = $status;
         return $a;
     }
 
-    private function periksaHariEfektif(int $idKelas, string $tanggal): void // Cek Minggu & tabel hari_libur
+    private function periksaHariEfektif(int $idKelas, string $tanggal): void
     {
-        if ((new \DateTimeImmutable($tanggal))->format('N') === '7') { // Format 'N': 1=Senin ... 6=Sabtu (efektif), 7=Minggu (libur)
+        if ((new \DateTimeImmutable($tanggal))->format('N') === '7') {
             throw HttpException::unprocessable('Hari Minggu bukan hari efektif; absensi tidak dapat dicatat.', ['tanggal' => 'Hari Minggu.']);
         }
-        $libur = $this->libur->liburUntukKelas($tanggal, $idKelas); // Cek hari libur umum maupun khusus kelas ini
-        if ($libur !== null) { // Jika tanggal tercatat libur
+        $libur = $this->libur->liburUntukKelas($tanggal, $idKelas);
+        if ($libur !== null) {
             $ket = ($libur['keterangan'] ?? '') !== '' ? ' (' . $libur['keterangan'] . ')' : '';
             throw HttpException::unprocessable('Tanggal ini hari libur' . $ket . '; absensi tidak dapat dicatat.', ['tanggal' => 'Hari libur.']);
         }
     }
 
-    /** Hanya siswa AKTIF di kelas Guru ini yang boleh diabsen (SRS-ABS-12). */
-    private function periksaSiswa(array $g, array $ids): void // Pagar keamanan anti siswa kelas lain / siswa non-aktif
+    private function periksaSiswa(array $g, array $ids): void
     {
-        $boleh = array_column($this->riwayat->siswaAktifKelas((int) $g['id_kelas'], (int) $g['id_tahun_ajaran']), 'id_siswa'); // Daftar id siswa sah di kelas ini
-        $tolak = array_values(array_diff($ids, $boleh)); // Cari id siswa dari input yang tidak ada di daftar sah
-        if ($tolak) { // Jika ada 1 saja siswa tidak sah -> tolak seluruhnya (422)
+        $boleh = array_column($this->riwayat->siswaAktifKelas((int) $g['id_kelas'], (int) $g['id_tahun_ajaran']), 'id_siswa');
+        $tolak = array_values(array_diff($ids, $boleh));
+        if ($tolak) {
             throw HttpException::unprocessable(
                 'Sebagian siswa bukan siswa aktif di kelas Anda.',
                 ['id_siswa' => 'Tidak valid: ' . implode(', ', $tolak)]

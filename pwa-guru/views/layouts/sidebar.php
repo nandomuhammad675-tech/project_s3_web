@@ -3,19 +3,19 @@
 require_once __DIR__ . '/../../config.php';
 $active_menu = $active_menu ?? 'beranda';
 
-$nav = [ // Daftar, teks, & urutan menu sidebar PWA Guru (ubah di sini untuk live edit menu!)
-    ['label' => 'Utama', 'items' => [ // Kelompok 1: operasional harian guru
+$nav = [
+    ['label' => 'Utama', 'items' => [
         ['key' => 'beranda', 'label' => 'Beranda', 'icon' => 'home',         'href' => 'dashboard'],
         ['key' => 'absensi', 'label' => 'Absensi', 'icon' => 'check-square', 'href' => 'absensi'],
         ['key' => 'nilai',   'label' => 'Nilai',   'icon' => 'book-open',    'href' => 'nilai'],
         ['key' => 'jadwal',  'label' => 'Jadwal',  'icon' => 'calendar',     'href' => 'jadwal'],
     ]],
-    ['label' => 'Kelas', 'items' => [ // Kelompok 2: pengelolaan kelas & laporan
+    ['label' => 'Kelas', 'items' => [
         ['key' => 'piket',    'label' => 'Piket',        'icon' => 'clipboard', 'href' => 'piket'],
         ['key' => 'disiplin', 'label' => 'Kedisiplinan', 'icon' => 'shield',    'href' => 'disiplin'],
         ['key' => 'laporan',  'label' => 'Laporan',      'icon' => 'file',      'href' => 'laporan'],
     ]],
-    ['label' => 'Akun & Pengaturan', 'items' => [ // Kelompok 3: profil & tombol logout
+    ['label' => 'Akun & Pengaturan', 'items' => [
         ['key' => 'profil',   'label' => 'Akun Saya', 'icon' => 'user-cog', 'href' => 'profil'],
         ['key' => '__logout', 'label' => 'Keluar',    'icon' => 'logout',   'action' => 'logout'],
     ]],
@@ -62,7 +62,7 @@ $icon = fn(string $n) => '<svg class="ico" aria-hidden="true"><use href="#gi-' .
             $active = $item['key'] === 'profil'
                 ? in_array($active_menu, ['profil', 'akun'], true)
                 : $active_menu === $item['key']; ?>
-          <a class="nav-item<?= $active ? ' is-active' : '' ?>" href="<?= sk_url($item['href']) ?>" <?= $active ? 'aria-current="page"' : '' ?>>
+          <a class="nav-item<?= $active ? ' is-active' : '' ?>" data-menu-key="<?= sk_e($item['key']) ?>" href="<?= sk_url($item['href']) ?>" <?= $active ? 'aria-current="page"' : '' ?>>
             <?= $icon($item['icon']) ?><span class="nav-item__text"><?= sk_e($item['label']) ?></span>
           </a>
         <?php endif; ?>

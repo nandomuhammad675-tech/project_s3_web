@@ -37,37 +37,37 @@ final class KenaikanKelasService
 
     // ------------------------------------------------------------------ proses
 
-    public function jalankan(int $idUser, array $in): array // POST /api/admin/kenaikan-kelas (seluruh proses dalam 1 transaksi DB!)
+    public function jalankan(int $idUser, array $in): array
     {
         $v = new Validasi($in);
-        $idTujuan = $v->bilangan('id_tahun_ajaran_tujuan', 'Tahun ajaran tujuan', true, 1, 65535); // Wajib ID tahun ajaran baru
-        $peta6    = $this->bacaPenempatan($v, $in, 'penempatan_tingkat_6');          // Opsional: pemetaan kelas 5->6 bila kelas 6 ada 2 rombel
-        $petaBaru = $this->bacaPenempatan($v, $in, 'penempatan_siswa_baru') ?? []; // Pemetaan siswa baru ke kelas 1
-        $v->selesai(); // Tolak 422 jika format input salah
+        $idTujuan = $v->bilangan('id_tahun_ajaran_tujuan', 'Tahun ajaran tujuan', true, 1, 65535);
+        $peta6    = $this->bacaPenempatan($v, $in, 'penempatan_tingkat_6');          // null = tidak dikirim
+        $petaBaru = $this->bacaPenempatan($v, $in, 'penempatan_siswa_baru') ?? [];
+        $v->selesai();
 
-        $asal = $this->tahunRepo->aktif() // Tahun ajaran asal = tahun yang sedang aktif sekarang
+        $asal = $this->tahunRepo->aktif()
             ?? throw HttpException::unprocessable('Belum ada tahun ajaran aktif sebagai tahun asal.');
-        $tujuan = $this->tahunRepo->cari((int) $idTujuan) // Cari tahun ajaran tujuan di DB
+        $tujuan = $this->tahunRepo->cari((int) $idTujuan)
             ?? throw HttpException::unprocessable('Tahun ajaran tujuan tidak ditemukan.', ['id_tahun_ajaran_tujuan' => 'Tidak ditemukan.']);
-        if ($tujuan->statusAktif) { // Tahun tujuan tidak boleh sama dengan tahun yang sedang aktif
+        if ($tujuan->statusAktif) {
             throw HttpException::unprocessable('Tahun ajaran tujuan tidak boleh tahun ajaran yang sedang aktif.', ['id_tahun_ajaran_tujuan' => 'Sedang aktif.']);
         }
 
-        return (array) Database::transaksi(fn() => $this->proses($idUser, $asal, $tujuan, $peta6, $petaBaru)); // Bungkus 1 transaksi All-or-Nothing (commit/rollback)
+        return (array) Database::transaksi(fn() => $this->proses($idUser, $asal, $tujuan, $peta6, $petaBaru));
     }
 
     private function proses(int $idUser, TahunAjaran $asal, TahunAjaran $tujuan, ?array $peta6, array $petaBaru): array
     {
-        $this->log->kunciTahun($tujuan->idTahunAjaran); // Lock baris tahun tujuan di DB (cegah double-submit bersamaan)
-        if ($this->log->adaUntukTahun($tujuan->idTahunAjaran)) { // Cegah kenaikan kelas dijalankan 2 kali ke tahun yang sama
+        $this->log->kunciTahun($tujuan->idTahunAjaran);
+        if ($this->log->adaUntukTahun($tujuan->idTahunAjaran)) {
             throw HttpException::unprocessable('Kenaikan kelas ke tahun ajaran ini sudah pernah dijalankan.');
         }
 
-        // ---- PEMERIKSAAN AWAL: 1 saja gagal -> lempar 422, NOL data berubah (rollback otomatis)
-        $kelas = $this->repo->kelasTahun($tujuan->idTahunAjaran); // Ambil semua rombel di tahun ajaran tujuan
-        $this->periksaStruktur($kelas); // Cek rombel tingkat 1-6 lengkap & semua punya wali kelas berstatus aktif
+        // ---- pemeriksaan awal: salah satu gagal => seluruh proses ditolak, belum ada data yang berubah
+        $kelas = $this->repo->kelasTahun($tujuan->idTahunAjaran);
+        $this->periksaStruktur($kelas);
 
-        $tanpa = $this->repo->siswaAktifTanpaPenempatan($asal->idTahunAjaran); // Pastikan semua siswa aktif tahun asal sudah punya kelas
+        $tanpa = $this->repo->siswaAktifTanpaPenempatan($asal->idTahunAjaran);
         if ($tanpa) {
             throw HttpException::unprocessable(
                 'Ada siswa aktif tanpa penempatan kelas pada tahun ajaran asal. Tempatkan siswa tersebut terlebih dahulu.',
@@ -75,15 +75,15 @@ final class KenaikanKelasService
             );
         }
 
-        $perTingkat = []; // Kelompokkan kelas tujuan berdasarkan tingkat (1..6)
+        $perTingkat = [];
         foreach ($kelas as $k) {
             $perTingkat[$k['tingkat_kelas']][] = $k;
         }
-        $siswaAsal = $this->repo->siswaAktifPada($asal->idTahunAjaran); // Ambil seluruh siswa aktif tahun asal
-        $peta6Final = $this->petakanTingkat5($perTingkat[6], $siswaAsal, $peta6); // Validasi pemetaan siswa kelas 5 ke kelas 6
-        $this->periksaSiswaBaru($petaBaru, $kelas); // Validasi penempatan siswa baru
+        $siswaAsal = $this->repo->siswaAktifPada($asal->idTahunAjaran);
+        $peta6Final = $this->petakanTingkat5($perTingkat[6], $siswaAsal, $peta6);
+        $this->periksaSiswaBaru($petaBaru, $kelas);
 
-        // ---- EKSEKUSI (baru jalan jika SEMUA pemeriksaan di atas lolos): naik (1-5), lulus (6), masuk (baru) -> catat log_promosi_siswa
+        // ---- eksekusi
         $ringkas = ['naik' => 0, 'lulus' => 0, 'masuk' => 0];
         $perKelas = [];
         $idAsal = $asal->idTahunAjaran;

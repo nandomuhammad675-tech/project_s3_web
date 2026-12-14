@@ -9,6 +9,11 @@ define('SIKESA_BOOTSTRAP_LOADED', true);
 
 date_default_timezone_set('Asia/Jakarta');
 
+/** Folder web publik (berisi index.php dan assets/): ../public (pengembangan) atau induk _app/ (hosting). */
+if (!defined('SIKESA_PUBLIC')) {
+    define('SIKESA_PUBLIC', is_dir(__DIR__ . '/../public') ? __DIR__ . '/../public' : dirname(__DIR__, 2));
+}
+
 /** URL dasar folder public/ (tempat folder assets berada), dihitung dari document root. */
 function base_url(string $path = ''): string
 {
@@ -16,7 +21,7 @@ function base_url(string $path = ''): string
     if ($base === null) {
         $base = '';
         $root = rtrim(str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: ''), '/');
-        $pub  = realpath(__DIR__ . '/../public');
+        $pub  = realpath(SIKESA_PUBLIC);
         if ($pub) {
             $pub = str_replace('\\', '/', $pub);
             if ($root !== '' && stripos($pub, $root) === 0) {
@@ -31,13 +36,13 @@ function base_url(string $path = ''): string
 }
 
 /** URL file di public/assets (+ ?v=waktu-ubah supaya cache browser ikut diperbarui). */
-function asset(string $path): string // Bangun URL CSS/JS/gambar + cache-busting otomatis (?v=timestamp)
+function asset(string $path): string
 {
-    $file = __DIR__ . '/../public/assets/' . ltrim($path, '/'); // Cek lokasi file fisik di folder public/assets/
-    return base_url('assets/' . ltrim($path, '/')) . (is_file($file) ? '?v=' . filemtime($file) : ''); // Tambah ?v= agar browser langsung muat CSS baru
+    $file = SIKESA_PUBLIC . '/assets/' . ltrim($path, '/');
+    return base_url('assets/' . ltrim($path, '/')) . (is_file($file) ? '?v=' . filemtime($file) : '');
 }
 
-function esc($text): string // ANTI-XSS: ubah karakter berbahaya (<, >, ", ') jadi entitas HTML aman sebelum ditampilkan
+function esc($text): string
 {
     return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
 }
@@ -46,37 +51,37 @@ function esc($text): string // ANTI-XSS: ubah karakter berbahaya (<, >, ", ') ja
  * SATU-SATUNYA peta halaman. kunci menu => nilai ?page= (= nama folder di views/).
  * Navbar, footer, dan semua tautan memakai page_url(kunci); jangan menulis alamat halaman di tempat lain.
  */
-function page_map(): array // Peta resmi kunci menu -> nama folder di website/views/
+function page_map(): array
 {
     return [
-        'home'    => '', // Beranda (tanpa ?page=)
-        'profil'  => 'guru', // Menu Profil -> views/guru/index.php
-        'berita'  => 'kegiatan', // Menu Berita -> views/kegiatan/index.php
-        'program' => 'program-pembiasaan', // Menu Program -> views/program-pembiasaan/index.php
-        'ekstra'  => 'ekstrakurikuler', // Menu Ekstra -> views/ekstrakurikuler/index.php
-        'galeri'  => 'galeri', // Menu Galeri -> views/galeri/index.php
-        'mading'  => 'mading', // Menu Mading -> views/mading/index.php
-        'kontak'  => 'kontak', // Menu Hubungi Kami -> views/kontak/index.php
-        'ppdb'    => 'ppdb', // Tombol Daftar PPDB -> views/ppdb/index.php
+        'home'    => '',
+        'profil'  => 'guru',
+        'berita'  => 'kegiatan',
+        'program' => 'program-pembiasaan',
+        'ekstra'  => 'ekstrakurikuler',
+        'galeri'  => 'galeri',
+        'mading'  => 'mading',
+        'kontak'  => 'kontak',
+        'ppdb'    => 'ppdb',
     ];
 }
 
 /** Alamat yang mungkin diketik/ditautkan orang -> nama folder sebenarnya (dialihkan 301 oleh router). */
-function page_alias(): array // Alias URL singkat -> nama folder resmi
+function page_alias(): array
 {
     return ['profil' => 'guru', 'berita' => 'kegiatan', 'program' => 'program-pembiasaan', 'ekstra' => 'ekstrakurikuler'];
 }
 
 /** page_url('berita') -> .../?page=kegiatan ; page_url('berita', ['hal' => 2], 'berita') -> .../?page=kegiatan&hal=2#berita */
-function page_url(string $key, array $params = [], string $anchor = ''): string // Generator link antar halaman website
+function page_url(string $key, array $params = [], string $anchor = ''): string
 {
-    $page = page_map()[$key] ?? ''; // Cari nama folder dari page_map()
-    $q = ($page !== '' ? ['page' => $page] : []) + $params; // Gabung ?page= dengan parameter tambahan (mis. hal, slug)
+    $page = page_map()[$key] ?? '';
+    $q = ($page !== '' ? ['page' => $page] : []) + $params;
     return base_url('') . ($q ? '?' . http_build_query($q, '', '&', PHP_QUERY_RFC3986) : '') . ($anchor !== '' ? '#' . $anchor : '');
 }
 
 /** 2026-10-05 -> "5 Oktober 2026" (format tampilan Indonesia). */
-function tanggal_id(?string $ymd): string // Ubah format tanggal MySQL YYYY-MM-DD jadi format Indonesia
+function tanggal_id(?string $ymd): string
 {
     static $bulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     $t = $ymd ? strtotime($ymd) : false;
@@ -93,25 +98,59 @@ function tanggal_id(?string $ymd): string // Ubah format tanggal MySQL YYYY-MM-D
  *
  * Opsi: title, current (menu aktif), css / js (nama berkas, atau daftar nama, di assets/css/pages & assets/js), description.
  */
-function layout_start(array $opt = []): void // Mulai tampung HTML isi halaman ke output buffer
+function layout_start(array $opt = []): void
 {
-    $GLOBALS['__layout'] = $opt; // Simpan judul, menu aktif, CSS & JS khusus halaman
-    ob_start(); // Mulai rekam output HTML (<main>...</main>)
+    $GLOBALS['__layout'] = $opt;
+    ob_start();
 }
 
-function layout_end(): void // Selesai rekam HTML lalu bungkus dengan kerangka views/layouts/main.php
+function layout_end(): void
 {
-    $content = (string) ob_get_clean(); // Ambil seluruh isi HTML yang tadi direkam
-    $opt     = $GLOBALS['__layout'] ?? []; // Ambil opsi halaman
-    require __DIR__ . '/../views/layouts/main.php'; // Render halaman utuh (head + navbar + $content + footer)
+    $content = (string) ob_get_clean();
+    $opt     = $GLOBALS['__layout'] ?? [];
+    require __DIR__ . '/../views/layouts/main.php';
 }
 
 
-/** Data kontak statis sekolah (satu sumber: footer + halaman Hubungi Kami). */
+/** Data identitas & kontak sekolah: dinamis dari API (/api/public/pengaturan), fallback ke partials/site-info.php bila API tidak terjangkau. */
 function site_info(): array
 {
     static $info = null;
-    return $info ??= require __DIR__ . '/../views/partials/site-info.php';
+    if ($info !== null) { return $info; }
+    $base = require __DIR__ . '/../views/partials/site-info.php';
+    $base += [
+        'nama'      => 'SD Negeri Kedungsari 1',
+        'tagline'   => 'Cerdas • Kreatif • Beriman • Berwawasan Lingkungan dan Inovatif',
+        'deskripsi' => 'Situs resmi SD Negeri Kedungsari 1 untuk informasi akademik dan kegiatan sekolah.',
+        'youtube'   => '',
+        'tiktok'    => '',
+    ];
+    require_once __DIR__ . '/api.php';
+    $p = sikesa_pengaturan();
+    if (is_array($p)) {
+        $map = [
+            'nama'      => 'sekolah_nama',
+            'tagline'   => 'sekolah_tagline',
+            'deskripsi' => 'sekolah_deskripsi',
+            'alamat'    => 'kontak_alamat',
+            'telepon'   => 'kontak_telepon',
+            'whatsapp'  => 'kontak_whatsapp',
+            'email'     => 'kontak_email',
+            'jam'       => 'kontak_jam_layanan',
+            'instagram' => 'sosmed_instagram',
+            'facebook'  => 'sosmed_facebook',
+            'youtube'   => 'sosmed_youtube',
+            'tiktok'    => 'sosmed_tiktok',
+            'peta'      => 'kontak_peta_embed',
+            'peta_link' => 'kontak_peta_link',
+        ];
+        foreach ($map as $lokal => $kunci) {
+            if (array_key_exists($kunci, $p)) {
+                $base[$lokal] = trim((string) ($p[$kunci] ?? ''));
+            }
+        }
+    }
+    return $info = $base;
 }
 
 /** Kotak keadaan "gagal memuat" (ada tombol Coba Lagi). */
@@ -174,7 +213,7 @@ function ui_hero(string $judul, string $sub = '', ?string $bg = null): void
 function ui_hero_slides(string $kecil, array $judul, $tag = '', array $tombol = [], ?array $foto = null, bool $tengah = false, array $tombol2 = []): void
 {
     $imgs = array_values(array_filter($foto ?? hero_foto_bawaan(), function ($f) {
-        return is_file(__DIR__ . '/../public/assets/' . $f);
+        return is_file(SIKESA_PUBLIC . '/assets/' . $f);
     }));
     if (!$imgs) { $imgs = ['img/home.jpg']; }
 

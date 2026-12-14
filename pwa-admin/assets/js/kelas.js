@@ -1,4 +1,3 @@
-// Modul CRUD Data Master Kelas: kelola rombel per tahun ajaran, wali kelas, dan panel cek aturan rombel.
 /* SI-KESA PWA Admin | Data Master: Kelas (dokumen 01 bagian 3.4.3)
  * Tabel: Tahun Ajaran, Nama Kelas, Tingkat, Wali Kelas, Jumlah Siswa, Aksi. Filter: tahun ajaran.
  * Aturan rombel dijaga server; panel di kanan hanya membantu menjelaskan:
@@ -6,7 +5,6 @@
 (function () {
   'use strict';
 
-  // Inisialisasi klien API & endpoint; hentikan jika admin belum login (token tidak ada).
   var Api = window.SikesaApi;
   var CFG = window.SIKESA;
   var E = CFG.endpoints;
@@ -78,7 +76,6 @@
   function itemUrl(id) { return E.kelas + '/' + encodeURIComponent(id); }
 
   /* ---------- data ---------- */
-  // State data utama: daftar tahun ajaran, guru (calon wali kelas), dan seluruh data kelas.
   var tahunList = [], guruList = [], all = [];
 
   function normTA(r) {
@@ -90,6 +87,7 @@
     return {
       id: String(pick(r, GURU_KEYS.id, '')),
       nama: str(pick(r, GURU_KEYS.nama, '')),
+      tipe: str(pick(r, ['tipe_guru'], 'guru_kelas')),
       aktif: a === null ? true : flag(a)   /* bila server tidak mengirim status, anggap aktif */
     };
   }
@@ -118,7 +116,6 @@
     return null;
   }
 
-  // Memanggil API GET semua halaman paginasi untuk mengumpulkan seluruh baris data.
   function fetchAll(path) {
     return Api.get(path).then(function (res) {
       var rows = toList(res);
@@ -140,7 +137,6 @@
       elRombel = $('kl-rombel'), elRombelYear = $('kl-rombel-year'),
       elRombelBadge = $('kl-rombel-badge'), elRombelList = $('kl-rombel-list');
 
-  // State tampilan: kata pencarian, filter tahun ajaran, urutan kolom, halaman aktif, dan status muat.
   var query = '', tahunFilter = '', sort = null, page = 1, loadState = 'loading';
 
   function defaultTahun() {
@@ -157,7 +153,6 @@
   }
 
   /* ---------- muat data ---------- */
-  // Muat data tahun ajaran, kelas, dan guru via API GET paralel lalu render tabel.
   function load(silent) {
     if (!silent) { loadState = 'loading'; render(); }
     /* Tahun ajaran dan kelas wajib; guru hanya untuk pilihan wali (gagal tidak memblokir). */
@@ -189,7 +184,6 @@
     if (typeof x === 'number' && typeof y === 'number') return x - y;
     return String(x).localeCompare(String(y), 'id', { sensitivity: 'base', numeric: true });
   }
-  // Saring daftar kelas berdasarkan tahun ajaran & pencarian, lalu urutkan (bawaan: tingkat lalu nama).
   function filtered() {
     var q = query.trim().toLowerCase();
     var rows = all.filter(function (r) {
@@ -212,7 +206,6 @@
     return esc(r.wali);
   }
 
-  // Render tabel kelas, status loading/error/kosong, panel rombel, dan paginasi.
   function render(errMsg) {
     var i;
     Array.prototype.forEach.call(elTable.querySelectorAll('.th-sort'), function (b) {
@@ -289,7 +282,6 @@
   }
 
   /* ---------- panel kelengkapan rombel (tahun ajaran terpilih, tidak terpengaruh pencarian) ---------- */
-  // Render panel pemeriksaan kelengkapan jumlah rombel tingkat 1-6 pada tahun ajaran terpilih.
   function renderRombel() {
     if (!tahunFilter) { elRombel.hidden = true; return; }
     var counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
@@ -313,7 +305,6 @@
   }
 
   /* ---------- cari, filter, urut, reset, halaman ---------- */
-  // Event handler pencarian (debounce 150ms), filter tahun, reset, sorting, paginasi, dan tombol aksi baris.
   var timer = null;
   elSearch.addEventListener('input', function () {
     clearTimeout(timer);
@@ -366,7 +357,6 @@
   var ERR = {};
   Object.keys(F).forEach(function (k) { ERR[k] = $('kl-f-' + k + '-err'); });
   var btnSave = $('kl-save'), elFormMsg = $('kl-form-msg'), elTahunHint = $('kl-f-tahun-hint');
-  // State dialog form: data kelas yang sedang diubah (null = tambah) dan status sedang menyimpan.
   var editing = null, saving = false;
 
   function fieldError(key, text) {
@@ -382,7 +372,6 @@
     saving = on; btnSave.disabled = on; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan';
   }
 
-  // Render dropdown calon wali kelas; guru yang sudah menjadi wali kelas lain di TA yang sama dinonaktifkan.
   /* Pilihan wali: guru aktif. Guru yang sudah jadi wali kelas lain di tahun ajaran yang sama dinonaktifkan. */
   function fillWali(selected) {
     var taId = F.tahun.value;
@@ -392,6 +381,7 @@
     });
     var h = '<option value="">Belum ditetapkan</option>';
     guruList.forEach(function (g) {
+      if (g.tipe !== 'guru_kelas' && g.id !== selected) return;
       if (!g.aktif && g.id !== selected) return;
       var u = used[g.id];
       h += '<option value="' + esc(g.id) + '"' + (u ? ' disabled' : '') + '>' + esc(g.nama) +
@@ -401,7 +391,6 @@
     F.wali.value = selected || '';
   }
 
-  // Buka modal form tambah/ubah kelas dan isi nilai awal field.
   function openForm(item) {
     editing = item || null;
     clearErrors();
@@ -421,13 +410,11 @@
     (editing ? F.nama : F.tingkat).focus();
   }
 
-  // Event handler perubahan dropdown tahun (segarkan daftar wali), tombol Tambah, dan Batal modal.
   F.tahun.addEventListener('change', function () { fillWali(F.wali.value); });
   $('btn-tambah').addEventListener('click', function () { openForm(null); });
   $('kl-cancel').addEventListener('click', function () { if (!saving) dlg.close(); });
   dlg.addEventListener('cancel', function (ev) { if (saving) ev.preventDefault(); });
 
-  // Validasi form di sisi klien: tahun ajaran wajib, tingkat 1-6, nama kelas wajib maks 10 karakter.
   /* Validasi di layar hanya pelengkap; server yang menentukan. */
   function validate(v) {
     var ok = true, first = null;
@@ -450,7 +437,6 @@
     elFormMsg.textContent = msg; elFormMsg.hidden = false;
   }
 
-  // Event handler submit form: validasi input lalu kirim POST (tambah) atau PUT (ubah) ke API kelas.
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (saving) return;
@@ -485,7 +471,6 @@
 
   function setDelBusy(on) { delBusy = on; dOk.disabled = on; dOk.textContent = on ? 'Menghapus...' : 'Hapus'; }
 
-  // Buka modal konfirmasi hapus kelas.
   function openDelete(item) {
     deleting = item;
     $('dlg-hapus-title').textContent = 'Hapus Kelas';
@@ -500,7 +485,6 @@
   dCancel.addEventListener('click', function () { if (!delBusy) dDlg.close(); });
   dDlg.addEventListener('cancel', function (ev) { if (delBusy) ev.preventDefault(); });
 
-  // Event handler konfirmasi hapus: kirim DELETE ke API kelas dan tangani konflik 409 jika kelas masih dipakai.
   dOk.addEventListener('click', function () {
     if (delBusy || !deleting) return;
     setDelBusy(true);
@@ -526,6 +510,5 @@
     }).then(function () { setDelBusy(false); });
   });
 
-  // Muat data awal saat halaman dibuka.
   load();
 })();

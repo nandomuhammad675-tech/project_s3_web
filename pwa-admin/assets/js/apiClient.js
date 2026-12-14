@@ -8,9 +8,9 @@
 (function () {
   'use strict';
 
-  var TOKEN_KEY = 'sikesa_admin_token'; // Kunci simpan JWT token Admin di localStorage
-  var USER_KEY = 'sikesa_admin_user'; // Kunci simpan info user Admin (username, role)
-  var DEMO_KEY = 'sikesa_demo'; // Penanda mode demo offline (tanpa server)
+  var TOKEN_KEY = 'sikesa_admin_token';
+  var USER_KEY = 'sikesa_admin_user';
+  var DEMO_KEY = 'sikesa_demo';
 
   function ApiError(status, message, body) {
     this.name = 'ApiError';
@@ -78,31 +78,31 @@
       });
     }
 
-    var headers = { Accept: 'application/json' }; // Minta respons JSON dari backend
-    var token = localStorage.getItem(TOKEN_KEY); // Ambil token JWT Admin dari localStorage
-    if (token) headers.Authorization = 'Bearer ' + token; // Kirim token lewat header Authorization (bukan URL!)
-    if (opts.body !== undefined && opts.body !== null) headers['Content-Type'] = 'application/json'; // Set tipe body JSON
+    var headers = { Accept: 'application/json' };
+    var token = localStorage.getItem(TOKEN_KEY);
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (opts.body !== undefined && opts.body !== null) headers['Content-Type'] = 'application/json';
 
     // Daftar berhalaman backend: {data:{items,page,per_page,total}}. Minta halaman besar agar modul
     // (yang mengikuti res.meta.last_page) tidak berhenti di halaman pertama.
     var query = opts.query;
     if (method === 'GET' && !(query && query.per_page !== undefined) && !/\/(me|\d+)$/.test(path) && opts.paged !== false) {
-      query = Object.assign({ per_page: 100 }, query || {}); // Default ambil 100 data per halaman
+      query = Object.assign({ per_page: 100 }, query || {});
     }
 
-    return fetch(buildUrl(path, query), { // Kirim request HTTP ke Backend API
+    return fetch(buildUrl(path, query), {
       method: method,
       headers: headers,
       body: opts.body !== undefined && opts.body !== null ? JSON.stringify(opts.body) : undefined,
       credentials: 'same-origin'
     }).catch(function () {
-      throw new ApiError(0, 'Terjadi gangguan, coba lagi'); // Gagal jaringan / XAMPP mati
+      throw new ApiError(0, 'Terjadi gangguan, coba lagi');
     }).then(function (res) {
       return res.text().then(function (txt) {
         var body = null;
-        try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = null; } // Parse balasan JSON
+        try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = null; }
 
-        if (res.ok) { // Status 200/201 sukses
+        if (res.ok) {
           // Selaraskan dengan modul: sediakan meta.last_page dari data.total / data.per_page
           var d = body && body.data;
           if (d && !Array.isArray(d) && Array.isArray(d.items) && d.per_page && !body.meta) {
@@ -111,13 +111,13 @@
           return body;
         }
 
-        if (res.status === 401 && !opts.noAuthRedirect) { // 401 saat sesi habis/akun nonaktif -> hapus token & tendang ke login
+        if (res.status === 401 && !opts.noAuthRedirect) {
           if (window.SikesaAuth) window.SikesaAuth.expire();
           throw new ApiError(401, 'Sesi berakhir, silakan masuk lagi', body);
         }
-        if (res.status === 401) throw new ApiError(401, serverMessage(body, 'Username atau password salah'), body); // 401 saat form login gagal
-        if (res.status === 403) throw new ApiError(403, 'Anda tidak memiliki akses ke halaman ini', body); // 403 akses ditolak
-        if (res.status === 400) throw new ApiError(400, serverMessage(body, 'Permintaan tidak valid'), body); // 400 format parameter salah
+        if (res.status === 401) throw new ApiError(401, serverMessage(body, 'Username atau password salah'), body);
+        if (res.status === 403) throw new ApiError(403, 'Anda tidak memiliki akses ke halaman ini', body);
+        if (res.status === 400) throw new ApiError(400, serverMessage(body, 'Permintaan tidak valid'), body);
         if (res.status === 409 || res.status === 422) {
           throw new ApiError(res.status, serverMessage(body, 'Permintaan tidak dapat diproses'), body);
         }

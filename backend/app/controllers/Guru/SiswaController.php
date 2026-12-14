@@ -1,17 +1,25 @@
 <?php
-declare(strict_types=1); // Wajib tipe data ketat
+declare(strict_types=1);
 
-namespace App\Controllers\Guru; // Namespace controller khusus role Guru (wali kelas)
+namespace App\Controllers\Guru;
 
-use App\Core\Request; // Objek request HTTP masuk
-use App\Helpers\ResponseHelper; // Pengirim balasan JSON standar API
-use App\Services\GuruKelasService; // Service pembaca daftar siswa aktif pada kelas wali
+use App\Core\Request;
+use App\Helpers\Pagination;
+use App\Helpers\ResponseHelper;
+use App\Services\GuruKelasService;
 
-final class SiswaController // Controller daftar siswa kelas sendiri untuk Guru
+final class SiswaController
 {
-    /** GET /api/guru/siswa: siswa aktif kelas sendiri. */
-    public function index(Request $req): void // GET /api/guru/siswa -> tampilkan seluruh siswa aktif di kelas yang diampu guru
+    /** GET /api/guru/siswa?id_kelas= : siswa aktif pada kelas sendiri (Wali Kelas) atau kelas ajar (Guru Mapel). */
+    public function index(Request $req): void
     {
-        ResponseHelper::success('OK', (new GuruKelasService())->siswa($req->get('guru'))); // Panggil GuruKelasService::siswa() dengan konteks $req->get('guru') lalu balas 200 OK
+        $idKelas = Pagination::angka($req, 'id_kelas');
+        ResponseHelper::success('OK', (new GuruKelasService())->siswa($req->get('guru'), $idKelas));
+    }
+
+    /** GET /api/guru/kelas : daftar kelas yang diajar guru pada tahun ajaran aktif. */
+    public function kelas(Request $req): void
+    {
+        ResponseHelper::success('OK', (new GuruKelasService())->kelas($req->get('guru')));
     }
 }

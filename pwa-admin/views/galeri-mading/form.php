@@ -1,4 +1,3 @@
-<!-- Modal tambah/edit Karya Mading Siswa (#dlg-mading & #form-mading dikendalikan galeri-mading.js) -->
 <dialog class="dialog dialog--wide" id="dlg-mading" aria-labelledby="md-form-title">
   <form id="form-mading" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="md-form-title">Tambah Karya</h2>
@@ -10,7 +9,6 @@
       <div class="field__error" id="md-judul-err" hidden></div>
     </div>
 
-    <!-- Baris 2 kolom: kategori bebas dengan saran datalist (#md-kat/#md-kat-list) & nama penulis (#md-penulis) -->
     <div class="field-row">
       <div class="field">
         <label for="md-kat">Kategori <span class="opt">(opsional)</span></label>
@@ -31,7 +29,6 @@
       <div class="field__error" id="md-deskripsi-err" hidden></div>
     </div>
 
-    <!-- Unggah & pratinjau gambar karya (#md-gambar, #md-gambar-preview; wajib saat buat baru) -->
     <div class="field">
       <label for="md-gambar">Gambar</label>
       <div class="foto-pick">
@@ -40,11 +37,10 @@
           <input class="input input--file" type="file" id="md-gambar" accept="image/jpeg,image/png,image/webp" aria-describedby="md-gambar-hint md-gambar-err">
         </div>
       </div>
-      <div class="field__hint" id="md-gambar-hint">Wajib. JPG, PNG, atau WebP, maksimal 2 MB. Gambar dikecilkan otomatis sebelum dikirim.</div>
+      <div class="field__hint" id="md-gambar-hint">Wajib. JPG, PNG, atau WebP, maksimal 2 MB.</div>
       <div class="field__error" id="md-gambar-err" hidden></div>
     </div>
 
-    <!-- Status tayang website (#md-tampil), pesan error (#md-form-msg), & tombol #md-cancel/#md-save -->
     <label class="check" for="md-tampil">
       <input type="checkbox" id="md-tampil" checked>
       <span>Karya ditampilkan di website <small style="color:var(--ink-3)">(matikan untuk menyimpan sebagai draf)</small></span>

@@ -1,17 +1,17 @@
 <?php
-declare(strict_types=1); // Wajib tipe data ketat
+declare(strict_types=1);
 
-namespace App\Controllers\Public; // Namespace controller API publik website sekolah (tanpa login)
+namespace App\Controllers\Public;
 
-use App\Core\Request; // Objek request HTTP masuk
-use App\Helpers\ResponseHelper; // Pengirim balasan JSON standar API
-use App\Services\EkstrakurikulerService; // Service pembaca daftar ekstrakurikuler aktif untuk publik
+use App\Core\Request;
+use App\Helpers\ResponseHelper;
+use App\Services\EkstrakurikulerService;
 
-final class EkstrakurikulerController // Controller publik daftar ekstrakurikuler sekolah (read-only)
+final class EkstrakurikulerController
 {
     /** GET /api/public/ekstrakurikuler */
-    public function index(Request $req): void // GET /api/public/ekstrakurikuler -> tampilkan daftar ekstrakurikuler tanpa perlu login
+    public function index(Request $req): void
     {
-        ResponseHelper::success('OK', (new EkstrakurikulerService())->publik()); // Panggil EkstrakurikulerService::publik() lalu balas 200 OK
+        ResponseHelper::success('OK', (new EkstrakurikulerService())->publik());
     }
 }

@@ -9,55 +9,64 @@ use App\Helpers\Pagination;
 use App\Helpers\ResponseHelper;
 use App\Services\SiswaService;
 
-// Controller Admin untuk CRUD data master siswa serta impor massal siswa dari array JSON
 final class SiswaController
 {
-    /** POST /api/admin/siswa/impor  { "rows": [ {nama_siswa, nisn_resmi, nama_wali?, no_hp_wali?}, ... ] } */
-    public function impor(Request $req): void // POST /api/admin/siswa/impor (impor banyak siswa sekaligus)
+    /** POST /api/admin/siswa/impor  { "rows": [...], "id_kelas"?: int, "otomatis_absen"?: bool } */
+    public function impor(Request $req): void
     {
-        $rows = $req->json()['rows'] ?? null; // Ambil daftar baris siswa dari body JSON field "rows"
-        if (!is_array($rows)) { // Pastikan field "rows" berupa array
-            throw HttpException::badRequest('Kirim daftar baris pada field "rows".'); // Balas 400 Bad Request jika format payload salah
+        $body = $req->json();
+        $rows = $body['rows'] ?? null;
+        if (!is_array($rows)) {
+            throw HttpException::badRequest('Kirim daftar baris pada field "rows".');
         }
-        $h = (new SiswaService())->impor($rows); // Proses impor massal lewat SiswaService::impor() (kembalikan ringkasan hasil)
-        ResponseHelper::success($h['berhasil'] . ' dari ' . $h['total'] . ' siswa berhasil diimpor.', $h); // Balas 200 OK beserta jumlah berhasil/gagal
+        $opsi = [
+            'id_kelas' => $body['id_kelas'] ?? null,
+        ];
+        if (array_key_exists('otomatis_absen', $body)) {
+            $opsi['otomatis_absen'] = $body['otomatis_absen'];
+        }
+        $h = (new SiswaService())->impor($rows, $opsi);
+        $pesan = $h['berhasil'] . ' dari ' . $h['total'] . ' siswa berhasil diimpor';
+        if (($h['ditempatkan'] ?? 0) > 0) {
+            $pesan .= ' (' . $h['ditempatkan'] . ' langsung ditempatkan ke kelas)';
+        }
+        ResponseHelper::success($pesan . '.', $h);
     }
 
     /** GET /api/admin/siswa?q=nama-atau-nisn&status=baru|aktif|lulus|pindah */
-    public function index(Request $req): void // GET /api/admin/siswa (daftar siswa dengan pencarian & filter status)
+    public function index(Request $req): void
     {
-        $q = $req->query('q'); // Baca kata kunci pencarian nama/NISN dari query ?q=
-        $status = $req->query('status'); // Baca filter status siswa dari query ?status=
-        if ($status !== null && $status !== '' && !in_array($status, ['baru', 'aktif', 'lulus', 'pindah'], true)) { // Validasi whitelist nilai status siswa
-            throw HttpException::badRequest('Parameter status harus salah satu dari: baru, aktif, lulus, pindah.'); // Tolak dengan 400 Bad Request jika status tidak dikenal
+        $q = $req->query('q');
+        $status = $req->query('status');
+        if ($status !== null && $status !== '' && !in_array($status, ['baru', 'aktif', 'lulus', 'pindah'], true)) {
+            throw HttpException::badRequest('Parameter status harus salah satu dari: baru, aktif, lulus, pindah.');
         }
-        // Panggil SiswaService::daftar() dengan kata kunci, filter status, dan paginasi $req
         $hasil = (new SiswaService())->daftar(
             is_string($q) ? trim($q) : null,
             ($status === null || $status === '') ? null : (string) $status,
             Pagination::dari($req)
         );
-        ResponseHelper::success('OK', $hasil); // Balas 200 OK berisi daftar siswa + meta paginasi
+        ResponseHelper::success('OK', $hasil);
     }
 
-    public function show(Request $req): void // GET /api/admin/siswa/{id} (detail satu siswa)
+    public function show(Request $req): void
     {
-        ResponseHelper::success('OK', (new SiswaService())->detail($req->id())); // Ambil detail berdasarkan $req->id() via SiswaService::detail() & balas 200 OK
+        ResponseHelper::success('OK', (new SiswaService())->detail($req->id()));
     }
 
-    public function store(Request $req): void // POST /api/admin/siswa (tambah siswa baru dengan status default "baru")
+    public function store(Request $req): void
     {
-        ResponseHelper::created('Siswa berhasil dicatat dengan status baru.', (new SiswaService())->buat($req->json())); // Simpan siswa dari $req->json() lewat SiswaService::buat() & balas 201 Created
+        ResponseHelper::created('Siswa berhasil dicatat dengan status baru.', (new SiswaService())->buat($req->json()));
     }
 
-    public function update(Request $req): void // PUT /api/admin/siswa/{id} (perbarui biodata/status siswa)
+    public function update(Request $req): void
     {
-        ResponseHelper::success('Data siswa diperbarui.', (new SiswaService())->ubah($req->id(), $req->json())); // Perbarui siswa $req->id() pakai $req->json() lewat SiswaService::ubah() & balas 200 OK
+        ResponseHelper::success('Data siswa diperbarui.', (new SiswaService())->ubah($req->id(), $req->json()));
     }
 
-    public function destroy(Request $req): void // DELETE /api/admin/siswa/{id} (hapus data siswa)
+    public function destroy(Request $req): void
     {
-        (new SiswaService())->hapus($req->id()); // Hapus siswa $req->id() lewat SiswaService::hapus()
-        ResponseHelper::success('Siswa berhasil dihapus.'); // Balas 200 OK konfirmasi penghapusan
+        (new SiswaService())->hapus($req->id());
+        ResponseHelper::success('Siswa berhasil dihapus.');
     }
 }

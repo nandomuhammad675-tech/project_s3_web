@@ -1,30 +1,13 @@
 /* SI-KESA PWA Admin | Service Worker
- * - File statis (css/js/ikon): cache dulu, perbarui di latar belakang.
+ * - Berkas JS & CSS: jaringan dulu (network-first) agar pembaruan kode langsung aktif; offline pakai cache.
+ * - Gambar/ikon: cache dulu, perbarui di latar belakang.
  * - Halaman: jaringan dulu. Jika offline, tampilkan cadangan.
  * - /api/* TIDAK PERNAH di-cache (data selalu dari server). */
-// Tujuan modul: Service Worker PWA Admin untuk caching aset statis dan halaman cadangan saat offline.
-// Versi cache (ubah versi saat rilis baru) dan daftar aset inti yang di-precache saat instalasi.
-const VERSION = 'sikesa-admin-v9';
+const VERSION = 'sikesa-admin-v12';
 const SHELL = [
-  'assets/css/style.css',
-  'assets/css/sidebar.css',
-  'assets/css/table.css',
-  'assets/css/form.css',
-  'assets/css/master.css',
-  'assets/js/pwa-install.js',
-  'assets/js/apiClient.js',
-  'assets/js/auth.js',
-  'assets/js/app.js',
-  'assets/js/dashboard.js',
-  'assets/js/mata-pelajaran.js',
-  'assets/js/tahun-ajaran.js',
-  'assets/js/guru.js',
-  'assets/js/siswa.js',
-  'assets/js/kelas.js',
   'assets/icons/icon-192.png'
 ];
 
-// Event install: membuka cache versi terbaru, menyimpan seluruh file SHELL, lalu langsung aktif tanpa menunggu tab lama tutup.
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(VERSION).then((c) => c.addAll(SHELL.map((p) => new URL(p, self.registration.scope).href))).catch(() => {})
@@ -32,7 +15,6 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Event activate: membersihkan cache versi lama agar penyimpanan tidak menumpuk dan langsung mengambil alih kontrol klien.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
@@ -40,7 +22,6 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Event fetch: mencegat request GET dari origin yang sama; request ke /api/* selalu dilewatkan langsung ke server.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -48,7 +29,18 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/api/')) return;
 
-  // Strategi Stale-While-Revalidate untuk file statis di /assets/: kembalikan cache dulu bila ada sambil perbarui dari server.
+  // JS & CSS: selalu ambil versi terbaru dari jaringan terlebih dahulu
+  if (url.pathname.includes('/assets/js/') || url.pathname.includes('/assets/css/')) {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone()));
+        return res;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Aset gambar/ikon lain: cache dulu, perbarui di latar belakang
   if (url.pathname.includes('/assets/')) {
     event.respondWith(
       caches.match(req).then((hit) => {
@@ -62,7 +54,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Strategi Network-First untuk navigasi halaman: ambil dari jaringan, tampilkan halaman offline HTML jika koneksi gagal.
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).catch(() =>

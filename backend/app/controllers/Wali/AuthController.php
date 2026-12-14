@@ -1,18 +1,18 @@
 <?php
-declare(strict_types=1); // Wajib tipe data ketat
+declare(strict_types=1);
 
-namespace App\Controllers\Wali; // Namespace controller khusus role Wali Murid
+namespace App\Controllers\Wali;
 
-use App\Core\Request; // Objek request HTTP masuk
-use App\Helpers\ResponseHelper; // Pengirim balasan JSON standar API
-use App\Services\AuthService; // Service autentikasi login Wali Murid menggunakan NISN
-use App\Validators\AuthValidator; // Validator field string wajib
+use App\Core\Request;
+use App\Helpers\ResponseHelper;
+use App\Services\AuthService;
+use App\Validators\AuthValidator;
 
-final class AuthController // Controller login portal Wali Murid
+final class AuthController
 {
-    public function login(Request $req): void // POST /api/wali/login -> login wali murid cukup dengan NISN siswa
+    public function login(Request $req): void
     {
-        $nisn = trim(AuthValidator::wajibString($req->json(), 'nisn', 'NISN')); // Ambil & validasi field nisn dari body JSON
-        ResponseHelper::success('Login berhasil.', (new AuthService())->loginWali($nisn, $req->ip)); // Verifikasi NISN via AuthService lalu balas 200 OK + token JWT wali
+        $nisn = trim(AuthValidator::wajibString($req->json(), 'nisn', 'NISN'));
+        ResponseHelper::success('Login berhasil.', (new AuthService())->loginWali($nisn, $req->ip));
     }
 }

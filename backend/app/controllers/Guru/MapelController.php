@@ -1,21 +1,21 @@
 <?php
-declare(strict_types=1); // Wajib tipe data ketat
+declare(strict_types=1);
 
-namespace App\Controllers\Guru; // Namespace controller khusus role Guru
+namespace App\Controllers\Guru;
 
-use App\Core\Request; // Objek request HTTP masuk
-use App\Helpers\Pagination; // Helper parsing ?page= dan ?per_page= (default 200, maks 500)
-use App\Helpers\ResponseHelper; // Pengirim balasan JSON standar API
-use App\Services\MapelService; // Service pembaca daftar master mata pelajaran
+use App\Core\Request;
+use App\Helpers\ResponseHelper;
+use App\Services\MapelService;
 
-final class MapelController // Controller read-only daftar mata pelajaran untuk dropdown form Guru
+final class MapelController
 {
     /**
-     * GET /api/guru/mapel : daftar mata pelajaran (read-only) untuk pilihan pada form Jadwal dan Nilai.
-     * Mapel adalah data master milik Admin; Guru hanya membaca. Tidak ada rute tulis di sini.
+     * GET /api/guru/mapel : daftar mata pelajaran yang relevan untuk guru yang sedang login.
+     * - Wali Kelas: mapel yang berlaku untuk tingkat kelasnya, dengan flag bisa_input (true bila guru_kelas, false bila guru_mapel).
+     * - Guru Mapel: hanya mapel yang diampunya dengan bisa_input = true.
      */
-    public function index(Request $req): void // GET /api/guru/mapel -> ambil daftar master mapel (read-only)
+    public function index(Request $req): void
     {
-        ResponseHelper::success('OK', (new MapelService())->daftar(Pagination::dari($req, 200, 500))); // Panggil MapelService::daftar() dengan pagination lalu balas 200 OK
+        ResponseHelper::success('OK', (new MapelService())->untukGuru($req->get('guru')));
     }
 }

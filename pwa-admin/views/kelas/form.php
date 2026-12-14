@@ -1,4 +1,3 @@
-<!-- Modal tambah/edit Data Kelas (#dlg-kelas & #form-kelas dikendalikan kelas.js) -->
 <dialog class="dialog" id="dlg-kelas" aria-labelledby="kl-form-title">
   <form id="form-kelas" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="kl-form-title">Tambah Kelas</h2>
@@ -11,7 +10,6 @@
       <div class="field__error" id="kl-f-tahun-err" hidden></div>
     </div>
 
-    <!-- Baris 2 kolom: pilihan tingkat 1-6 (#kl-f-tingkat) & nama rombel maks 10 karakter (#kl-f-nama) -->
     <div class="field-row">
       <div class="field">
         <label for="kl-f-tingkat">Tingkat</label>
@@ -34,7 +32,6 @@
       </div>
     </div>
 
-    <!-- Dropdown wali kelas (#kl-f-wali diisi daftar guru oleh JS) & kotak pengingat aturan jumlah rombel (#kl-rule) -->
     <div class="field">
       <label for="kl-f-wali">Wali Kelas <span class="opt">(wajib sebelum kenaikan kelas)</span></label>
       <select class="input" id="kl-f-wali" aria-describedby="kl-f-wali-hint kl-f-wali-err"></select>
@@ -47,7 +44,6 @@
       Server menolak bila melanggar.
     </p>
 
-    <!-- Pesan error form (#kl-form-msg) & tombol aksi (#kl-cancel, #kl-save) -->
     <div class="notice notice--warn" id="kl-form-msg" role="alert" hidden></div>
 
     <div class="dialog__actions">

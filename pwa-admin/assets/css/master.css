@@ -1,9 +1,6 @@
-/* SI-KESA PWA Admin | Gaya bersama halaman Data Master & Penempatan Siswa */
-/* Header halaman dengan tombol aksi di sisi kanan */
 .page__head--row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .page__head--row .btn { min-height: 42px; box-shadow: 0 1px 2px rgba(150, 95, 10, .25); }
 
-/* Bilah pencarian, filter, & variasi tombol sekunder (.btn--soft) serta tombol hapus merah (.btn--danger) */
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; flex-wrap: wrap; }
 .toolbar__search { position: relative; flex: 1 1 220px; max-width: 280px; }
 .toolbar__search .ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
@@ -13,24 +10,27 @@
 .btn--danger { background: var(--red-600); color: #fff; }
 .btn--danger:hover:not(:disabled) { background: #b91c1c; }
 
-/* Tabel data master & tombol urutkan kolom (.th-sort) */
 .table--master th:nth-child(1) { width: 180px; }
 .table--master th:last-child, .table--master td:last-child { width: 140px; }
 .table--master td:first-child { font-weight: 500; }
+.table--mapel { min-width: 780px; }
+.table--mapel th:nth-child(1) { width: 100px; }
+.table--mapel th:nth-child(3), .table--mapel th:nth-child(4) { width: 120px; }
+.table--mapel th:nth-child(5) { width: 170px; }
+.table--mapel th:last-child, .table--mapel td:last-child { width: 110px; }
+.table--mapel td:nth-child(3), .table--mapel td:nth-child(4), .table--mapel td:nth-child(5) { white-space: nowrap; }
 .th-sort { display: inline-flex; align-items: center; gap: 6px; padding: 0; background: none; border: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
 .th-sort:hover { color: var(--ink); }
 .th-sort__arrow { width: 10px; opacity: 0; font-size: 10px; line-height: 1; }
 .th-sort.is-sorted { color: var(--olive-800); }
 .th-sort.is-sorted .th-sort__arrow { opacity: 1; }
 
-/* Tombol ikon aksi per baris (edit=zaitun, hapus=merah .icon-act--danger) */
 .row-actions { display: flex; align-items: center; gap: 8px; }
 .icon-act { width: 30px; height: 30px; display: inline-grid; place-items: center; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 7px; color: var(--olive-800); }
 .icon-act:hover { background: #f4f6ea; border-color: #cfd8b0; }
 .icon-act--danger { color: var(--red-600); }
 .icon-act--danger:hover { background: #fdf0ee; border-color: #f2c5bf; }
 
-/* Navigasi halaman (paginasi): halaman aktif berwarna zaitun (--olive-800) */
 .pager-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line-2); font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
 .pager { display: flex; align-items: center; gap: 6px; }
 .pager button { min-width: 28px; height: 28px; padding: 0 6px; display: inline-grid; place-items: center; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; color: var(--ink-2); }
@@ -40,7 +40,6 @@
 .pager .ico { width: 14px; height: 14px; }
 .pager__prev .ico { transform: rotate(180deg); }
 
-/* Tipografi dialog, pesan error input merah (#a32d20 / #d9534f), & kotak target konfirmasi hapus */
 .dialog__title { font-size: 17px; font-weight: 600; }
 .dialog__lead { margin: 4px 0 16px; color: var(--ink-2); font-size: 13px; }
 .field label .opt { font-weight: 400; color: var(--ink-3); }
@@ -52,7 +51,6 @@
 .dialog .notice { margin: 14px 0 0; }
 .notice__hint { display: block; margin-top: 4px; font-size: 12px; opacity: .85; }
 
-/* Responsif layar kecil (HP <= 640px & <= 560px) untuk tabel master, pencarian, & paginasi */
 @media (max-width: 640px) {
   .table--master { min-width: 0; }
   .table--master th, .table--master td { padding: 12px; }
@@ -66,8 +64,6 @@
   .pager-bar { justify-content: center; }
 }
 
-/* ---------- Tahun Ajaran & Lencana Aktif/Nonaktif ---------- */
-/* Badge status hijau (aktif) & abu-abu (nonaktif) serta lebar kolom tabel tahun ajaran */
 .badge--aktif { background: var(--green-100); color: #12803c; }
 .badge--nonaktif { background: #ececea; color: #5d6668; }
 .table--ta th:nth-child(1) { width: 170px; }
@@ -79,7 +75,6 @@
 .check--block { margin: 16px 0 0; }
 
 /* ---------- Data Guru ---------- */
-/* Peringatan akun, grup dropdown filter, tabel guru, dialog lebar 2 kolom, & pemilih foto bulat 64px */
 .guru-alert { margin-bottom: 16px; }
 .guru-alert .alert { align-items: center; }
 .guru-alert .alert .ico { margin-top: 0; flex: none; }
@@ -89,17 +84,20 @@
 .select { height: 40px; width: 160px; padding: 0 34px 0 12px; font-size: 13px; background: #fff; appearance: none; -webkit-appearance: none; cursor: pointer; }
 .select-wrap__arrow { position: absolute; right: 11px; top: 50%; transform: translateY(-50%) rotate(90deg); color: var(--ink-3); pointer-events: none; }
 
-.table--guru { min-width: 760px; }
-.table--guru th:nth-child(1) { width: 26%; }
-.table--guru th:nth-child(2) { width: 20%; }
+.table--guru { min-width: 900px; }
+.table--guru th:nth-child(1) { width: 22%; }
+.table--guru th:nth-child(2) { width: 17%; }
+.table--guru th:nth-child(3) { width: 120px; }
+.table--guru th:nth-child(5) { width: 110px; }
 .table--guru th:last-child, .table--guru td:last-child { width: 110px; }
 .table--guru td:first-child { font-weight: 500; }
+.table--guru td:nth-child(3), .table--guru td:nth-child(5) { white-space: nowrap; }
 
 .dialog--wide { width: min(600px, calc(100vw - 32px)); }
 .dialog--wide .dialog__body { max-height: calc(100vh - 48px); overflow-y: auto; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .form-sep { margin: 6px 0 12px; padding-top: 14px; border-top: 1px solid var(--line-2); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
-.input--file { height: auto; padding: 8px 10px; font-size: 13px; }
+.input--file { height: 42px; padding: 5px 10px; font-size: 13px; line-height: 30px; }
 .foto-pick { display: flex; align-items: center; gap: 14px; }
 .foto-pick__preview { flex: none; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #eef0e2; color: var(--olive-700); border: 1px solid var(--line); }
 .foto-pick__preview img { width: 100%; height: 100%; object-fit: cover; }
@@ -120,7 +118,6 @@
 }
 
 /* ---------- Data Siswa ---------- */
-/* Grup tombol aksi halaman (Impor/Tambah), tabel siswa, & warna lencana status (Baru=biru, Lulus=ungu, Pindah=abu) */
 .page__actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .page__actions .btn { min-height: 42px; }
 
@@ -143,7 +140,6 @@
 }
 
 /* ---------- Data Kelas ---------- */
-/* Layout 2 kolom (tabel kelas + kartu checklist rombel 220px di kanan; berubah 1 kolom di <= 1024px) */
 .kelas-layout { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 16px; align-items: start; }
 .table--kelas { min-width: 700px; }
 .table--kelas th, .table--kelas td { padding-left: 16px; padding-right: 16px; white-space: nowrap; }
@@ -175,7 +171,6 @@
 }
 
 /* ---------- Hari Libur ---------- */
-/* Banner pengingat, tabel hari libur, radio cakupan libur, & grid chip pilihan kelas */
 .notice--row { display: flex; align-items: center; gap: 10px; margin-bottom: 0; padding: 12px 14px; }
 .notice--row .ico { flex: none; }
 .table--libur th:nth-child(1) { width: 22%; }
@@ -194,7 +189,6 @@
 @media (max-width: 900px) { .table--libur { min-width: 560px; } }
 
 /* ---------- Data Ekstrakurikuler ---------- */
-/* Tabel ekskul, kotak ikon 32px, pemotong deskripsi 2 baris, & daftar centang pembina bergulir */
 .table--ekskul { min-width: 760px; }
 .table--ekskul th:nth-child(1) { width: 84px; }
 .table--ekskul th:nth-child(2) { width: 20%; }
@@ -221,7 +215,6 @@
 }
 
 /* ---------- Penempatan Siswa ---------- */
-/* Banner info, tabel riwayat kelas (.table--rk), aksen biru kolom rombel, & input terkunci */
 .notice--icon { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 12px 14px; }
 .notice--icon .ico { flex: none; }
 .table--rk { min-width: 820px; }

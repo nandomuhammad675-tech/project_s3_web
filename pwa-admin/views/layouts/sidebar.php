@@ -6,12 +6,13 @@
  * @var array  $config      Dibuat di pwa-admin/index.php
  * @var string $activeRoute Rute yang sedang dibuka, dibuat di pwa-admin/index.php
  */
-$nav = [ // Daftar, label, & urutan menu sidebar PWA Admin (ubah teks/urutan menu di sini untuk live edit!)
-    ['label' => 'Setup Awal', 'items' => [ // Kelompok 1: pengaturan dasar & data master
+$nav = [
+    ['label' => 'Setup Awal', 'items' => [
         ['key' => 'dashboard',      'label' => 'Dasbor',                  'icon' => 'home',         'href' => 'dashboard'],
         ['key' => 'kenaikan-kelas', 'label' => 'Tahun Ajaran & Kenaikan', 'icon' => 'calendar-cog', 'href' => 'kenaikan-kelas'],
-        ['key' => 'data-master',    'label' => 'Data Master',             'icon' => 'database', 'children' => [ // Sub-menu dropdown Data Master
+        ['key' => 'data-master',    'label' => 'Data Master',             'icon' => 'database', 'children' => [
             ['key' => 'mata-pelajaran',  'label' => 'Mata Pelajaran'],
+            ['key' => 'slot-jam',        'label' => 'Jam Pelajaran (JP)'],
             ['key' => 'tahun-ajaran',    'label' => 'Tahun Ajaran'],
             ['key' => 'guru',            'label' => 'Guru'],
             ['key' => 'siswa',           'label' => 'Siswa'],
@@ -20,20 +21,21 @@ $nav = [ // Daftar, label, & urutan menu sidebar PWA Admin (ubah teks/urutan men
             ['key' => 'ekstrakurikuler', 'label' => 'Ekstrakurikuler'],
         ]],
     ]],
-    ['label' => 'Operasional', 'items' => [ // Kelompok 2: penempatan, konten website, data akademik (read-only), & laporan
+    ['label' => 'Operasional', 'items' => [
         ['key' => 'riwayat-kelas', 'label' => 'Penempatan Siswa', 'icon' => 'user-plus', 'href' => 'riwayat-kelas'],
-        ['key' => 'konten',        'label' => 'Konten Website',   'icon' => 'layout', 'children' => [ // Sub-menu pengelolaan isi Website Publik
+        ['key' => 'jadwal',        'label' => 'Jadwal Pelajaran', 'icon' => 'calendar',  'href' => 'jadwal'],
+        ['key' => 'konten',        'label' => 'Konten Website',   'icon' => 'layout', 'children' => [
             ['key' => 'event',              'label' => 'Event & Galeri'],
             ['key' => 'galeri-mading',      'label' => 'Mading'],
             ['key' => 'program-pembiasaan', 'label' => 'Program Pembiasaan'],
             ['key' => 'pengaturan',         'label' => 'Pengaturan'],
         ]],
-        ['key' => 'akademik', 'label' => 'Data Akademik', 'icon' => 'eye', 'href' => 'akademik'], // Admin hanya membaca absensi/nilai/disiplin
-        ['key' => 'laporan', 'label' => 'Laporan Excel', 'icon' => 'file', 'href' => 'laporan'], // Preview & unduh Excel PhpSpreadsheet
+        ['key' => 'akademik', 'label' => 'Data Akademik', 'icon' => 'eye', 'href' => 'akademik'],
+        ['key' => 'laporan', 'label' => 'Laporan Excel', 'icon' => 'file', 'href' => 'laporan'],
     ]],
-    ['label' => 'Akun & Pengaturan', 'items' => [ // Kelompok 3: kelola akun & logout
+    ['label' => 'Akun & Pengaturan', 'items' => [
         ['key' => 'akun',          'label' => 'Kelola Akun',         'icon' => 'user-cog', 'href' => 'akun'],
-        ['key' => '__logout',      'label' => 'Keluar',              'icon' => 'logout',   'action' => 'logout'], // Tombol logout (ditangani auth.js)
+        ['key' => '__logout',      'label' => 'Keluar',              'icon' => 'logout',   'action' => 'logout'],
     ]],
 ];
 

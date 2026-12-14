@@ -11,14 +11,15 @@ use PDO;
 
 final class DataGuruRepository
 {
-    private const KOLOM_UBAH = ['nip', 'nama_guru', 'jabatan', 'foto_profil', 'email', 'no_telepon']; // Whitelist kolom profil guru yang boleh diubah
+    private const KOLOM_UBAH = ['nip', 'nama_guru', 'tipe_guru', 'id_mapel', 'jabatan', 'foto_profil', 'email', 'no_telepon'];
 
-    /** Guru + akun + kelas yang diwalikan pada tahun ajaran AKTIF (bila ada). */
-    // JOIN data_guru + akun_pengguna, serta LEFT JOIN kelas wali pada tahun_ajaran aktif
-    private const SELECT = "SELECT g.id_guru, g.id_user, a.username, a.status_akun, g.nip, g.nama_guru, g.jabatan,
+    /** Guru + akun + mapel ampu + kelas yang diwalikan pada tahun ajaran AKTIF (bila ada). */
+    private const SELECT = "SELECT g.id_guru, g.id_user, a.username, a.status_akun, g.nip, g.nama_guru,
+                g.tipe_guru, g.id_mapel, m.nama_mapel, g.jabatan,
                 g.foto_profil, g.email, g.no_telepon, k.id_kelas AS id_kelas_aktif, k.nama_kelas AS kelas_aktif
             FROM data_guru g
             JOIN akun_pengguna a ON a.id_user = g.id_user
+            LEFT JOIN mata_pelajaran m ON m.id_mapel = g.id_mapel
             LEFT JOIN kelas k ON k.id_guru_wali = g.id_guru
                  AND k.id_tahun_ajaran = (SELECT id_tahun_ajaran FROM tahun_ajaran WHERE status_aktif = 1 LIMIT 1)";
 
@@ -30,80 +31,125 @@ final class DataGuruRepository
     }
 
     /** @return array<int, array> */
-    public function daftar(?string $q, int $limit, int $offset): array // Ambil daftar guru untuk Admin (filter cari nama/NIP + paginasi)
+    public function daftar(?string $q, int $limit, int $offset, ?string $tipe = null): array
     {
-        [$where, $params] = $this->filter($q);
-        $st = $this->db->prepare(self::SELECT . $where . ' ORDER BY g.nama_guru, g.id_guru LIMIT ? OFFSET ?'); // Prepared statement (anti SQL Injection) | [LIVE EDIT ORDER BY] Urut nama guru A-Z
+        [$where, $params] = $this->filter($q, $tipe);
+        $st = $this->db->prepare(self::SELECT . $where . ' ORDER BY g.nama_guru, g.id_guru LIMIT ? OFFSET ?');
         $i = 1;
         foreach ($params as $p) {
-            $st->bindValue($i++, $p); // Bind parameter pencarian LIKE
+            $st->bindValue($i++, $p);
         }
-        $st->bindValue($i++, $limit, PDO::PARAM_INT); // Bind LIMIT sebagai integer
-        $st->bindValue($i, $offset, PDO::PARAM_INT); // Bind OFFSET sebagai integer
+        $st->bindValue($i++, $limit, PDO::PARAM_INT);
+        $st->bindValue($i, $offset, PDO::PARAM_INT);
         $st->execute();
         return array_map(static fn(array $r): array => Guru::dariBaris($r)->toArray(), $st->fetchAll());
     }
 
-    public function total(?string $q): int // Hitung total guru sesuai kata kunci pencarian
+    public function total(?string $q, ?string $tipe = null): int
     {
-        [$where, $params] = $this->filter($q);
-        $st = $this->db->prepare('SELECT COUNT(*) FROM data_guru g' . $where); // Prepared statement COUNT(*) anti SQL Injection
+        [$where, $params] = $this->filter($q, $tipe);
+        $st = $this->db->prepare('SELECT COUNT(*) FROM data_guru g' . $where);
         $st->execute($params);
         return (int) $st->fetchColumn();
     }
 
-    public function cari(int $id): ?Guru // Cari 1 guru beserta info akun & kelas wali aktif by id_guru
+    public function cari(int $id): ?Guru
     {
-        $st = $this->db->prepare(self::SELECT . ' WHERE g.id_guru = ?'); // Prepared statement (anti SQL Injection)
+        $st = $this->db->prepare(self::SELECT . ' WHERE g.id_guru = ?');
         $st->execute([$id]);
         $r = $st->fetch();
         return $r === false ? null : Guru::dariBaris($r);
     }
 
-    /** @param array $d kolom data_guru (kunci yang tidak ada dianggap NULL) */
-    public function buat(int $idUser, array $d): int // Insert data guru baru terhubung ke akun_pengguna.id_user
+    /** Daftar guru mapel aktif untuk mapel tertentu. */
+    public function daftarByMapel(int $idMapel): array
     {
-        $st = $this->db->prepare( // Prepared statement INSERT (anti SQL Injection)
-            'INSERT INTO data_guru (id_user, nip, nama_guru, jabatan, foto_profil, email, no_telepon) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        $st = $this->db->prepare(
+            "SELECT g.id_guru, g.nama_guru, g.jabatan
+             FROM data_guru g
+             JOIN akun_pengguna a ON a.id_user = g.id_user AND a.status_akun = 'aktif'
+             WHERE g.tipe_guru = 'guru_mapel' AND g.id_mapel = ?
+             ORDER BY g.id_guru"
+        );
+        $st->execute([$idMapel]);
+        return array_map(static function (array $r): array {
+            $r['id_guru'] = (int) $r['id_guru'];
+            return $r;
+        }, $st->fetchAll());
+    }
+
+    /** @param array $d kolom data_guru (kunci yang tidak ada dianggap NULL) */
+    public function buat(int $idUser, array $d): int
+    {
+        $st = $this->db->prepare(
+            'INSERT INTO data_guru (id_user, nip, nama_guru, tipe_guru, id_mapel, jabatan, foto_profil, email, no_telepon)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $st->execute([
-            $idUser, $d['nip'] ?? null, $d['nama_guru'], $d['jabatan'] ?? null,
-            $d['foto_profil'] ?? null, $d['email'] ?? null, $d['no_telepon'] ?? null,
+            $idUser,
+            $d['nip'] ?? null,
+            $d['nama_guru'],
+            $d['tipe_guru'] ?? 'guru_kelas',
+            $d['id_mapel'] ?? null,
+            $d['jabatan'] ?? null,
+            $d['foto_profil'] ?? null,
+            $d['email'] ?? null,
+            $d['no_telepon'] ?? null,
         ]);
         return (int) $this->db->lastInsertId();
     }
 
-    public function ubah(int $id, array $changes): void // Update profil guru lewat SqlHelper (whitelist kolom + prepared statement)
+    public function ubah(int $id, array $changes): void
     {
         SqlHelper::update($this->db, 'data_guru', 'id_guru', $id, $changes, self::KOLOM_UBAH);
     }
 
-    public function hapus(int $id): void // Hapus baris guru berdasarkan id_guru
+    public function hapus(int $id): void
     {
-        $st = $this->db->prepare('DELETE FROM data_guru WHERE id_guru = ?'); // Prepared statement DELETE (anti SQL Injection)
+        $st = $this->db->prepare('DELETE FROM data_guru WHERE id_guru = ?');
         $st->execute([$id]);
     }
 
     /** Guru menjadi wali kelas mana pun (tahun ajaran mana pun)? */
-    public function adaKelasWali(int $id): bool // Cek relasi wali kelas sebelum guru boleh dihapus
+    public function adaKelasWali(int $id): bool
     {
-        $st = $this->db->prepare('SELECT 1 FROM kelas WHERE id_guru_wali = ? LIMIT 1'); // Prepared statement cek keberadaan baris
+        $st = $this->db->prepare('SELECT 1 FROM kelas WHERE id_guru_wali = ? LIMIT 1');
         $st->execute([$id]);
         return $st->fetchColumn() !== false;
     }
 
-    /**
-     * Konteks Guru yang sedang login: data guru + tahun ajaran aktif + kelas yang diwalikan di tahun itu.
-     * null = akun ini tidak punya data_guru. id_kelas null = tidak ada tahun aktif / belum jadi wali.
-     * @return array{id_guru:int, nama_guru:string, id_tahun_ajaran:?int, nama_tahun:?string, semester:?string,
-     *               id_kelas:?int, nama_kelas:?string, tingkat_kelas:?int}|null
-     */
-    public function konteksAktif(int $idUser): ?array // Ambil konteks kerja Guru login (LEFT JOIN tahun_ajaran aktif & kelas yang diwalikan)
+    /** Guru menjadi wali kelas pada tahun ajaran aktif? */
+    public function kelasWaliAktif(int $id): ?array
     {
-        $st = $this->db->prepare( // Prepared statement (anti SQL Injection)
-            'SELECT g.id_guru, g.nama_guru, g.nip, g.email, g.no_telepon, g.foto_profil, t.id_tahun_ajaran, t.nama_tahun, t.semester_aktif,
+        $st = $this->db->prepare(
+            'SELECT k.id_kelas, k.nama_kelas, k.tingkat_kelas, k.id_tahun_ajaran
+             FROM kelas k
+             JOIN tahun_ajaran t ON t.id_tahun_ajaran = k.id_tahun_ajaran AND t.status_aktif = 1
+             WHERE k.id_guru_wali = ? LIMIT 1'
+        );
+        $st->execute([$id]);
+        $r = $st->fetch();
+        return $r === false ? null : [
+            'id_kelas'        => (int) $r['id_kelas'],
+            'nama_kelas'      => (string) $r['nama_kelas'],
+            'tingkat_kelas'   => (int) $r['tingkat_kelas'],
+            'id_tahun_ajaran' => (int) $r['id_tahun_ajaran'],
+        ];
+    }
+
+    /**
+     * Konteks Guru yang sedang login: data guru (termasuk tipe_guru & mapel) + tahun ajaran aktif + kelas wali.
+     */
+    public function konteksAktif(int $idUser): ?array
+    {
+        $st = $this->db->prepare(
+            'SELECT g.id_guru, g.nama_guru, g.nip, g.tipe_guru, g.id_mapel, g.jabatan,
+                    g.email, g.no_telepon, g.foto_profil,
+                    m.kode_mapel, m.nama_mapel, m.kategori AS kategori_mapel, m.tingkat_berlaku,
+                    t.id_tahun_ajaran, t.nama_tahun, t.semester_aktif,
                     k.id_kelas, k.nama_kelas, k.tingkat_kelas
              FROM data_guru g
+             LEFT JOIN mata_pelajaran m ON m.id_mapel = g.id_mapel
              LEFT JOIN tahun_ajaran t ON t.status_aktif = 1
              LEFT JOIN kelas k ON k.id_guru_wali = g.id_guru AND k.id_tahun_ajaran = t.id_tahun_ajaran
              WHERE g.id_user = ? LIMIT 1'
@@ -113,10 +159,16 @@ final class DataGuruRepository
         if ($r === false) {
             return null;
         }
-        return [ // Casting kolom ID & tingkat menjadi int (atau null bila belum jadi wali)
+        return [
             'id_guru'         => (int) $r['id_guru'],
             'nama_guru'       => (string) $r['nama_guru'],
             'nip'             => $r['nip'],
+            'tipe_guru'       => (string) ($r['tipe_guru'] ?? 'guru_kelas'),
+            'id_mapel'        => $r['id_mapel'] === null ? null : (int) $r['id_mapel'],
+            'kode_mapel'      => $r['kode_mapel'],
+            'nama_mapel'      => $r['nama_mapel'],
+            'tingkat_berlaku' => $r['id_mapel'] === null ? [] : MataPelajaranRepository::parseTingkat($r['tingkat_berlaku'] ?? null),
+            'jabatan'         => $r['jabatan'],
             'email'           => $r['email'],
             'no_telepon'      => $r['no_telepon'],
             'foto_profil'     => $r['foto_profil'],
@@ -130,41 +182,48 @@ final class DataGuruRepository
     }
 
     /**
-     * Profil publik (FR-WEB-01): nama, NIP, jabatan, foto, dan nama ekstrakurikuler yang diajar (`ekskul`, array; kosong bila tidak mengajar ekstra);
-     * tanpa email/telepon. Hanya Guru berakun aktif.
+     * Profil publik (FR-WEB-01): nama, NIP, tipe_guru, jabatan, foto, dan ekskul.
+     * Tanpa email/telepon. Hanya Guru berakun aktif.
      */
-    public function publik(): array // Ambil daftar profil guru aktif + daftar ekskul bimbingannya untuk website publik
+    public function publik(): array
     {
-        // Query 1: JOIN data_guru + akun_pengguna aktif (tanpa kontak pribadi)
         $rows = $this->db->query(
-            "SELECT g.id_guru, g.nama_guru, g.nip, g.jabatan, g.foto_profil
+            "SELECT g.id_guru, g.nama_guru, g.nip, g.tipe_guru, g.jabatan, g.foto_profil
              FROM data_guru g JOIN akun_pengguna a ON a.id_user = g.id_user AND a.status_akun = 'aktif'
-             ORDER BY g.nama_guru, g.id_guru" // [LIVE EDIT ORDER BY] Urut profil guru publik: nama A-Z
+             ORDER BY FIELD(g.tipe_guru, 'kepala_sekolah', 'guru_kelas', 'guru_mapel', 'staf'), g.nama_guru, g.id_guru"
         )->fetchAll();
 
-        // Query 2: JOIN guru_ekskul + ekstrakurikuler untuk memetakan daftar ekskul tiap guru
         $peta = [];
         $st = $this->db->query(
             'SELECT ge.id_guru, e.nama_ekskul FROM guru_ekskul ge JOIN ekstrakurikuler e ON e.id_ekskul = ge.id_ekskul
-             ORDER BY e.nama_ekskul, e.id_ekskul' // [LIVE EDIT ORDER BY] Urut nama ekskul tiap guru: A-Z
+             ORDER BY e.nama_ekskul, e.id_ekskul'
         );
         foreach ($st->fetchAll() as $r) {
             $peta[(int) $r['id_guru']][] = $r['nama_ekskul'];
         }
 
-        return array_map(static function (array $r) use ($peta): array { // Gabungkan array ekskul & sembunyikan id_guru dari respons publik
+        return array_map(static function (array $r) use ($peta): array {
             $r['ekskul'] = $peta[(int) $r['id_guru']] ?? [];
             unset($r['id_guru']);
             return $r;
         }, $rows);
     }
 
-    private function filter(?string $q): array // Rakit filter pencarian nama_guru atau nip dengan placeholder ? (anti SQL Injection)
+    private function filter(?string $q, ?string $tipe): array
     {
-        if ($q === null || $q === '') {
-            return ['', []];
+        $w = [];
+        $p = [];
+        if ($q !== null && $q !== '') {
+            $like = Pagination::like($q);
+            $w[] = '(g.nama_guru LIKE ? OR g.nip LIKE ? OR g.jabatan LIKE ?)';
+            $p[] = $like;
+            $p[] = $like;
+            $p[] = $like;
         }
-        $like = Pagination::like($q);
-        return [' WHERE (g.nama_guru LIKE ? OR g.nip LIKE ?)', [$like, $like]];
+        if ($tipe !== null && $tipe !== '') {
+            $w[] = 'g.tipe_guru = ?';
+            $p[] = $tipe;
+        }
+        return [$w ? ' WHERE ' . implode(' AND ', $w) : '', $p];
     }
 }

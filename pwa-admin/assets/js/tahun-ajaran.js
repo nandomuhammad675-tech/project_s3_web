@@ -1,8 +1,6 @@
-// Modul Data Master Tahun Ajaran: kelola daftar TA, tambah/ubah nama, ganti semester Ganjil -> Genap, aktivasi, dan hapus.
 (function () {
   'use strict';
 
-  // Inisialisasi klien API & endpoint; hentikan jika admin belum login.
   var Api = window.SikesaApi;
   var CFG = window.SIKESA;
   var E = CFG.endpoints;
@@ -60,15 +58,14 @@
   var elBody = $('ta-body'), elState = $('ta-state'), elFooter = $('ta-footer'),
       elCount = $('ta-count'), elPager = $('ta-pager'), elSearch = $('ta-search'), elTable = $('ta-table');
 
-  // State utama: daftar tahun ajaran, kata cari, urutan kolom, halaman aktif, dan status muat.
   var all = [], query = '', sort = null, page = 1, loadState = 'loading';
 
   /* ---------- muat data ---------- */
-  // Muat daftar tahun ajaran dari server via API GET lalu render tabel.
   function load(silent) {
     if (!silent) { loadState = 'loading'; render(); }
     return Api.get(E.tahunAjaran).then(function (res) {
       all = toList(res).map(norm);
+      updateBanner();
       loadState = 'ok';
       render();
     }).catch(function (err) {
@@ -79,7 +76,6 @@
   }
 
   /* ---------- tampilan daftar ---------- */
-  // Saring daftar tahun ajaran berdasarkan pencarian dan urutkan sesuai arah sort.
   function filtered() {
     var q = query.trim().toLowerCase();
     var rows = all.filter(function (r) { return !q || r.nama.toLowerCase().indexOf(q) > -1; });
@@ -92,13 +88,25 @@
 
   function showState(html) { elState.innerHTML = html; elState.hidden = !html; }
 
-  /* Semester tampil "—" untuk tahun yang belum pernah aktif. */
-  function semesterLabel(r) {
-    if (r.aktif) return r.semester === 'genap' ? 'Genap' : 'Ganjil';
-    return r.semester === 'genap' ? 'Genap' : '—';
+  /* Semester tampil jelas mana yang sedang berjalan (Poin 5). */
+  function semesterCell(r) {
+    if (r.aktif) {
+      var lbl = r.semester === 'genap' ? 'Genap' : 'Ganjil';
+      return '<strong>Semester ' + lbl + '</strong> <span class="badge badge--aktif" style="margin-left:6px">Sedang Berjalan</span>';
+    }
+    return r.semester === 'genap' ? '<span class="cell-italic">Genap (Selesai)</span>' : '<span class="cell-italic">Belum berjalan</span>';
+  }
+  function updateBanner() {
+    var b = $('ta-aktif-banner'), t = $('ta-aktif-teks'), sb = $('ta-aktif-sem-badge');
+    if (!b) return;
+    var aktif = all.find(function (x) { return x.aktif; });
+    if (!aktif) { b.hidden = true; return; }
+    var sem = aktif.semester === 'genap' ? 'Semester Genap' : 'Semester Ganjil';
+    t.textContent = 'Tahun Ajaran ' + aktif.nama + ' — ' + sem;
+    sb.textContent = sem + ' (Berjalan)';
+    b.hidden = false;
   }
 
-  // Render tombol tindakan cepat per baris (Ganti Semester, Aktifkan, atau keterangan Selesai).
   function tindakan(r) {
     if (r.aktif && r.semester !== 'genap') {
       return '<button type="button" class="btn btn--outline btn--sm" data-act="sem" data-id="' + esc(r.id) + '">Ganti Semester</button>';
@@ -110,7 +118,6 @@
     return '<span class="cell-italic">—</span>'; // aktif & sudah genap: tombol disembunyikan
   }
 
-  // Render tabel tahun ajaran, indikator sort, state loading/error/kosong, dan navigasi paginasi.
   function render(errMsg) {
     var i;
     Array.prototype.forEach.call(elTable.querySelectorAll('.th-sort'), function (b) {
@@ -154,7 +161,7 @@
     elBody.innerHTML = slice.map(function (r) {
       return '<tr>' +
         '<td>' + esc(r.nama) + '</td>' +
-        '<td>' + esc(semesterLabel(r)) + '</td>' +
+        '<td>' + semesterCell(r) + '</td>' +
         '<td><span class="badge ' + (r.aktif ? 'badge--aktif' : 'badge--nonaktif') + '">' + (r.aktif ? 'Aktif' : 'Nonaktif') + '</span></td>' +
         '<td>' + tindakan(r) + '</td>' +
         '<td><div class="row-actions">' +
@@ -180,7 +187,6 @@
   }
 
   /* ---------- cari, urut, reset, halaman ---------- */
-  // Event handler pencarian (debounce 150ms), reset, sorting, paginasi, dan tombol aksi baris (edit/hapus/semester/aktifkan).
   var timer = null;
   elSearch.addEventListener('input', function () {
     clearTimeout(timer);
@@ -222,7 +228,6 @@
   /* ---------- tambah / ubah ---------- */
   var dlg = $('dlg-ta'), form = $('form-ta'), elNama = $('ta-nama'), btnSave = $('ta-save'),
       elNamaErr = $('ta-nama-err'), elFormMsg = $('ta-form-msg');
-  // State modal form tambah/ubah tahun ajaran: item aktif dan status proses simpan.
   var editing = null, saving = false;
 
   function fieldError(text) {
@@ -232,7 +237,6 @@
   }
   function setSaving(on) { saving = on; btnSave.disabled = on; btnSave.textContent = on ? 'Menyimpan...' : 'Simpan'; }
 
-  // Buka dialog form tambah atau ubah nama tahun ajaran.
   function openForm(item) {
     editing = item || null;
     fieldError(''); elFormMsg.hidden = true; elFormMsg.textContent = '';
@@ -244,12 +248,10 @@
     elNama.focus();
   }
 
-  // Event handler tombol Tambah Tahun Ajaran, Batal, dan cegah tutup dialog saat menyimpan.
   $('btn-tambah').addEventListener('click', function () { openForm(null); });
   $('ta-cancel').addEventListener('click', function () { if (!saving) dlg.close(); });
   dlg.addEventListener('cancel', function (ev) { if (saving) ev.preventDefault(); });
 
-  // Event handler submit form: validasi format YYYY/YYYY lalu kirim POST (tambah) atau PUT (ubah) ke API tahun ajaran.
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (saving) return;
@@ -275,7 +277,6 @@
   var sDlg = $('dlg-ta-sem'), sForm = $('form-ta-sem'), sChk = $('ta-sem-confirm'),
       sOk = $('ta-sem-ok'), sMsg = $('ta-sem-msg'), semTarget = null, semBusy = false;
 
-  // Buka dialog konfirmasi ganti semester (Ganjil ke Genap) dengan kotak centang persetujuan.
   function openSemester(item) {
     semTarget = item; sChk.checked = false; sOk.disabled = true;
     sMsg.hidden = true; sMsg.textContent = '';
@@ -286,7 +287,6 @@
   $('ta-sem-cancel').addEventListener('click', function () { if (!semBusy) sDlg.close(); });
   sDlg.addEventListener('cancel', function (ev) { if (semBusy) ev.preventDefault(); });
 
-  // Event handler submit ganti semester: kirim PUT (semester_aktif: 'genap') ke API tahun ajaran.
   sForm.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (semBusy || !sChk.checked || !semTarget) return;
@@ -304,7 +304,6 @@
   /* ---------- aktifkan ---------- */
   var aDlg = $('dlg-ta-aktif'), aOk = $('ta-aktif-ok'), aMsg = $('ta-aktif-msg'), aTarget = null, aBusy = false;
 
-  // Buka dialog konfirmasi aktivasi tahun ajaran.
   function openAktif(item) {
     aTarget = item; aBusy = false;
     $('ta-aktif-text').textContent = 'Aktifkan tahun ajaran ' + item.nama + '? Pastikan kenaikan kelas sudah dijalankan. Sebaiknya dilakukan di luar jam sekolah.';
@@ -315,7 +314,6 @@
   $('ta-aktif-cancel').addEventListener('click', function () { if (!aBusy) aDlg.close(); });
   aDlg.addEventListener('cancel', function (ev) { if (aBusy) ev.preventDefault(); });
 
-  // Event handler konfirmasi aktivasi: kirim PUT /aktifkan ke API tahun ajaran.
   aOk.addEventListener('click', function () {
     if (aBusy || !aTarget) return;
     aBusy = true; aOk.disabled = true; aOk.textContent = 'Memproses...'; aMsg.hidden = true;
@@ -336,7 +334,6 @@
 
   function setDelBusy(on) { delBusy = on; dOk.disabled = on; dOk.textContent = on ? 'Menghapus...' : 'Hapus'; }
 
-  // Buka dialog konfirmasi hapus tahun ajaran.
   function openDelete(item) {
     deleting = item;
     $('dlg-hapus-title').textContent = 'Hapus Tahun Ajaran';
@@ -350,7 +347,6 @@
   dCancel.addEventListener('click', function () { if (!delBusy) dDlg.close(); });
   dDlg.addEventListener('cancel', function (ev) { if (delBusy) ev.preventDefault(); });
 
-  // Event handler konfirmasi hapus: kirim DELETE ke API tahun ajaran dan tangani konflik 409 jika masih dipakai.
   dOk.addEventListener('click', function () {
     if (delBusy || !deleting) return;
     setDelBusy(true);
@@ -373,6 +369,5 @@
     }).then(function () { setDelBusy(false); });
   });
 
-  // Muat data awal saat halaman dibuka.
   load();
 })();

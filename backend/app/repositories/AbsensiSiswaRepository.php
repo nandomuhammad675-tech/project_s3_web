@@ -6,7 +6,7 @@ namespace App\Repositories;
 use App\Core\Database;
 use PDO;
 
-/** Absensi harian (tanpa mata pelajaran). Semua query dibatasi kelas dan tahun ajaran milik Guru yang login. */
+/** Absensi harian (tanpa mata pelajaran). */
 final class AbsensiSiswaRepository
 {
     private PDO $db;
@@ -16,22 +16,19 @@ final class AbsensiSiswaRepository
         $this->db = $db ?? Database::connection();
     }
 
-    /**
-     * Seluruh siswa AKTIF kelas ini beserta status absensi pada $tanggal (null bila belum diisi).
-     * @return array<int, array{id_siswa:int, nama_siswa:string, nomor_absen:?int, id_absensi:?int, status:?string}>
-     */
-    public function untukTanggal(int $idKelas, int $idTahun, string $tanggal): array // Ambil daftar siswa aktif + status absen (tempat live edit ORDER BY!)
+    /** Seluruh siswa AKTIF kelas ini beserta status absensi pada $tanggal (null bila belum diisi). */
+    public function untukTanggal(int $idKelas, int $idTahun, string $tanggal): array
     {
-        $st = $this->db->prepare( // Prepared statement (anti SQL Injection)
-            "SELECT s.id_siswa, s.nama_siswa, r.nomor_absen, a.id_absensi, a.status_kehadiran AS status
+        $st = $this->db->prepare(
+            "SELECT s.id_siswa, s.nama_siswa, r.nomor_absen, a.id_absensi, a.status_kehadiran AS status, a.semester
              FROM riwayat_kelas r
              JOIN data_siswa s ON s.id_siswa = r.id_siswa AND s.status_siswa = 'aktif'
              LEFT JOIN absensi_siswa a ON a.id_siswa = s.id_siswa AND a.tanggal_absen = ? AND a.id_kelas = r.id_kelas
              WHERE r.id_kelas = ? AND r.id_tahun_ajaran = ?
-             ORDER BY s.nama_siswa DESC, r.nomor_absen, s.nama_siswa" // Urutkan: nomor absen kecil -> besar (yang NULL di bawah), lalu nama A-Z
+             ORDER BY (r.nomor_absen IS NULL), r.nomor_absen, s.nama_siswa"
         );
-        $st->execute([$tanggal, $idKelas, $idTahun]); // Kirim parameter terpisah untuk tanda ?
-        return array_map(static function (array $r): array { // Pastikan tipe data angka keluar sebagai int (bukan string) di JSON
+        $st->execute([$tanggal, $idKelas, $idTahun]);
+        return array_map(static function (array $r): array {
             $r['id_siswa']    = (int) $r['id_siswa'];
             $r['nomor_absen'] = $r['nomor_absen'] === null ? null : (int) $r['nomor_absen'];
             $r['id_absensi']  = $r['id_absensi'] === null ? null : (int) $r['id_absensi'];
@@ -39,39 +36,39 @@ final class AbsensiSiswaRepository
         }, $st->fetchAll());
     }
 
-    /** @param int[] $idSiswa @return int[] id siswa yang SUDAH punya absensi pada tanggal ini */
-    public function sudahAda(array $idSiswa, string $tanggal): array // Cek duplikat absen per tanggal sebelum POST
+    /** @param int[] $idSiswa @return int[] */
+    public function sudahAda(array $idSiswa, string $tanggal): array
     {
         if (!$idSiswa) {
             return [];
         }
-        $in = implode(',', array_fill(0, count($idSiswa), '?')); // Buat placeholder "?,?,?" sesuai jumlah siswa
-        $st = $this->db->prepare("SELECT id_siswa FROM absensi_siswa WHERE tanggal_absen = ? AND id_siswa IN ($in)"); // Query cek duplikat
-        $st->execute(array_merge([$tanggal], array_values($idSiswa))); // Eksekusi prepared statement
-        return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN)); // Kembalikan daftar id_siswa yang sudah tercatat
+        $in = implode(',', array_fill(0, count($idSiswa), '?'));
+        $st = $this->db->prepare("SELECT id_siswa FROM absensi_siswa WHERE tanggal_absen = ? AND id_siswa IN ($in)");
+        $st->execute(array_merge([$tanggal], array_values($idSiswa)));
+        return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
     }
 
     /** @param array<int, array{id_siswa:int, status:string}> $items */
-    public function buatBanyak(int $idKelas, int $idTahun, string $semester, int $idGuru, string $tanggal, array $items): void // Insert batch banyak siswa sekaligus
+    public function buatBanyak(int $idKelas, int $idTahun, string $semester, int $idGuru, string $tanggal, array $items): void
     {
-        $st = $this->db->prepare( // Siapkan 1 prepared statement INSERT lalu pakai ulang di loop (cepat & aman)
+        $st = $this->db->prepare(
             'INSERT INTO absensi_siswa (id_siswa, id_kelas, id_tahun_ajaran, semester, id_guru, tanggal_absen, status_kehadiran)
              VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
-        foreach ($items as $it) { // Insert tiap siswa dalam 1 transaksi dari AbsensiService
+        foreach ($items as $it) {
             $st->execute([$it['id_siswa'], $idKelas, $idTahun, $semester, $idGuru, $tanggal, $it['status']]);
         }
     }
 
-    public function cari(int $id, int $idKelas, int $idTahun): ?array // Cari 1 catatan absen (wajib cocok id_kelas & id_tahun milik Guru)
+    public function cari(int $id, int $idKelas, int $idTahun): ?array
     {
         $st = $this->db->prepare(
-            'SELECT id_absensi, id_siswa, tanggal_absen, status_kehadiran AS status FROM absensi_siswa
+            'SELECT id_absensi, id_siswa, tanggal_absen, status_kehadiran AS status, semester FROM absensi_siswa
              WHERE id_absensi = ? AND id_kelas = ? AND id_tahun_ajaran = ?'
         );
         $st->execute([$id, $idKelas, $idTahun]);
         $r = $st->fetch();
-        if ($r === false) { // Tidak ditemukan atau bukan milik kelas Guru
+        if ($r === false) {
             return null;
         }
         $r['id_absensi'] = (int) $r['id_absensi'];
@@ -79,17 +76,22 @@ final class AbsensiSiswaRepository
         return $r;
     }
 
-    public function ubahStatus(int $id, string $status): void // Update status kehadiran (dipakai endpoint PUT koreksi)
+    /** Status kehadiran satu siswa pada tanggal tertentu (untuk status hari ini di Home Mobile Wali). */
+    public function statusSiswaTanggal(int $idSiswa, string $tanggal): ?string
     {
-        $st = $this->db->prepare('UPDATE absensi_siswa SET status_kehadiran = ? WHERE id_absensi = ?'); // Prepared statement UPDATE
+        $st = $this->db->prepare('SELECT status_kehadiran FROM absensi_siswa WHERE id_siswa = ? AND tanggal_absen = ? LIMIT 1');
+        $st->execute([$idSiswa, $tanggal]);
+        $v = $st->fetchColumn();
+        return $v === false ? null : (string) $v;
+    }
+
+    public function ubahStatus(int $id, string $status): void
+    {
+        $st = $this->db->prepare('UPDATE absensi_siswa SET status_kehadiran = ? WHERE id_absensi = ?');
         $st->execute([$status, $id]);
     }
 
-    /**
-     * Absensi satu siswa untuk Wali (read-only), tahun ajaran tertentu. Filter opsional: semester dan/atau bulan.
-     * @param ?string $bulan "YYYY-MM"
-     * @return array<int, array{tanggal:string, status:string, semester:string}>
-     */
+    /** Absensi satu siswa untuk Wali (read-only), tahun ajaran tertentu. */
     public function untukSiswa(int $idSiswa, int $idTahun, ?string $semester, ?string $bulan): array
     {
         $sql = 'SELECT tanggal_absen AS tanggal, status_kehadiran AS status, semester FROM absensi_siswa

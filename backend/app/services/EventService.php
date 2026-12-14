@@ -11,7 +11,6 @@ use App\Repositories\GaleriKegiatanRepository;
 use App\Validators\KontenValidator;
 
 /** Kegiatan / event / prestasi / kolaborasi beserta galeri terkait (FR-CONT-04). */
-// Peran service: CRUD konten event/kegiatan sekolah (dikelola Admin) & tampilan publik tergabung dengan galerinya.
 final class EventService
 {
     private EventSekolahRepository $repo;
@@ -23,53 +22,52 @@ final class EventService
         $this->galeri = new GaleriKegiatanRepository();
     }
 
-    public function daftar(?string $kategori, array $p): array // Daftar seluruh event (tampil & tersembunyi) untuk Admin
+    public function daftar(?string $kategori, array $p): array
     {
         return Pagination::hasil($this->repo->daftar($kategori, $p['limit'], $p['offset']), $this->repo->total($kategori), $p);
     }
 
     /** Publik: hanya event tampil, masing-masing membawa galerinya. */
-    public function publik(?string $kategori, array $p): array // Daftar event publik berstatus tampil beserta foto galerinya
+    public function publik(?string $kategori, array $p): array
     {
-        $items = $this->repo->daftarPublik($kategori, $p['limit'], $p['offset']); // Ambil event yang berstatus tampil saja
-        // Batch-load semua galeri milik daftar event dalam 1 query agar tidak terjadi N+1 query
+        $items = $this->repo->daftarPublik($kategori, $p['limit'], $p['offset']);
         $peta  = $this->galeri->untukEvent(array_column($items, 'id_event'));
         foreach ($items as &$e) {
-            $e['galeri'] = $peta[$e['id_event']] ?? []; // Tempelkan daftar foto ke masing-masing event
+            $e['galeri'] = $peta[$e['id_event']] ?? [];
         }
-        unset($e); // Lepas referensi loop agar aman
+        unset($e);
         return Pagination::hasil($items, $this->repo->totalPublik($kategori), $p);
     }
 
-    public function detail(int $id): array // Detail 1 event lengkap dengan foto galerinya; 404 jika tidak ada
+    public function detail(int $id): array
     {
         $e = $this->repo->cari($id) ?? throw HttpException::notFound('Kegiatan tidak ditemukan.');
-        $e['galeri'] = $this->galeri->untukEvent([$id])[$id] ?? []; // Muat foto galeri milik event ini
+        $e['galeri'] = $this->galeri->untukEvent([$id])[$id] ?? [];
         return $e;
     }
 
-    public function buat(array $in): array // Tambah event baru (khusus Admin)
+    public function buat(array $in): array
     {
         $v = new Validasi($in);
-        $d = KontenValidator::event($v, true); // Validasi semua field wajib event
-        $v->selesai(); // Lempar 422 jika invalid
+        $d = KontenValidator::event($v, true);
+        $v->selesai();
         return $this->detail($this->repo->buat($d));
     }
 
-    public function ubah(int $id, array $in): array // Ubah parsial data event (khusus Admin)
+    public function ubah(int $id, array $in): array
     {
-        $this->detail($id); // Pastikan event ada (404 jika tidak ditemukan)
+        $this->detail($id);
         $v = new Validasi($in);
-        $d = KontenValidator::event($v, false); // Validasi parsial kolom yang dikirim
-        $v->selesai(); // Lempar 422 jika invalid
+        $d = KontenValidator::event($v, false);
+        $v->selesai();
         $this->repo->ubah($id, $d);
         return $this->detail($id);
     }
 
     /** Galeri milik event ikut terhapus (CASCADE). */
-    public function hapus(int $id): void // Hapus event (khusus Admin); baris galeri terkait di DB ikut terhapus oleh FK CASCADE
+    public function hapus(int $id): void
     {
-        $this->detail($id); // Pastikan event ada (404 jika tidak ditemukan)
+        $this->detail($id);
         $this->repo->hapus($id);
     }
 }

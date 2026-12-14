@@ -1,24 +1,55 @@
-<!-- Modal tambah/edit Data Guru (#dlg-guru & #form-guru dikendalikan guru.js) -->
 <dialog class="dialog dialog--wide" id="dlg-guru" aria-labelledby="gr-form-title">
   <form id="form-guru" class="dialog__body" novalidate>
     <h2 class="dialog__title" id="gr-form-title">Tambah Guru</h2>
-    <p class="dialog__lead" id="gr-form-lead">Isi data guru. Akun login Guru dibuat sekaligus.</p>
-
-    <div class="field">
-      <label for="gr-nama">Nama Guru</label>
-      <input class="input" type="text" id="gr-nama" maxlength="100" required autocomplete="off" placeholder="Contoh: Siti Aminah, S.Pd." aria-describedby="gr-nama-err">
-      <div class="field__error" id="gr-nama-err" hidden></div>
-    </div>
+    <p class="dialog__lead" id="gr-form-lead">Isi data guru dan pilih jenis serta jabatannya. Akun login Guru dibuat sekaligus.</p>
 
     <div class="field-row">
+      <div class="field">
+        <label for="gr-nama">Nama Guru / Staf</label>
+        <input class="input" type="text" id="gr-nama" maxlength="100" required autocomplete="off" placeholder="Contoh: Siti Aminah, S.Pd." aria-describedby="gr-nama-err">
+        <div class="field__error" id="gr-nama-err" hidden></div>
+      </div>
       <div class="field">
         <label for="gr-nip">NIP <span class="opt">(opsional)</span></label>
         <input class="input" type="text" id="gr-nip" maxlength="20" autocomplete="off" inputmode="numeric" aria-describedby="gr-nip-err">
         <div class="field__error" id="gr-nip-err" hidden></div>
       </div>
+    </div>
+
+    <div class="field-row">
       <div class="field">
-        <label for="gr-jabatan">Jabatan <span class="opt">(opsional)</span></label>
-        <input class="input" type="text" id="gr-jabatan" maxlength="50" autocomplete="off" placeholder="Contoh: Guru Kelas" aria-describedby="gr-jabatan-err">
+        <label for="gr-tipe">Jenis / Peran</label>
+        <select class="input" id="gr-tipe" required aria-describedby="gr-tipe-err">
+          <option value="guru_kelas">Guru Kelas (Wali Kelas)</option>
+          <option value="guru_mapel">Guru Mata Pelajaran</option>
+          <option value="kepala_sekolah">Kepala Sekolah</option>
+          <option value="staf">Staf / Tenaga Kependidikan</option>
+        </select>
+        <div class="field__error" id="gr-tipe-err" hidden></div>
+      </div>
+
+      <!-- Dropdown Jabatan dinamis sesuai jenis guru -->
+      <div class="field" id="gr-wrap-kelas">
+        <label for="gr-kelas-wali">Jabatan (Guru Kelas)</label>
+        <select class="input" id="gr-kelas-wali" aria-describedby="gr-kelas-hint gr-kelas-err">
+          <option value="">Guru Kelas (Belum ditetapkan kelas)</option>
+        </select>
+        <div class="field__hint" id="gr-kelas-hint">Pilih kelas tahun ajaran aktif (mis. Guru Kelas 1A, 1B, dst.) untuk langsung menetapkan wali kelas.</div>
+        <div class="field__error" id="gr-kelas-err" hidden></div>
+      </div>
+
+      <div class="field" id="gr-wrap-mapel" hidden>
+        <label for="gr-mapel">Jabatan (Guru Mapel)</label>
+        <select class="input" id="gr-mapel" aria-describedby="gr-mapel-hint gr-mapel-err">
+          <option value="">Pilih mata pelajaran...</option>
+        </select>
+        <div class="field__hint" id="gr-mapel-hint">Hanya mapel dengan pengampu <strong>Guru Mapel</strong> yang muncul di sini (1 guru mapel = 1 mapel).</div>
+        <div class="field__error" id="gr-mapel-err" hidden></div>
+      </div>
+
+      <div class="field" id="gr-wrap-jabatan-select" hidden>
+        <label for="gr-jabatan-select">Jabatan</label>
+        <select class="input" id="gr-jabatan-select" aria-describedby="gr-jabatan-err"></select>
         <div class="field__error" id="gr-jabatan-err" hidden></div>
       </div>
     </div>
@@ -38,7 +69,6 @@
       </div>
     </div>
 
-    <!-- Unggah & pratinjau foto profil guru bulat (#gr-foto, #gr-foto-preview, tombol #gr-foto-clear) -->
     <div class="field">
       <label for="gr-foto">Foto <span class="opt">(opsional)</span></label>
       <div class="foto-pick">
@@ -52,7 +82,6 @@
       <div class="field__error" id="gr-foto-err" hidden></div>
     </div>
 
-    <!-- Blok akun login guru (#gr-akun: tampil saat tambah baru; disembunyikan saat edit diganti #gr-akun-note) -->
     <div id="gr-akun">
       <p class="form-sep">Akun login Guru</p>
       <div class="field-row">
@@ -74,7 +103,6 @@
     </div>
     <p class="field__hint" id="gr-akun-note" hidden>Username dan password tidak diubah di sini. Reset password lewat menu Kelola Akun.</p>
 
-    <!-- Pesan error form (#gr-form-msg) & tombol aksi (#gr-cancel, #gr-save) -->
     <div class="notice notice--warn" id="gr-form-msg" role="alert" hidden></div>
 
     <div class="dialog__actions">

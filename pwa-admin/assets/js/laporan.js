@@ -1,4 +1,3 @@
-// Modul Laporan Rekap Absensi & Nilai: filter TA/semester/kelas, pratinjau tabel per sheet, dan unduh file Excel (.xlsx).
 /* SI-KESA PWA Admin | Laporan Excel (dokumen 01 bagian 3.9 dan 5)
  * Parameter: Tahun Ajaran, Semester (ganjil/genap), Kelas (opsional, kosong = semua kelas).
  * Lihat Pratinjau  -> GET /api/admin/laporan
@@ -115,7 +114,6 @@
     var d = new Date();
     return d.getDate() + " " + BULAN[d.getMonth()] + " " + d.getFullYear();
   }
-  // Memanggil API GET semua halaman untuk daftar tahun ajaran dan kelas.
   function fetchAll(url) {
     return Api.get(url).then(function (res) {
       var rows = toList(res),
@@ -177,7 +175,6 @@
     pvPager: $("lap-pv-pager"),
   };
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".lap-tab"));
-  // State utama: daftar filter (TA & kelas), parameter terpilih (st), status sibuk (busy), dan data pratinjau per sheet (pv).
   var lists = { ta: [], kelas: [] };
   var st = { ta: "", semester: "ganjil", kelas: "" };
   var busy = "",
@@ -201,7 +198,6 @@
     el.msg.textContent = text || "";
     el.msg.hidden = !text;
   }
-  // Validasi wajib pilih tahun ajaran sebelum membuka pratinjau atau mengunduh Excel.
   /* Tahun ajaran wajib dipilih sebelum pratinjau/unduh: tampilkan peringatan dan arahkan fokus ke pilihan. */
   function wajibTa(aksi) {
     if (st.ta) return true;
@@ -242,7 +238,6 @@
   }
 
   /* ---------- filter ---------- */
-  // Render opsi dropdown Tahun Ajaran dan dropdown Kelas yang terfilter sesuai TA terpilih.
   function buildTa() {
     el.ta.innerHTML =
       opt("", "Pilih Tahun Ajaran", !st.ta) +
@@ -289,7 +284,6 @@
     showMsg("");
   }
 
-  // Event handler perubahan filter Tahun Ajaran, Semester, dan Kelas (otomatis menyembunyikan pratinjau lama).
   el.ta.addEventListener("change", function () {
     st.ta = el.ta.value;
     st.kelas = "";
@@ -312,7 +306,6 @@
     resetPreview();
   });
 
-  // Inisialisasi halaman: muat daftar Tahun Ajaran dan Kelas via API GET paralel.
   function init() {
     showState("");
     setBusy("");
@@ -393,7 +386,6 @@
     }
     return out;
   }
-  // Normalisasi respons JSON laporan menjadi baris tabel absensi & nilai serta hitung jumlah kolom UH terbanyak.
   function normPv(res) {
     var d =
       res && res.data !== undefined && !Array.isArray(res.data)
@@ -477,7 +469,6 @@
       esc(tgl);
   }
 
-  // Panggil API GET /api/admin/laporan sesuai parameter filter lalu tampilkan pratinjau tabel.
   function loadPreview() {
     if (busy) return;
     showMsg("");
@@ -503,10 +494,8 @@
         if (my === seq || !busy) setBusy("");
       });
   }
-  // Event handler tombol Lihat Pratinjau.
   el.btnPv.addEventListener("click", loadPreview);
 
-  // Ganti tab pratinjau aktif antara sheet Absensi dan Nilai.
   function setSheet(name) {
     pv.sheet = name;
     pv.page = 1;
@@ -523,7 +512,6 @@
     });
   });
 
-  // Render header kolom (termasuk UH-1..UH-n dinamis), isi tabel pratinjau, dan paginasi.
   function renderPv() {
     var rows = pv[pv.sheet],
       head = "",
@@ -645,7 +633,6 @@
     return { status: status, message: message };
   }
 
-  // Membuat tautan sementara dari Blob untuk memicu unduhan file Excel (.xlsx) di browser.
   function saveBlob(blob, disposition) {
     var name = "";
     var m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition || "");
@@ -677,7 +664,6 @@
     }, 1500);
   }
 
-  // Event handler submit/tombol Unduh Excel: panggil GET /api/admin/laporan/excel dengan Bearer token lalu simpan Blob.
   el.form.addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (busy) return;
@@ -755,6 +741,5 @@
     void my;
   });
 
-  // Muat opsi filter awal saat halaman dibuka.
   init();
 })();

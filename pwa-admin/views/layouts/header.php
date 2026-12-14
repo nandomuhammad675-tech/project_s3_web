@@ -5,7 +5,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($pageTitle) ?> | SI-KESA Admin</title>
-  <!-- Metadata PWA, warna tema zaitun (#455a2d), ikon aplikasi, & font Inter -->
   <meta name="theme-color" content="#455a2d">
   <link rel="manifest" href="<?= e(url('manifest.json')) ?>">
   <link rel="icon" type="image/png" href="<?= e(url('assets/img/logo_sekolah.png')) ?>">
@@ -13,23 +12,47 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <!-- Lembar gaya dasar PWA Admin + CSS khusus halaman aktif ($pageStyles dari index.php) -->
-  <link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
-  <link rel="stylesheet" href="<?= e(url('assets/css/sidebar.css')) ?>?v=2">
-  <link rel="stylesheet" href="<?= e(url('assets/css/table.css')) ?>">
-  <link rel="stylesheet" href="<?= e(url('assets/css/form.css')) ?>">
+  <link rel="stylesheet" href="<?= e(assetUrl('assets/css/style.css')) ?>">
+  <link rel="stylesheet" href="<?= e(assetUrl('assets/css/sidebar.css')) ?>">
+  <link rel="stylesheet" href="<?= e(assetUrl('assets/css/table.css')) ?>">
+  <link rel="stylesheet" href="<?= e(assetUrl('assets/css/form.css')) ?>">
   <?php foreach (($pageStyles ?? []) as $css): ?>
-  <link rel="stylesheet" href="<?= e(url('assets/css/' . $css)) ?>">
+  <link rel="stylesheet" href="<?= e(assetUrl('assets/css/' . $css)) ?>">
   <?php endforeach; ?>
-  <!-- Konfigurasi runtime global window.SIKESA (API base, rute aktif, status requireAuth) untuk seluruh JS -->
   <script>
     window.SIKESA = <?= json_encode($config + ['requireAuth' => $requireAuth, 'route' => $activeRoute], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
   </script>
+<script>
+/* Penjaga sesi inline: dimuat dari server pada setiap kunjungan (tidak lewat cache service worker). */
+if (window.SIKESA && window.SIKESA.requireAuth) {
+(function () {
+  var K = 'sikesa_admin_token', U = 'sikesa_admin_user', LOGIN = (window.SIKESA.base || '') + '/login';
+  function ok() {
+    try {
+      var t = localStorage.getItem(K);
+      if (!t) return false;
+      if (t.indexOf('.') < 0) return true;
+      var b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      var p = JSON.parse(atob(b));
+      return typeof p.exp !== 'number' || p.exp * 1000 > Date.now();
+    } catch (e) { return false; }
+  }
+  function pergi() {
+    try { localStorage.removeItem(K); localStorage.removeItem(U); } catch (e) { }
+    location.replace(LOGIN);
+  }
+  if (!ok()) { pergi(); return; }
+  addEventListener('pageshow', function (e) { if (e.persisted && !ok()) pergi(); });
+  addEventListener('storage', function (e) { if (e.key === K && !ok()) pergi(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !ok()) pergi(); });
+})();
+}
+</script>
 </head>
 <body class="<?= $requireAuth ? 'is-guarded' : '' ?>">
 <a class="skip-link" href="#main">Lewati ke konten</a>
 
-<!-- Sprite simbol ikon SVG global (dipakai di seluruh view via <use href="#i-nama"/>) -->
 <!-- Sprite ikon (garis, 24px) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>

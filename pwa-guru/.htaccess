@@ -2,6 +2,16 @@
 Options -Indexes
 DirectoryIndex index.php
 
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Blokir akses langsung ke folder views/ agar semua permintaan melewati front controller
+  RewriteRule ^views(/|$) - [F,L]
+  # Semua alamat yang bukan file/folder nyata diarahkan ke index.php (Clean URL)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.php [L]
+</IfModule>
+
 # Service worker dan manifest harus selalu segar
 <Files "sw.js">
   Header set Cache-Control "no-cache"
@@ -9,6 +19,6 @@ DirectoryIndex index.php
 <Files "manifest.json">
   Header set Content-Type "application/manifest+json"
 </Files>
-<FilesMatch "^(config\.local\.php)$">
+<FilesMatch "^(config\.php|config\.local\.php)$">
   Require all denied
 </FilesMatch>

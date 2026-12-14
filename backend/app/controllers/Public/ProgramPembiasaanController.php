@@ -1,17 +1,17 @@
 <?php
-declare(strict_types=1); // Wajib tipe data ketat
+declare(strict_types=1);
 
-namespace App\Controllers\Public; // Namespace controller API publik website sekolah (tanpa login)
+namespace App\Controllers\Public;
 
-use App\Core\Request; // Objek request HTTP masuk
-use App\Helpers\ResponseHelper; // Pengirim balasan JSON standar API
-use App\Services\ProgramPembiasaanService; // Service pembaca program pembiasaan harian sekolah
+use App\Core\Request;
+use App\Helpers\ResponseHelper;
+use App\Services\ProgramPembiasaanService;
 
-final class ProgramPembiasaanController // Controller publik daftar program pembiasaan sekolah (read-only)
+final class ProgramPembiasaanController
 {
     /** GET /api/public/program-pembiasaan: enam program, urut Senin-Sabtu. */
-    public function index(Request $req): void // GET /api/public/program-pembiasaan -> tampilkan daftar program pembiasaan Senin-Sabtu
+    public function index(Request $req): void
     {
-        ResponseHelper::success('OK', (new ProgramPembiasaanService())->publik()); // Panggil ProgramPembiasaanService::publik() lalu balas 200 OK
+        ResponseHelper::success('OK', (new ProgramPembiasaanService())->publik());
     }
 }

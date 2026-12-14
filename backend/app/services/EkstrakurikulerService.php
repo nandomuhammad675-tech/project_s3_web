@@ -9,7 +9,6 @@ use App\Helpers\Validasi;
 use App\Repositories\EkstrakurikulerRepository;
 use App\Validators\KontenValidator;
 
-// Peran service: CRUD master data ekstrakurikuler (dikelola Admin, bisa dibaca publik lewat endpoint publik).
 final class EkstrakurikulerService
 {
     private EkstrakurikulerRepository $repo;
@@ -19,44 +18,43 @@ final class EkstrakurikulerService
         $this->repo = $repo ?? new EkstrakurikulerRepository();
     }
 
-    public function daftar(array $p): array // Daftar ekstrakurikuler berpaginasi untuk panel Admin
+    public function daftar(array $p): array
     {
         return Pagination::hasil($this->repo->daftar($p['limit'], $p['offset']), $this->repo->total(), $p);
     }
 
-    public function publik(): array // Daftar semua ekstrakurikuler tanpa paginasi untuk halaman profil publik
+    public function publik(): array
     {
         return $this->repo->semua();
     }
 
-    public function detail(int $id): array // Detail 1 ekstrakurikuler; lempar 404 jika tidak ada
+    public function detail(int $id): array
     {
         return $this->repo->cari($id) ?? throw HttpException::notFound('Ekstrakurikuler tidak ditemukan.');
     }
 
-    public function buat(array $in): array // Tambah ekstrakurikuler baru (khusus Admin)
+    public function buat(array $in): array
     {
         $v = new Validasi($in);
-        $d = KontenValidator::ekskul($v, true); // Validasi field wajib ekstrakurikuler
-        $v->selesai(); // Lempar 422 jika input tidak valid
-        // Simpan ke DB (duplikat nama bila ada constraint UNIQUE DB otomatis jadi 409), lalu kembalikan detailnya
+        $d = KontenValidator::ekskul($v, true);
+        $v->selesai();
         return $this->detail($this->repo->buat($d));
     }
 
-    public function ubah(int $id, array $in): array // Ubah parsial data ekstrakurikuler (khusus Admin)
+    public function ubah(int $id, array $in): array
     {
-        $this->detail($id); // Pastikan data ada (404 jika tidak ditemukan)
+        $this->detail($id);
         $v = new Validasi($in);
-        $d = KontenValidator::ekskul($v, false); // Validasi parsial (hanya kolom yang dikirim)
-        $v->selesai(); // Lempar 422 jika invalid
-        $this->repo->ubah($id, $d); // Simpan perubahan ke DB
+        $d = KontenValidator::ekskul($v, false);
+        $v->selesai();
+        $this->repo->ubah($id, $d);
         return $this->detail($id);
     }
 
     /** Relasi Guru-ekskul ikut terhapus (CASCADE). */
-    public function hapus(int $id): void // Hapus ekstrakurikuler (khusus Admin); relasi pembina ikut terhapus oleh FK CASCADE
+    public function hapus(int $id): void
     {
-        $this->detail($id); // Pastikan ID ada (404 jika tidak ditemukan)
+        $this->detail($id);
         $this->repo->hapus($id);
     }
 }

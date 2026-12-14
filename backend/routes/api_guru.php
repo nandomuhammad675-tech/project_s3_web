@@ -1,10 +1,6 @@
 <?php
 declare(strict_types=1);
 
-// Daftar rute khusus Guru (wali kelas).
-// Dijaga 2 lapis middleware: AuthMiddleware('guru') untuk verifikasi JWT "internal" + role guru,
-// lalu GuruMiddleware untuk mengunci scope kelas & tahun ajaran aktif langsung dari DB (anti-IDOR).
-
 use App\Controllers\Guru\AbsensiController;
 use App\Controllers\Guru\DasborController;
 use App\Controllers\Guru\DisiplinController;
@@ -20,64 +16,50 @@ use App\Middleware\AuthMiddleware;
 use App\Middleware\GuruMiddleware;
 
 return static function (Router $r): void {
-    // Role guru + wajib punya kelas pada tahun ajaran aktif (kelas dari database, bukan dari klien).
-    // Admin ditolak 403 di semua rute ini; Admin membaca data akademik lewat /api/admin/akademik/*.
-    // $guru = rantai [AuthMiddleware('guru'), GuruMiddleware(wajib)] -> 403 jika belum jadi wali kelas aktif.
-    $guru = [[AuthMiddleware::class, 'guru'], GuruMiddleware::class];
-    // Khusus /me: tetap 200 dengan kelas = null bila belum menjadi wali.
-    // $guruOpsional = rantai [AuthMiddleware('guru'), GuruMiddleware('opsional')] -> tetap boleh akses profil meski belum punya kelas.
-    $guruOpsional = [[AuthMiddleware::class, 'guru'], [GuruMiddleware::class, 'opsional']];
+    // Khusus Guru Kelas (Wali Kelas) dengan kelas aktif: Absensi, Piket, Kedisiplinan
+    $wali = [[AuthMiddleware::class, 'guru'], [GuruMiddleware::class, 'wali']];
+    // Guru Kelas (punya kelas) ATAU Guru Mapel (punya mapel): Jadwal (read-only), Nilai, Mapel, Siswa, Kelas, Laporan
+    $pengajar = [[AuthMiddleware::class, 'guru'], [GuruMiddleware::class, 'pengajar']];
+    // Semua akun guru (termasuk Kepsek/Staf/belum dapat kelas) untuk /me
+    $opsional = [[AuthMiddleware::class, 'guru'], [GuruMiddleware::class, 'opsional']];
 
-    // Profil guru & info kelas aktif (read-only, pakai $guruOpsional agar guru tanpa kelas tidak ditolak 403)
-    $r->get('/api/guru/me',     [ProfileController::class, 'me'],     $guruOpsional);
-    // Daftar siswa pada kelas yang diampu guru saat ini (read-only, pakai $guru)
-    $r->get('/api/guru/siswa',  [SiswaController::class, 'index'],    $guru);
+    $r->get('/api/guru/me',       [ProfileController::class, 'me'],   $opsional);
+    $r->get('/api/guru/kelas',    [SiswaController::class, 'kelas'],  $pengajar);
+    $r->get('/api/guru/siswa',    [SiswaController::class, 'index'],  $pengajar);
+    $r->get('/api/guru/mapel',    [MapelController::class, 'index'],  $pengajar);
 
-    // Daftar mata pelajaran (read-only) untuk pilihan di form Jadwal dan Nilai
-    // Dijaga $guru; hanya GET (tanpa tulis -> 405)
-    $r->get('/api/guru/mapel',  [MapelController::class, 'index'], $guru);
+    // Jadwal pelajaran: READ-ONLY untuk Guru (dikelola Admin memakai master slot JP)
+    $r->get('/api/guru/slot-jam',      [JadwalController::class, 'slots'], $pengajar);
+    $r->get('/api/guru/jadwal',        [JadwalController::class, 'index'], $pengajar);
+    $r->get('/api/guru/jadwal/{id}',   [JadwalController::class, 'show'],  $pengajar);
 
-    // Jadwal pelajaran kelas sendiri
-    // CRUD lengkap (GET/POST/PUT/DELETE) khusus kelas sendiri; dijaga $guru
-    $r->get('/api/guru/jadwal',          [JadwalController::class, 'index'],   $guru);
-    $r->post('/api/guru/jadwal',         [JadwalController::class, 'store'],   $guru);
-    $r->get('/api/guru/jadwal/{id}',     [JadwalController::class, 'show'],    $guru);
-    $r->put('/api/guru/jadwal/{id}',     [JadwalController::class, 'update'],  $guru);
-    $r->delete('/api/guru/jadwal/{id}',  [JadwalController::class, 'destroy'], $guru);
+    // Piket kebersihan: khusus Wali Kelas
+    $r->get('/api/guru/piket',          [PiketController::class, 'index'],   $wali);
+    $r->post('/api/guru/piket',         [PiketController::class, 'store'],   $wali);
+    $r->get('/api/guru/piket/{id}',     [PiketController::class, 'show'],    $wali);
+    $r->put('/api/guru/piket/{id}',     [PiketController::class, 'update'],  $wali);
+    $r->delete('/api/guru/piket/{id}',  [PiketController::class, 'destroy'], $wali);
 
-    // Piket kebersihan kelas sendiri
-    // CRUD lengkap (GET/POST/PUT/DELETE) khusus kelas sendiri; dijaga $guru
-    $r->get('/api/guru/piket',          [PiketController::class, 'index'],   $guru);
-    $r->post('/api/guru/piket',         [PiketController::class, 'store'],   $guru);
-    $r->get('/api/guru/piket/{id}',     [PiketController::class, 'show'],    $guru);
-    $r->put('/api/guru/piket/{id}',     [PiketController::class, 'update'],  $guru);
-    $r->delete('/api/guru/piket/{id}',  [PiketController::class, 'destroy'], $guru);
+    // Absensi harian & dasbor: khusus Wali Kelas
+    $r->get('/api/guru/absensi',         [AbsensiController::class, 'index'],  $wali);
+    $r->post('/api/guru/absensi',        [AbsensiController::class, 'store'],  $wali);
+    $r->put('/api/guru/absensi/{id}',    [AbsensiController::class, 'update'], $wali);
+    $r->get('/api/guru/dasbor/absensi',  [DasborController::class, 'absensi'], $wali);
 
-    // Absensi harian (tanpa DELETE) dan dasbor status absensi
-    // Aturan penting: sengaja TANPA rute DELETE (request DELETE -> 405) agar data kehadiran tidak hilang; dijaga $guru
-    $r->get('/api/guru/absensi',         [AbsensiController::class, 'index'],  $guru);
-    $r->post('/api/guru/absensi',        [AbsensiController::class, 'store'],  $guru);
-    $r->put('/api/guru/absensi/{id}',    [AbsensiController::class, 'update'], $guru);
-    // Dasbor ringkasan status pengisian absensi kelas sendiri (read-only, dijaga $guru)
-    $r->get('/api/guru/dasbor/absensi',  [DasborController::class, 'absensi'], $guru);
+    // Nilai: Guru Kelas (mapel guru_kelas saja utk input/ubah/hapus; lihat semua) & Guru Mapel (mapelnya lintas kelas 1-6)
+    $r->get('/api/guru/nilai',          [NilaiController::class, 'index'],   $pengajar);
+    $r->post('/api/guru/nilai',         [NilaiController::class, 'store'],   $pengajar);
+    $r->get('/api/guru/nilai/{id}',     [NilaiController::class, 'show'],    $pengajar);
+    $r->put('/api/guru/nilai/{id}',     [NilaiController::class, 'update'],  $pengajar);
+    $r->delete('/api/guru/nilai/{id}',  [NilaiController::class, 'destroy'], $pengajar);
 
-    // Nilai: DELETE hanya untuk UH (ditegakkan di service)
-    // CRUD lengkap dijaga $guru; UTS/UAS tidak boleh dihapus (ditolak di NilaiService)
-    $r->get('/api/guru/nilai',          [NilaiController::class, 'index'],   $guru);
-    $r->post('/api/guru/nilai',         [NilaiController::class, 'store'],   $guru);
-    $r->get('/api/guru/nilai/{id}',     [NilaiController::class, 'show'],    $guru);
-    $r->put('/api/guru/nilai/{id}',     [NilaiController::class, 'update'],  $guru);
-    $r->delete('/api/guru/nilai/{id}',  [NilaiController::class, 'destroy'], $guru);
+    // Kedisiplinan: khusus Wali Kelas (tanpa DELETE)
+    $r->get('/api/guru/disiplin',        [DisiplinController::class, 'index'],  $wali);
+    $r->post('/api/guru/disiplin',       [DisiplinController::class, 'store'],  $wali);
+    $r->get('/api/guru/disiplin/{id}',   [DisiplinController::class, 'show'],   $wali);
+    $r->put('/api/guru/disiplin/{id}',   [DisiplinController::class, 'update'], $wali);
 
-    // Kedisiplinan: sengaja TANPA rute DELETE (=> 405)
-    // Hanya GET/POST/PUT agar riwayat pelanggaran/prestasi tidak dihapus; dijaga $guru
-    $r->get('/api/guru/disiplin',        [DisiplinController::class, 'index'],  $guru);
-    $r->post('/api/guru/disiplin',       [DisiplinController::class, 'store'],  $guru);
-    $r->get('/api/guru/disiplin/{id}',   [DisiplinController::class, 'show'],   $guru);
-    $r->put('/api/guru/disiplin/{id}',   [DisiplinController::class, 'update'], $guru);
-
-    // Laporan kelas sendiri, hanya tahun ajaran aktif (selain itu 403)
-    // Read-only (GET JSON & unduh Excel); dijaga $guru
-    $r->get('/api/guru/laporan',        [LaporanController::class, 'index'], $guru);
-    $r->get('/api/guru/laporan/excel',  [LaporanController::class, 'excel'], $guru);
+    // Laporan: Guru Kelas (kelasnya, absensi + semua nilai) & Guru Mapel (mapelnya lintas kelas, khusus nilai)
+    $r->get('/api/guru/laporan',        [LaporanController::class, 'index'], $pengajar);
+    $r->get('/api/guru/laporan/excel',  [LaporanController::class, 'excel'], $pengajar);
 };

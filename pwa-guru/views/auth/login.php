@@ -1,20 +1,18 @@
 <?php
 /**
 - SI-KESA PWA Guru & Admin | Halaman Login Terpadu
-- Dibuka lewat index.php?hal=login (atau index.php?hal=login&role=admin).
+- Dibuka lewat /login (atau /login?role=admin).
  */
-require_once __DIR__ . '/../../config.php'; // Muat konfigurasi global SI-KESA
+require_once __DIR__ . '/../../config.php';
 $sk      = sk_cfg();
-$apiBase = $sk['api_base'] . '/api'; // Base URL endpoint login REST API
-$root    = (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'login.php') ? '../../' : ''; // Prefix path aset jika dibuka langsung
+$apiBase = $sk['api_base'] . '/api';
+$root    = rtrim((string) $sk['base'], '/') . '/';
 
-// Helper escape HTML & encode path aset agar aman untuk nama file berspasi
 function esc($t): string { return htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8'); }
 function aset(string $root, string $path): string {
     return $root . 'assets/' . implode('/', array_map('rawurlencode', explode('/', $path)));
 }
 
-// Peran default dari query ?role=guru|admin beserta teks judul/label form per peran
 $role   = ($_GET['role'] ?? 'guru') === 'admin' ? 'admin' : 'guru';
 $portal = [
     'guru'  => [
@@ -30,7 +28,6 @@ $portal = [
         'placeholder' => 'Masukkan Username',
     ],
 ];
-// Konfigurasi yang disuntikkan ke window.SIKESA_LOGIN (endpoint, URL redirect, kunci localStorage per peran)
 $config = [
     'apiBase'     => $apiBase,
     'defaultRole' => $role,
@@ -44,7 +41,6 @@ $config = [
         'admin' => ['token' => $sk['admin_token_key'], 'user' => $sk['admin_user_key']],
     ],
 ];
-// Path aset media & PWA untuk halaman login
 $ROLE_TITLE = $role === 'admin' ? 'Admin' : 'Guru';
 $LOGO     = esc(aset($root, 'img/logo-sekolah.png'));
 $VIDEO    = esc(aset($root, 'vidio/VIDEO BG.mp4'));
@@ -66,10 +62,8 @@ $SW       = esc($root . 'sw.js');
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<!-- Gaya CSS mandiri halaman login (tanpa Tailwind): ubah variabel :root untuk live edit warna tema -->
 <style>
 /* Halaman login terpadu SI-KESA */
-/* Variabel warna tema: --green (hijau tua), --gold (oranye/emas aksen), --glass (latar kartu transparan) */
 :root{
     --green:#455a2d;--green-dark:#35471f;--gold:#eba048;--gold-dark:#d98c2e;
     --glass:rgba(41,56,26,.80);--line:rgba(255,255,255,.22);--field:#f4f3ee;--danger:#ffe3e0;
@@ -188,24 +182,19 @@ input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:non
 </head>
 <body>
 
-<!-- Video latar penuh layar (disembunyikan otomatis saat prefers-reduced-motion aktif) -->
 <div class="bg" aria-hidden="true">
     <video autoplay muted loop playsinline preload="auto">
         <source src="<?= $VIDEO ?>" type="video/mp4">
     </video>
 </div>
 
-<!-- Kontainer utama rata kanan di desktop, tengah di layar <= 900px -->
 <main class="page">
-    <!-- Kartu form login glassmorphism (.card, lebar maks 440px) -->
     <section class="card" aria-labelledby="judul">
-        <!-- Identitas aplikasi & logo sekolah -->
         <div class="brand">
             <img src="<?= $LOGO ?>" alt="Logo SD Negeri Kedungsari 1">
             <div><b>SI-KESA</b><small>SD Negeri Kedungsari 1</small></div>
         </div>
 
-        <!-- Tab pemilih peran Guru / Admin (data-role dibaca skrip inline untuk ganti judul, label, & tujuan redirect) -->
         <div class="tabs" role="tablist" aria-label="Pilih peran">
             <?php foreach (['guru' => 'GURU', 'admin' => 'ADMIN'] as $k => $label): ?>
                 <button type="button" class="tab" role="tab" data-role="<?= $k ?>" aria-selected="<?= $role === $k ? 'true' : 'false' ?>">
@@ -219,16 +208,12 @@ input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:non
             <?php endforeach; ?>
         </div>
 
-        <!-- Judul & subjudul dinamis per peran (#judul, #sub diperbarui saat klik tab) -->
         <h1 id="judul"><?= esc($portal[$role]['judul']) ?></h1>
         <p class="sub" id="sub"><?= esc($portal[$role]['sub']) ?></p>
 
-        <!-- #formLogin: form autentikasi POST /api/auth/login (ditangani skrip inline di bawah) -->
         <form id="formLogin" method="post" action="#" novalidate>
-            <!-- #alert: kotak pesan error login/sesi berakhir (tampil saat hidden dihapus) -->
             <div class="alert" id="alert" role="alert" hidden></div>
 
-            <!-- Input username/NIP (#labelUsername & placeholder #username berubah sesuai peran) -->
             <div class="field">
                 <label for="username" id="labelUsername"><?= esc($portal[$role]['label']) ?></label>
                 <div class="input">
@@ -237,7 +222,6 @@ input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:non
                 </div>
             </div>
 
-            <!-- Input kata sandi (#password) & tombol intip sandi (#eye) -->
             <div class="field">
                 <label for="password">Kata Sandi</label>
                 <div class="input">
@@ -253,11 +237,9 @@ input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:non
                 </div>
             </div>
 
-            <!-- #btnMasuk & #btnTeks: tombol submit warna --gold (menampilkan spinner saat memproses) -->
             <button type="submit" class="btn" id="btnMasuk"><span id="btnTeks">Masuk</span></button>
         </form>
 
-        <!-- #btnInstallApp: pemicu prompt pemasangan PWA (beforeinstallprompt) -->
         <button type="button" class="install" id="btnInstallApp">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>
             Pasang Aplikasi
@@ -266,9 +248,7 @@ input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:non
     </section>
 </main>
 
-<!-- Konfigurasi login dari PHP untuk skrip autentikasi di bawah -->
 <script>window.SIKESA_LOGIN = <?= json_encode($config, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
-<!-- Skrip inline halaman login: cek token JWT aktif, switch tab peran, toggle sandi, submit API login, & install PWA -->
 <script>
 (function () {
     'use strict';
@@ -416,7 +396,6 @@ input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:non
     if (v) { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); }
 })();
 </script>
-<!-- Modul helper install PWA & registrasi Service Worker -->
 <script src="<?= $PWAJS ?>"></script>
 <script>
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('<?= $SW ?>').catch(function () {}); }

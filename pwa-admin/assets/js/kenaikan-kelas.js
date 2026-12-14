@@ -1,4 +1,3 @@
-// Modul Wizard 6 Langkah Kenaikan Kelas & Aktivasi Tahun Ajaran Baru beserta log riwayat kenaikan.
 /* SI-KESA PWA Admin | Tahun Ajaran & Kenaikan Kelas (wizard 6 langkah)
  * Dokumen 01 bagian 3.6. Langkah: 1 Tahun Baru, 2 Kelas & Wali, 3 Kesiapan,
  * 4 Petakan Siswa, 5 Ringkasan & Jalankan, 6 Aktifkan.
@@ -11,7 +10,6 @@
   var E = CFG.endpoints;
   if (!Api || !window.SikesaAuth || !window.SikesaAuth.token()) return;
 
-  // Pemetaan endpoint API: tahun ajaran (GET/POST/PUT aktifkan), kelas, siswa, riwayat, eksekusi kenaikan (POST), dan log (GET).
   /* ---- Alamat endpoint (SESUAIKAN dengan Dokumen 00) ---- */
   var EP = {
     tahun:    E.tahunAjaran,                                   // GET daftar, POST buat tahun baru
@@ -132,7 +130,6 @@
       return Promise.all(jobs).then(function (rs) { rs.forEach(function (x) { rows = rows.concat(toList(x)); }); return rows; });
     });
   }
-  // Hitung ringkasan kesiapan di klien dari GET siswa + GET riwayat kelas tahun aktif (naik, lulus, baru, tanpa kelas).
   function bangunKesiapan() {
     if (!S.aktif) return Promise.resolve({ data: {} });
     return Promise.all([fetchAllRows(EP.siswa), fetchAllRows(EP.riwayat, { id_tahun_ajaran: S.aktif.id })]).then(function (rs) {
@@ -159,7 +156,6 @@
   }
 
   /* ---------- keadaan ---------- */
-  // State pusat wizard: TA aktif & tujuan, nomor langkah aktif (1-6), data kelas & kesiapan, pemetaan siswa, dan hasil/error.
   var S = {
     loading: true, error: null,
     aktif: null, target: null, tahunList: [],
@@ -175,7 +171,6 @@
     var y = startYear(S.aktif.nama);
     return y ? (y + 1) + '/' + (y + 2) : '';
   }
-  // Validasi format nama tahun ajaran wajib YYYY/YYYY berurutan (misal 2027/2028).
   function validName(v) {
     var m = String(v).trim().match(/^(\d{4})\/(\d{4})$/);
     return !!m && (+m[2]) === (+m[1]) + 1;
@@ -190,7 +185,6 @@
   }
   function mappedBaru() { return Object.keys(S.mapBaru).filter(function (k) { return S.mapBaru[k]; }).length; }
 
-  // Validasi syarat Langkah 2: jumlah rombel tiap tingkat sesuai aturan dan setiap kelas memiliki wali aktif.
   function runChecks(kelas) {
     var by = {};
     kelas.forEach(function (k) { (by[k.tingkat] = by[k.tingkat] || []).push(k); });
@@ -219,7 +213,6 @@
   /* =====================================================================
    * Muat data dasar & data per langkah
    * ===================================================================== */
-  // Muat daftar tahun ajaran (GET) dan cek log kenaikan (GET) untuk menentukan langkah awal wizard.
   function loadBase() {
     S.loading = true; S.error = null; render();
     return Api.get(EP.tahun).then(function (res) {
@@ -263,7 +256,6 @@
     });
   }
 
-  // Muat data pendukung tiap langkah: kelas + status akun wali (GET kelas & guru) serta data kesiapan siswa.
   function loadStepData(force) {
     if (!S.target) return Promise.resolve();
     var needKelas = S.step >= 2 && S.step <= 5 && (force || !S.kelasLoaded);
@@ -299,7 +291,6 @@
   /* =====================================================================
    * Tampilan
    * ===================================================================== */
-  // Render bilah indikator 6 langkah (stepper) di bagian atas wizard.
   function stepperHtml() {
     var current = S.activated ? 7 : S.step;
     return '<ol class="stepper" aria-label="Langkah kenaikan kelas">' + STEPS.map(function (t, i) {
@@ -344,7 +335,6 @@
   }
 
   /* --- Langkah 1 --- */
-  // Render Langkah 1: form buat tahun ajaran baru atau info tahun tujuan yang sudah tersedia.
   function step1() {
     var h = head(1);
     if (S.target) {
@@ -362,7 +352,6 @@
   }
 
   /* --- Langkah 2 --- */
-  // Render Langkah 2: tabel checklist kelengkapan kelas & wali serta daftar kelas tahun tujuan.
   function step2() {
     var h = head(2);
     if (!dataReady(2)) return h + dataBox();
@@ -392,7 +381,6 @@
   }
 
   /* --- Langkah 3 (sesuai screenshot) --- */
-  // Render Langkah 3: statistik kesiapan siswa (siap naik, lulus, baru, tanpa penempatan) dan rincian per tingkat.
   function step3() {
     var h = head(3);
     if (!dataReady(3)) return h + dataBox();
@@ -420,7 +408,6 @@
   function stat(c, n, l) { return '<div class="stat stat--' + c + '"><div class="stat__n">' + n + '</div><div class="stat__l">' + l + '</div></div>'; }
 
   /* --- Langkah 4 --- */
-  // Render Langkah 4: tabel pemetaan siswa tingkat 5 ke kelas 6 (bila ada 2 rombel) dan pemetaan siswa baru (opsional).
   function step4() {
     var h = head(4);
     if (!dataReady(4)) return h + dataBox();
@@ -463,7 +450,6 @@
   }
 
   /* --- Langkah 5 --- */
-  // Render Langkah 5: ringkasan eksekusi, daftar masalah validasi server (422) jika gagal, dan tombol jalankan.
   function step5() {
     var h = head(5);
     if (!dataReady(5)) return h + dataBox();
@@ -497,7 +483,6 @@
   }
 
   /* --- Langkah 6 --- */
-  // Render Langkah 6: status hasil kenaikan kelas dan tombol aktivasi tahun ajaran baru.
   function step6() {
     var h = head(6), out = h;
     if (S.activated) {
@@ -526,7 +511,6 @@
     }
   }
 
-  // Render keseluruhan kontainer wizard sesuai status (loading, error, belum ada TA aktif, atau panel langkah).
   function render() {
     var host = $('wiz');
     if (S.loading) {
@@ -549,7 +533,6 @@
   }
 
   /* Perbarui tombol & penghitung tanpa merender ulang (agar fokus isian tidak hilang). */
-  // Cek apakah tombol Lanjutkan boleh diklik sesuai syarat validasi langkah saat ini.
   function nextEnabled() {
     if (S.busy) return false;
     switch (S.step) {
@@ -586,7 +569,6 @@
     var w = $('wiz'); if (w && w.scrollIntoView) w.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
-  // Aksi Langkah 1: kirim API POST untuk membuat tahun ajaran baru lalu muat ulang data dasar.
   function createYear() {
     var name = String(S.nameDraft).trim();
     if (!validName(name) || S.busy) return;
@@ -636,7 +618,6 @@
     return order.map(function (l) { return groups[l]; });
   }
 
-  // Aksi Langkah 5: susun payload pemetaan lalu panggil API POST /api/admin/kenaikan-kelas.
   function runKenaikan() {
     if (S.busy) return;
     var payload = { id_tahun_ajaran_tujuan: S.target.id };
@@ -669,7 +650,6 @@
     }).then(function () { S.busy = false; render(); });
   }
 
-  // Aksi Langkah 6: panggil API PUT /aktifkan untuk mengaktifkan tahun ajaran tujuan.
   function activate() {
     if (S.busy) return;
     S.busy = true; S.actMsg = ''; render();
@@ -682,7 +662,6 @@
   }
 
   /* ---------- delegasi peristiwa ---------- */
-  // Event handler delegasi klik seluruh tombol wizard (pindah langkah, lanjut, jalankan, aktifkan, muat ulang).
   var wiz = $('wiz');
   wiz.addEventListener('click', function (ev) {
     var el = ev.target.closest('[data-act]');
@@ -702,7 +681,6 @@
     else if (act === 'reload-kelas') { S.kelasLoaded = false; loadStepData(true); }
     else if (act === 'fix') { S.problems = null; S.kelasLoaded = false; S.kesLoaded = false; goStep(2); }
   });
-  // Event handler ketikan nama tahun ajaran serta perubahan dropdown pemetaan siswa (termasuk isi massal bulk6).
   wiz.addEventListener('input', function (ev) {
     if (ev.target.getAttribute('data-bind') === 'name') { S.nameDraft = ev.target.value; refreshUi(); }
   });
@@ -718,7 +696,6 @@
   });
 
   /* ---------- dialog konfirmasi ---------- */
-  // Dialog konfirmasi sebelum menjalankan eksekusi kenaikan kelas (submit memanggil runKenaikan).
   var dlg = $('dlg-run');
   function openRun() {
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
@@ -762,7 +739,6 @@
       oleh: pick(r, ['diproses_oleh', 'pemroses', 'oleh'], '')
     };
   }
-  // Memuat (GET log) dan merender tabel riwayat kenaikan kelas (5 baris ringkas atau hingga 100 baris).
   function loadLog(all) {
     logAll = !!all;
     var seq = ++logSeq;
@@ -792,10 +768,8 @@
       $('log-retry').addEventListener('click', function () { loadLog(logAll); });
     });
   }
-  // Event handler tombol Lihat Semua / Ringkas pada tabel log.
   $('log-toggle').addEventListener('click', function () { loadLog(!logAll); });
 
   /* ---------- mulai ---------- */
-  // Muat data awal wizard saat halaman dibuka.
   loadBase();
 })();

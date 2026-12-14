@@ -9,32 +9,32 @@ use App\Helpers\Pagination;
 use App\Helpers\Validasi;
 
 /** Validasi parameter query untuk baca data akademik Admin dan laporan. Salah format => 400. */
-final class AkademikValidator // Validasi parameter query string (GET) untuk filter data akademik & ekspor laporan (error => HTTP 400)
+final class AkademikValidator
 {
-    public const SEMESTER = ['ganjil', 'genap']; // Pilihan semester yang sah
+    public const SEMESTER = ['ganjil', 'genap'];
 
     /** Filter baca akademik Admin. @param string $jenis absensi|nilai|disiplin */
-    public static function filter(Request $req, string $jenis): array // Kumpulkan filter opsional sesuai jenis data (absensi/nilai/disiplin)
+    public static function filter(Request $req, string $jenis): array
     {
-        $f = [ // Filter dasar yang dipakai semua jenis (semua opsional; bila dikirim wajib angka)
+        $f = [
             'id_tahun_ajaran' => Pagination::angka($req, 'id_tahun_ajaran'),
             'id_kelas'        => Pagination::angka($req, 'id_kelas'),
             'id_siswa'        => Pagination::angka($req, 'id_siswa'),
         ];
-        if ($jenis !== 'disiplin') { // Absensi & nilai mendukung filter ?semester=ganjil|genap
+        if ($jenis !== 'disiplin') {
             $f['semester'] = self::pilihan($req, 'semester', self::SEMESTER);
         }
-        if ($jenis === 'absensi') { // Khusus absensi: filter ?status=hadir|sakit|izin|alpa
+        if ($jenis === 'absensi') {
             $f['status'] = self::pilihan($req, 'status', ['hadir', 'sakit', 'izin', 'alpa']);
         }
-        if ($jenis === 'nilai') { // Khusus nilai: filter ?id_mapel=<angka> dan ?jenis=UH|ASTS|ASAS
+        if ($jenis === 'nilai') {
             $f['id_mapel'] = Pagination::angka($req, 'id_mapel');
             $f['jenis']    = self::pilihan($req, 'jenis', ['UH', 'ASTS', 'ASAS']);
         }
-        if ($jenis !== 'nilai') { // Absensi & disiplin mendukung rentang tanggal ?dari=YYYY-MM-DD&sampai=YYYY-MM-DD
+        if ($jenis !== 'nilai') {
             $f['dari']   = self::tanggal($req, 'dari');
             $f['sampai'] = self::tanggal($req, 'sampai');
-            if ($f['dari'] !== null && $f['sampai'] !== null && $f['dari'] > $f['sampai']) { // Tolak 400 jika tanggal awal > tanggal akhir
+            if ($f['dari'] !== null && $f['sampai'] !== null && $f['dari'] > $f['sampai']) {
                 throw HttpException::badRequest('Parameter dari tidak boleh setelah sampai.');
             }
         }
@@ -46,42 +46,42 @@ final class AkademikValidator // Validasi parameter query string (GET) untuk fil
      * jenis (khusus Excel): absensi | nilai | semua (default).
      * @return array{semester:string, id_tahun_ajaran:int, id_kelas:?int, jenis:string}
      */
-    public static function laporan(Request $req): array // Validasi parameter query untuk endpoint laporan PDF/Excel
+    public static function laporan(Request $req): array
     {
-        $semester = self::pilihan($req, 'semester', self::SEMESTER); // Wajib ganjil atau genap
-        $tahun    = Pagination::angka($req, 'tahun_ajaran'); // Wajib angka ID tahun ajaran
-        if ($semester === null || $tahun === null) { // Jika salah satu tidak dikirim => tolak 400 Bad Request
+        $semester = self::pilihan($req, 'semester', self::SEMESTER);
+        $tahun    = Pagination::angka($req, 'tahun_ajaran');
+        if ($semester === null || $tahun === null) {
             throw HttpException::badRequest('Parameter semester (ganjil/genap) dan tahun_ajaran (id tahun ajaran) wajib diisi.');
         }
         return [
             'semester'        => $semester,
             'id_tahun_ajaran' => $tahun,
-            'id_kelas'        => Pagination::angka($req, 'kelas'), // Opsional filter kelas (khusus Admin)
-            'id_siswa'        => Pagination::angka($req, 'siswa'), // Opsional filter siswa tertentu
-            'id_mapel'        => Pagination::angka($req, 'mapel'), // Opsional filter mapel tertentu
-            'jenis'           => self::pilihan($req, 'jenis', ['absensi', 'nilai', 'semua']) ?? 'semua', // Default "semua" jika ?jenis tidak dikirim
+            'id_kelas'        => Pagination::angka($req, 'kelas'),
+            'id_siswa'        => Pagination::angka($req, 'siswa'),
+            'id_mapel'        => Pagination::angka($req, 'mapel'),
+            'jenis'           => self::pilihan($req, 'jenis', ['absensi', 'nilai', 'semua']) ?? 'semua',
         ];
     }
 
-    private static function pilihan(Request $req, string $nama, array $boleh): ?string // Validasi query enum opsional; di luar $boleh => HTTP 400
+    private static function pilihan(Request $req, string $nama, array $boleh): ?string
     {
         $v = $req->query($nama);
-        if ($v === null || $v === '') { // Tidak dikirim => null
+        if ($v === null || $v === '') {
             return null;
         }
-        if (!is_string($v) || !in_array($v, $boleh, true)) { // Harus cocok persis dengan salah satu nilai di $boleh
+        if (!is_string($v) || !in_array($v, $boleh, true)) {
             throw HttpException::badRequest('Parameter ' . $nama . ' harus salah satu dari: ' . implode(', ', $boleh) . '.');
         }
         return $v;
     }
 
-    private static function tanggal(Request $req, string $nama): ?string // Validasi query tanggal opsional format YYYY-MM-DD; salah => HTTP 400
+    private static function tanggal(Request $req, string $nama): ?string
     {
         $v = $req->query($nama);
-        if ($v === null || $v === '') { // Tidak dikirim => null
+        if ($v === null || $v === '') {
             return null;
         }
-        if (!is_string($v) || !Validasi::adalahTanggal($v)) { // Cek format YYYY-MM-DD & tanggal kalender valid
+        if (!is_string($v) || !Validasi::adalahTanggal($v)) {
             throw HttpException::badRequest('Parameter ' . $nama . ' harus berformat YYYY-MM-DD.');
         }
         return $v;

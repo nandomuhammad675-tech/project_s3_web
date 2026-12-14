@@ -2,18 +2,15 @@
  * Tab 1 Kelola Akun : tambah akun Admin, nonaktifkan/aktifkan (dengan konfirmasi), reset password.
  * Tab 2 Ganti Password Saya: sukses -> token baru dari server menggantikan token lokal.
  * Akun sendiri: tombol nonaktifkan dan reset disembunyikan (server tetap menolak dengan 422). */
-// Tujuan modul: mengelola akun Admin/Guru (daftar, tambah admin, reset password, aktif/nonaktif) dan form ganti password sendiri.
 (function () {
   'use strict';
 
   var Api = window.SikesaApi;
   var Auth = window.SikesaAuth;
   var E = window.SIKESA.endpoints;
-  // Pastikan API dan token login tersedia sebelum menjalankan modul akun.
   if (!Api || !Auth || !Auth.token()) return;
 
   /* Nama kolom dari/ke server. Ubah di sini bila kontrak API berbeda. */
-  // Pemetaan key field API untuk membaca respons (KEYS) & mengirim payload (SEND), serta aturan validasi panjang karakter.
   var KEYS = {
     id: ['id_user', 'id_akun', 'id'], username: ['username'], role: ['role'],
     nama: ['nama', 'nama_guru', 'nama_lengkap'], aktif: ['status_akun', 'is_active', 'aktif'],
@@ -53,7 +50,6 @@
     return v === true || Number(v) === 1;
   }
   function itemUrl(id) { return E.akun + '/' + encodeURIComponent(id); }
-  // Helper API GET seluruh halaman data jika respons memakai pagination.
   function fetchAll(url) {
     return Api.get(url).then(function (res) {
       var rows = toList(res), last = Number(res && res.meta && res.meta.last_page) || 0;
@@ -65,7 +61,6 @@
   }
 
   /* Waktu "Terakhir aktif": zona WIB. Tanpa zona pada data dianggap sudah WIB. */
-  // Helper mengurai timestamp terakhir aktif ke zona WIB dan memformatnya menjadi teks relatif (Baru saja / Hari ini / Kemarin / tanggal).
   function parseTs(raw) {
     raw = txt(raw);
     var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(raw);
@@ -88,7 +83,6 @@
     return p.d + ' ' + BULAN[p.mo] + ' ' + p.y + ', ' + p.jam;
   }
 
-  // Menormalisasi item akun dari server dan mengecek apakah akun tersebut milik user yang sedang login (isSelf).
   function norm(r) {
     var role = txt(pick(r, KEYS.role, '')).toLowerCase();
     return {
@@ -108,13 +102,11 @@
   }
 
   /* ---------- elemen & keadaan ---------- */
-  // State utama daftar akun: seluruh data (all), nomor halaman aktif (page), dan status muat (loadState).
   var elBody = $('ac-body'), elState = $('ac-state'), elFooter = $('ac-footer'), elCount = $('ac-count'), elPager = $('ac-pager');
   var all = [], page = 1, loadState = 'loading';
   function showState(html) { elState.innerHTML = html; elState.hidden = !html; }
 
   /* ---------- tab ---------- */
-  // Pengaturan perpindahan tab (Kelola Akun / Ganti Password Saya), visibilitas tombol Tambah Admin, dan hash URL.
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.ac-tab'));
   var panels = { akun: $('panel-akun'), password: $('panel-password') };
   var btnAdd = $('ac-btn-add');
@@ -142,7 +134,6 @@
   window.addEventListener('hashchange', function () { setTab(window.location.hash.replace('#', '')); });
 
   /* ---------- muat & tampil daftar ---------- */
-  // Memanggil API GET daftar akun, mengurutkan (akun sendiri paling atas, lalu role admin, lalu abjad), dan merender tabel.
   function load(silent) {
     if (!silent) { loadState = 'loading'; render(); }
     return fetchAll(E.akun).then(function (rows) {
@@ -155,7 +146,6 @@
     });
   }
 
-  // Merender tabel daftar akun, badge role/status, tombol aksi (disembunyikan untuk akun sendiri), serta pagination.
   function render(errMsg) {
     var i;
     if (loadState === 'loading') {
@@ -212,7 +202,6 @@
     }
   }
 
-  // Event handler tombol pagination, retry gagal muat, dan delegasi klik aksi per baris (reset password, ubah status, pindah tab password).
   elPager.addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-page]');
     if (!b || b.disabled) return;
@@ -230,7 +219,6 @@
   });
 
   /* ---------- tampilkan / sembunyikan password ---------- */
-  // Event handler toggle tampilkan/sembunyikan password serta helper menampilkan error validasi per input field.
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-toggle-pass]');
     if (!b) return;
@@ -253,7 +241,6 @@
   function note(box, text, info) { box.className = 'notice ' + (info ? 'notice--info' : 'notice--warn'); box.textContent = text || ''; box.hidden = !text; }
 
   /* ---------- Tambah Admin ---------- */
-  // State & event handler modal Tambah Admin: reset form saat dibuka, validasi input, dan kirim POST ke E.akun.
   var dAdd = $('ac-dlg-add'), fAdd = $('ac-form-add'), bAdd = $('ac-add-save'), mAdd = $('ac-add-msg'), addBusy = false;
   function setAddBusy(on) { addBusy = on; bAdd.disabled = on; bAdd.textContent = on ? 'Menyimpan...' : 'Simpan'; }
   btnAdd.addEventListener('click', function () {
@@ -264,7 +251,6 @@
   $('ac-add-cancel').addEventListener('click', function () { if (!addBusy) dAdd.close(); });
   dAdd.addEventListener('cancel', function (ev) { if (addBusy) ev.preventDefault(); });
 
-  // Validasi username (wajib, maks 50) & password (min 8), lalu panggil API POST tambah akun Admin (tangani 409 duplikat & 422).
   fAdd.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (addBusy) return;
@@ -290,7 +276,6 @@
   });
 
   /* ---------- Reset password ---------- */
-  // State & event handler modal Reset Password: buka modal target akun, validasi password baru (min 8), lalu kirim PUT .../password.
   var dRs = $('ac-dlg-reset'), fRs = $('ac-form-reset'), bRs = $('ac-rs-save'), mRs = $('ac-rs-msg'), rsBusy = false, rsItem = null;
   function setRsBusy(on) { rsBusy = on; bRs.disabled = on; bRs.textContent = on ? 'Menyimpan...' : 'Reset Password'; }
   function openReset(item) {
@@ -320,7 +305,6 @@
   });
 
   /* ---------- Nonaktifkan / Aktifkan ---------- */
-  // State & event handler modal Aktifkan/Nonaktifkan Akun: tampilkan peringatan peran guru/wali lalu kirim PUT .../status.
   var dSt = $('ac-dlg-status'), mSt = $('ac-st-msg'), bOk = $('ac-st-ok'), bCancel = $('ac-st-cancel'), stBusy = false, stItem = null, stNext = false;
   function setStBusy(on) { stBusy = on; bOk.disabled = on; bOk.textContent = on ? 'Memproses...' : (stNext ? 'Aktifkan' : 'Nonaktifkan'); }
   function openStatus(item) {
@@ -353,7 +337,6 @@
   });
 
   /* ---------- Ganti Password Saya ---------- */
-  // State & event handler tab Ganti Password Saya: validasi password lama/baru/konfirmasi, kirim PUT E.ubahPassword, dan simpan token baru.
   var fPw = $('ac-form-pw'), bPw = $('ac-pw-save'), mPw = $('ac-pw-msg'), pwBusy = false;
   var PW_IDS = ['ac-pw-old', 'ac-pw-new', 'ac-pw-new2'];
   function setPwBusy(on) { pwBusy = on; bPw.disabled = on; bPw.textContent = on ? 'Menyimpan...' : 'Simpan Password'; }
@@ -384,7 +367,6 @@
     }).then(function () { setPwBusy(false); });
   });
 
-  // Inisialisasi tab awal sesuai hash URL dan muat daftar akun dari server.
   setTab(window.location.hash.replace('#', ''));
   load();
 })();

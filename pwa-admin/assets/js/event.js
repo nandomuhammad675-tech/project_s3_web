@@ -2,17 +2,14 @@
  * Isian Event: Nama (wajib, maks 100), Kategori (kegiatan/event/prestasi/kolaborasi, wajib),
  * Tanggal (opsional), Deskripsi, Banner (gambar), Tampilkan di website (ya/tidak).
  * Tanggal tampil format Indonesia, dikirim YYYY-MM-DD. Hapus: konfirmasi dulu; 409 di kotak informasi. */
-// Tujuan modul: mengelola konten website Event & Galeri (daftar event, kartu sorotan terbaru, CRUD event + banner, dan pembuka modal foto galeri).
 (function () {
   'use strict';
 
   var Api = window.SikesaApi;
   var E = window.SIKESA.endpoints;
-  // Pastikan klien API dan sesi login aktif sebelum menjalankan modul.
   if (!Api || !window.SikesaAuth || !window.SikesaAuth.token()) return;
 
   /* Nama kolom dari/ke server. Ubah di sini bila kontrak API berbeda. */
-  // Pemetaan key API (KEYS/SEND), daftar kategori valid beserta warna kartu, dan batas validasi teks & banner.
   var KEYS = {
     id: ['id_event', 'id'],
     nama: ['nama_event', 'nama'],
@@ -61,7 +58,6 @@
     return m ? Number(m[3]) + ' ' + BULAN[Number(m[2]) - 1] + ' ' + m[1] : '';
   }
 
-  // Menormalisasi baris data event dari API (kategori, tanggal YYYY-MM-DD, status terbit, jumlah foto, dan URL banner aman).
   function norm(r) {
     var kat = String(pick(r, KEYS.kategori, '') || '').toLowerCase();
     var tampil = pick(r, KEYS.tampil, 1);
@@ -85,7 +81,6 @@
   var elBody = $('ev-body'), elState = $('ev-state'), elFooter = $('ev-footer'), elCount = $('ev-count'),
       elPager = $('ev-pager'), elSearch = $('ev-search'), elKat = $('ev-kategori'), elTable = $('ev-table'),
       elFeat = $('ev-featured');
-  // State utama halaman: semua event (all), kata kunci cari, filter kategori, urutan default tanggal terbaru, halaman aktif, dan status muat.
   var all = [], query = '', kategori = '', sort = { key: 'tanggal', dir: 'desc' }, page = 1, loadState = 'loading';
 
   /* ---------- muat data ---------- */
@@ -102,7 +97,6 @@
       });
     });
   }
-  // Memanggil API GET seluruh halaman event (E.event), menormalisasi hasil, lalu memicu render kartu dan tabel.
   function load(silent) {
     if (!silent) { loadState = 'loading'; render(); }
     return fetchAll(E.event).then(function (rows) {
@@ -118,7 +112,6 @@
 
   /* ---------- kartu event terbaru ---------- */
   function byDateDesc(a, b) { return (b.tanggal || '').localeCompare(a.tanggal || ''); }
-  // Merender maksimal 3 kartu sorotan event terbaru di bagian atas halaman berdasarkan urutan tanggal menurun.
   function renderFeatured() {
     var top = all.slice().sort(byDateDesc).slice(0, 3);
     if (loadState !== 'ok' || !top.length) { elFeat.hidden = true; elFeat.innerHTML = ''; return; }
@@ -139,7 +132,6 @@
   }
 
   /* ---------- tabel ---------- */
-  // Menyaring event berdasarkan kategori & kata kunci (nama/deskripsi) lalu mengurutkan sesuai kolom terpilih.
   function filtered() {
     var q = query.trim().toLowerCase();
     var rows = all.filter(function (r) {
@@ -155,7 +147,6 @@
   function showState(html) { elState.innerHTML = html; elState.hidden = !html; }
   function btn(act, label, ico) { return '<br><button type="button" class="btn btn--outline" data-act="' + act + '">' + icon(ico, 'ico--sm') + ' ' + label + '</button>'; }
 
-  // Merender tabel daftar event (nama, kategori, tanggal, status Terbit/Draf, tombol aksi foto/ubah/hapus) serta pagination.
   function render(errMsg) {
     var i;
     Array.prototype.forEach.call(elTable.querySelectorAll('.th-sort'), function (b) {
@@ -215,7 +206,6 @@
   }
 
   /* ---------- cari, filter, urut, halaman ---------- */
-  // Event handler pencarian (debounce 150 ms), filter kategori, reset, sorting, pagination, dan aksi baris (tombol foto mengirim custom event ke event-galeri.js).
   var timer = null;
   elSearch.addEventListener('input', function () {
     clearTimeout(timer);
@@ -255,7 +245,6 @@
   });
 
   /* ---------- formulir ---------- */
-  // State modal form tambah/ubah event, pelacak kondisi banner (keep/new/clear), dan fungsi openForm pengisi nilai awal.
   var dlg = $('dlg-event'), form = $('form-event');
   var F = { nama: $('ev-nama'), kategori: $('ev-kat'), tanggal: $('ev-tanggal'), deskripsi: $('ev-deskripsi'), banner: $('ev-banner') };
   var errBox = { nama: $('ev-nama-err'), kategori: $('ev-kat-err'), tanggal: $('ev-tanggal-err'), deskripsi: $('ev-deskripsi-err'), banner: $('ev-banner-err') };
@@ -299,7 +288,6 @@
   $('ev-cancel').addEventListener('click', function () { if (!saving) dlg.close(); });
   dlg.addEventListener('cancel', function (ev) { if (saving) ev.preventDefault(); });
 
-  // Event handler input banner: validasi tipe gambar & ukuran maks 2 MB, tombol hapus banner, serta kompresi via Canvas ke JPEG.
   F.banner.addEventListener('change', function () {
     fieldError('banner', '');
     elFormMsg.hidden = true; elFormMsg.textContent = '';
@@ -347,7 +335,6 @@
   }
 
   /* Validasi di layar hanya pelengkap; server yang menentukan. */
-  // Event handler submit form: validasi nama & kategori wajib, susun payload, lalu kirim POST (tambah) atau PUT (ubah) ke E.event.
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (saving) return;
@@ -380,7 +367,6 @@
   });
 
   /* ---------- hapus ---------- */
-  // State & event handler dialog konfirmasi hapus event memanggil API DELETE (status 409 menampilkan saran nonaktifkan tampil di website).
   var dDlg = $('dlg-hapus'), dTarget = $('dlg-hapus-target'), dMsg = $('dlg-hapus-msg'),
       dOk = $('dlg-hapus-ok'), dCancel = $('dlg-hapus-cancel');
   var deleting = null, delBusy = false;
@@ -417,6 +403,5 @@
     }).then(function () { setDelBusy(false); });
   });
 
-  // Muat daftar event saat halaman pertama kali dibuka.
   load();
 })();

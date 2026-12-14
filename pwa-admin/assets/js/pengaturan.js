@@ -1,372 +1,420 @@
-// Modul Pengaturan Konten Website: kelola tautan formulir PPDB dan tautan video profil (auto-konversi YouTube ke embed).
-/* SI-KESA PWA Admin | Konten Website: Pengaturan (dokumen 01 bagian 3.7)
- * Dua tautan, masing-masing punya tombol Simpan dan Hapus sendiri.
- * Validasi: harus diawali http:// atau https://. Kosong diperbolehkan (website publik menyesuaikan).
- * Alamat YouTube (watch / youtu.be / shorts) diubah otomatis ke bentuk embed.
- * Tampil "Terakhir diubah oleh [nama] pada [waktu]". Tidak ada unggah video. */
+/* SI-KESA PWA Admin | Pengaturan Website Publik Full Dinamis + Maintenance + PPDB Lengkap */
 (function () {
-  "use strict";
+  'use strict';
 
   var Api = window.SikesaApi;
   var E = window.SIKESA.endpoints;
   if (!Api || !window.SikesaAuth || !window.SikesaAuth.token()) return;
 
-  /* Nama kolom dari/ke server. Ubah di sini bila kontrak API berbeda. */
-  var KEYS = {
-    ppdb: ["ppdb_form_url"],
-    video: ["video_profil_url"],
-    oleh: [
-      "diubah_oleh_nama",
-      "diubah_oleh",
-      "nama_pengubah",
-      "updated_by_nama",
-      "updated_by",
-    ],
-    pada: ["diubah_pada", "updated_at"],
-  };
-  var SEND = { ppdb: "ppdb_form_url", video: "video_profil_url" };
-  var BULAN = [
-    "Januari",
-    "Februari",
-    "Maret",
-    "April",
-    "Mei",
-    "Juni",
-    "Juli",
-    "Agustus",
-    "September",
-    "Oktober",
-    "November",
-    "Desember",
-  ];
-  var URL_MAX = 500;
-
-  var $ = function (id) {
-    return document.getElementById(id);
-  };
+  var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  var $ = function (id) { return document.getElementById(id); };
   function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return {
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      }[c];
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function pick(o, keys, fb) {
-    for (var i = 0; i < keys.length; i++)
-      if (o && o[keys[i]] !== undefined && o[keys[i]] !== null)
-        return o[keys[i]];
-    return fb;
-  }
-  function icon(n, cls) {
-    return (
-      '<svg class="ico ' +
-      (cls || "") +
-      '" aria-hidden="true"><use href="#i-' +
-      n +
-      '"/></svg>'
-    );
-  }
-  function toast(t, type) {
-    if (window.SikesaUI) window.SikesaUI.toast(t, type);
-  }
-  function errText(err) {
-    return err && err.message ? err.message : "Terjadi gangguan, coba lagi";
-  }
+  function toast(t, type) { if (window.SikesaUI) window.SikesaUI.toast(t, type); }
+  function errText(err) { return (err && err.message) || 'Terjadi gangguan, coba lagi'; }
 
-  /* ---------- util URL ---------- */
-  // Validasi format tautan wajib memakai protokol http:// atau https:// dengan hostname valid.
-  function isHttpUrl(s) {
-    if (!/^https?:\/\//i.test(s)) return false;
+  function toEmbedYoutube(s) {
+    s = String(s || '').trim();
+    if (!/^https?:\/\//i.test(s)) return s;
     try {
       var u = new URL(s);
-      return (
-        (u.protocol === "http:" || u.protocol === "https:") && !!u.hostname
-      );
-    } catch (e) {
-      return false;
-    }
-  }
-  function isYoutubeHost(h) {
-    return (
-      /^(www\.|m\.|music\.)?youtube(-nocookie)?\.com$/i.test(h) ||
-      /^youtu\.be$/i.test(h)
-    );
+      if (!/^(www\.|m\.|music\.)?youtube(-nocookie)?\.com$/i.test(u.hostname) && !/^youtu\.be$/i.test(u.hostname)) return s;
+      var parts = u.pathname.split('/').filter(Boolean), id = '';
+      if (/^youtu\.be$/i.test(u.hostname)) id = parts[0] || '';
+      else if (parts[0] === 'watch') id = u.searchParams.get('v') || '';
+      else if (parts[0] === 'shorts' || parts[0] === 'live') id = parts[1] || '';
+      else return s;
+      return /^[\w-]{6,}$/.test(id) ? 'https://www.youtube.com/embed/' + id : s;
+    } catch (e) { return s; }
   }
 
-  // Konversi tautan YouTube (watch, youtu.be, shorts, live) menjadi URL embed untuk ditampilkan di website.
-  /* Ubah alamat YouTube ke bentuk embed. Bila bukan YouTube atau sudah embed, kembalikan apa adanya. */
-  function toEmbed(s) {
-    if (!isHttpUrl(s)) return s;
-    var u;
-    try {
-      u = new URL(s);
-    } catch (e) {
-      return s;
-    }
-    if (!isYoutubeHost(u.hostname)) return s;
-    var id = "",
-      parts = u.pathname.split("/").filter(Boolean);
-    if (/^youtu\.be$/i.test(u.hostname)) id = parts[0] || "";
-    else if (parts[0] === "watch") id = u.searchParams.get("v") || "";
-    else if (parts[0] === "shorts" || parts[0] === "live") id = parts[1] || "";
-    else return s; // sudah /embed/ atau bentuk lain
-    return /^[\w-]{6,}$/.test(id) ? "https://www.youtube.com/embed/" + id : s;
-  }
-
-  /* ---------- waktu: tampil WIB ---------- */
-  // Format waktu perubahan terakhir ke format tanggal & jam WIB.
   function fmtWaktu(raw) {
-    raw = String(raw || "").trim();
-    if (!raw) return "";
-    var m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(raw);
-    if (!m) return "";
-    var y = m[1],
-      mo = Number(m[2]),
-      d = Number(m[3]),
-      hh = m[4],
-      mm = m[5];
-    // Bila ada zona waktu (Z / +hh:mm), ubah ke WIB. Tanpa zona dianggap sudah waktu server (WIB).
-    if (/(Z|[+-]\d{2}:?\d{2})$/.test(raw)) {
-      var dt = new Date(raw);
-      if (isNaN(dt.getTime())) return "";
-      var p = {};
-      new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Jakarta",
-        year: "numeric",
-        month: "numeric",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      })
-        .formatToParts(dt)
-        .forEach(function (x) {
-          p[x.type] = x.value;
-        });
-      y = p.year;
-      mo = Number(p.month);
-      d = Number(p.day);
-      hh = p.hour === "24" ? "00" : p.hour;
-      mm = p.minute;
-    }
-    return (
-      Number(d) + " " + BULAN[mo - 1] + " " + y + ", " + hh + "." + mm + " WIB"
-    );
+    if (!raw) return '';
+    var dt = new Date(raw);
+    if (isNaN(dt.getTime())) return '';
+    var p = {};
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jakarta', year: 'numeric', month: 'numeric', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    }).formatToParts(dt).forEach(function (x) { p[x.type] = x.value; });
+    return Number(p.day) + ' ' + BULAN[Number(p.month) - 1] + ' ' + p.year + ', ' + (p.hour === '24' ? '00' : p.hour) + '.' + p.minute + ' WIB';
   }
 
-  var KEY = ["ppdb", "video"];
-  var N = { ppdb: "PPDB", video: "video profil" };
-  var el = {};
-  KEY.forEach(function (k) {
-    el[k] = {
-      form: $("form-" + k),
-      input: $("set-" + k),
-      err: $("set-" + k + "-err"),
-      conv: $("set-" + k + "-conv"),
-      save: $("set-" + k + "-save"),
-      hapus: $("set-" + k + "-hapus"),
-      status: $("set-" + k + "-status"),
-    };
+  /* ---------- Tabs ---------- */
+  var tabsWrap = $('set-tabs');
+  function setTab(name) {
+    tabsWrap.querySelectorAll('.set-tab').forEach(function (b) {
+      var on = b.getAttribute('data-tab') === name;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    document.querySelectorAll('.set-panel').forEach(function (p) {
+      p.hidden = p.getAttribute('data-panel') !== name;
+    });
+  }
+  tabsWrap.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.set-tab');
+    if (b) setTab(b.getAttribute('data-tab'));
   });
-  var elState = $("set-state"),
-    elMsg = $("set-msg"),
-    elMetaText = $("set-meta-text");
-  // State utama: nilai tautan PPDB & video yang tersimpan di server serta flag proses simpan.
-  var tersimpan = { ppdb: "", video: "" },
-    saving = false;
 
-  function readSettings(res) {
-    var d = res && res.data !== undefined ? res.data : res;
-    if (Array.isArray(d)) {
-      var o = {};
-      d.forEach(function (r) {
-        if (r && r.kunci) o[r.kunci] = r.nilai;
-      });
-      return o;
+  /* ---------- Maintenance aplikasi Guru/Wali ---------- */
+  var elAppMaint = $('f-aplikasi_maintenance'), elAppMaintBox = $('app-maint-box'),
+      elAppMaintLbl = $('app-maint-switch-label');
+  function syncAppMaintUI() {
+    var on = !!elAppMaint.checked;
+    elAppMaintBox.classList.toggle('is-on', on);
+    elAppMaintLbl.textContent = on ? 'Aktif (Aplikasi Dinonaktifkan)' : 'Nonaktif (Normal)';
+  }
+  elAppMaint.addEventListener('change', syncAppMaintUI);
+
+  /* ---------- Maintenance UI sync ---------- */
+  var elMaint = $('f-website_maintenance'), elMaintBox = $('maint-box'),
+      elMaintBadge = $('maint-badge'), elMaintLbl = $('maint-switch-label');
+  function syncMaintUI() {
+    var on = !!elMaint.checked;
+    elMaintBox.classList.toggle('is-on', on);
+    elMaintBadge.className = 'badge ' + (on ? 'badge--nonaktif' : 'badge--aktif');
+    elMaintBadge.style.background = on ? '#fee2e2' : '';
+    elMaintBadge.style.color = on ? '#b91c1c' : '';
+    elMaintBadge.textContent = on ? 'Website Dinonaktifkan (Perbaikan)' : 'Website Aktif';
+    elMaintLbl.textContent = on ? 'Aktif (Sedang Perbaikan)' : 'Nonaktif (Website Normal)';
+  }
+  elMaint.addEventListener('change', syncMaintUI);
+
+  function updatePpdbBadge(efektif) {
+    var b = $('ppdb-efektif-badge');
+    if (!b) return;
+    if (efektif === 'dibuka') {
+      b.className = 'badge badge--aktif'; b.style.cssText = ''; b.textContent = 'Status Efektif: Sedang Dibuka';
+    } else if (efektif === 'ditutup') {
+      b.className = 'badge badge--nonaktif'; b.style.cssText = ''; b.textContent = 'Status Efektif: Sudah Ditutup';
+    } else {
+      b.className = 'badge'; b.style.cssText = 'background:#fef3c7;color:#92400e'; b.textContent = 'Status Efektif: Belum Dibuka';
     }
-    return d && typeof d === "object" ? d : {};
   }
-  /* Server mengirim tiap tautan sebagai objek { nilai, diubah_pada, diubah_oleh }; terima juga bentuk teks biasa. */
-  function nilaiDari(d, keys) {
-    var v = pick(d, keys, "");
-    if (v && typeof v === "object") v = v.nilai;
-    return String(v == null ? "" : v);
+
+  /* ---------- Dynamic CRUD list builders ---------- */
+  var listDefs = {
+    profil_misi: {
+      type: 'str', placeholder: 'Tulis satu butir misi sekolah...'
+    },
+    ppdb_persyaratan: {
+      type: 'str', placeholder: 'Contoh: Fotokopi Akta Kelahiran sebanyak 1 lembar.'
+    },
+    profil_sejarah: {
+      type: 'obj',
+      render: function (item, idx) {
+        return '<div class="dyn-item__top"><span class="dyn-item__num">Bagian Sejarah #' + (idx + 1) + '</span>' +
+          '<button type="button" class="btn btn--soft btn--sm" data-del-item style="color:#dc2626">Hapus</button></div>' +
+          '<input class="input" type="text" data-k="judul" placeholder="Judul bagian (mis. 26 Januari 1953 / Akreditasi)" value="' + esc(item.judul || '') + '">' +
+          '<textarea class="input" data-k="isi" placeholder="Isi cerita sejarah...">' + esc(item.isi || '') + '</textarea>';
+      }
+    },
+    ppdb_jadwal: {
+      type: 'obj',
+      render: function (item, idx) {
+        return '<div class="dyn-item__top"><span class="dyn-item__num">Tahap Jadwal #' + (idx + 1) + '</span>' +
+          '<button type="button" class="btn btn--soft btn--sm" data-del-item style="color:#dc2626">Hapus</button></div>' +
+          '<div class="dyn-grid-3">' +
+            '<input class="input" type="text" data-k="tahap" placeholder="Nama tahap (mis. Pendaftaran Online)" value="' + esc(item.tahap || '') + '">' +
+            '<input class="input" type="date" data-k="tanggal_mulai" aria-label="Tanggal mulai" value="' + esc(item.tanggal_mulai || '') + '">' +
+            '<input class="input" type="date" data-k="tanggal_selesai" aria-label="Tanggal selesai" value="' + esc(item.tanggal_selesai || '') + '">' +
+          '</div>' +
+          '<input class="input" type="text" data-k="keterangan" placeholder="Keterangan tambahan (opsional)" value="' + esc(item.keterangan || '') + '">';
+      }
+    },
+    ppdb_informasi: {
+      type: 'obj',
+      render: function (item, idx) {
+        var ik = item.ikon || 'kalender';
+        var wr = item.warna || '';
+        var opts = [
+          ['kalender', 'Ikon: Kalender'],
+          ['papan', 'Ikon: Papan / Daftar'],
+          ['dokumen', 'Ikon: Dokumen'],
+          ['centang', 'Ikon: Centang'],
+          ['info', 'Ikon: Informasi'],
+          ['waktu', 'Ikon: Jam / Waktu'],
+          ['sekolah', 'Ikon: Sekolah'],
+          ['telepon', 'Ikon: Telepon']
+        ].map(function (o) { return '<option value="' + o[0] + '"' + (ik === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('');
+        var wOpts = [
+          ['', 'Warna: Otomatis (Selang-seling)'],
+          ['green', 'Warna: Hijau'],
+          ['cream', 'Warna: Krem']
+        ].map(function (o) { return '<option value="' + o[0] + '"' + (wr === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('');
+        return '<div class="dyn-item__top"><span class="dyn-item__num">Kartu Info #' + (idx + 1) + '</span>' +
+          '<div class="dyn-item__acts">' +
+            '<button type="button" class="btn btn--soft btn--sm" data-move-item="-1" title="Geser ke atas">↑</button>' +
+            '<button type="button" class="btn btn--soft btn--sm" data-move-item="1" title="Geser ke bawah">↓</button>' +
+            '<button type="button" class="btn btn--soft btn--sm" data-del-item style="color:#dc2626">Hapus</button>' +
+          '</div></div>' +
+          '<div class="dyn-grid-3">' +
+            '<input class="input" type="text" data-k="judul" placeholder="Judul kartu (mis. Jadwal)" value="' + esc(item.judul || '') + '">' +
+            '<select class="input" data-k="ikon" aria-label="Pilih ikon">' + opts + '</select>' +
+            '<select class="input" data-k="warna" aria-label="Pilih warna kartu">' + wOpts + '</select>' +
+          '</div>' +
+          '<textarea class="input" style="min-height:60px" data-k="isi" placeholder="Keterangan singkat kartu...">' + esc(item.isi || '') + '</textarea>';
+      }
+    },
+    ppdb_alur: {
+      type: 'obj',
+      render: function (item, idx) {
+        return '<div class="dyn-item__top"><span class="dyn-item__num">Langkah #' + (idx + 1) + '</span>' +
+          '<button type="button" class="btn btn--soft btn--sm" data-del-item style="color:#dc2626">Hapus</button></div>' +
+          '<input class="input" type="text" data-k="judul" placeholder="Judul langkah (mis. Persiapkan Data)" value="' + esc(item.judul || '') + '">' +
+          '<textarea class="input" data-k="isi" placeholder="Penjelasan langkah...">' + esc(item.isi || '') + '</textarea>';
+      }
+    },
+    ppdb_faq: {
+      type: 'obj',
+      render: function (item, idx) {
+        return '<div class="dyn-item__top"><span class="dyn-item__num">FAQ #' + (idx + 1) + '</span>' +
+          '<button type="button" class="btn btn--soft btn--sm" data-del-item style="color:#dc2626">Hapus</button></div>' +
+          '<input class="input" type="text" data-k="q" placeholder="Pertanyaan..." value="' + esc(item.q || '') + '">' +
+          '<textarea class="input" data-k="a" placeholder="Jawaban...">' + esc(item.a || '') + '</textarea>';
+      }
+    }
+  };
+
+  function makeItemNode(key, val, idx) {
+    var def = listDefs[key];
+    var div = document.createElement('div');
+    if (def.type === 'str') {
+      div.className = 'dyn-item dyn-item--row';
+      div.innerHTML = '<span class="dyn-item__num" style="min-width:24px">' + (idx + 1) + '.</span>' +
+        '<input class="input" style="flex:1" type="text" data-str placeholder="' + esc(def.placeholder) + '" value="' + esc(val || '') + '">' +
+        '<div class="dyn-item__acts">' +
+          '<button type="button" class="btn btn--soft btn--sm" data-move-item="-1" title="Geser ke atas">↑</button>' +
+          '<button type="button" class="btn btn--soft btn--sm" data-move-item="1" title="Geser ke bawah">↓</button>' +
+          '<button type="button" class="btn btn--soft btn--sm" data-del-item style="color:#dc2626">Hapus</button>' +
+        '</div>';
+    } else {
+      div.className = 'dyn-item';
+      div.innerHTML = def.render(val || {}, idx);
+    }
+    return div;
   }
-  /* Metadata "terakhir diubah": ambil yang paling baru di antara kedua tautan. */
-  function metaDari(d) {
+
+  function renumberList(wrap) {
+    if (!wrap) return;
+    Array.prototype.forEach.call(wrap.children, function (el, idx) {
+      var num = el.querySelector('.dyn-item__num');
+      if (!num) return;
+      if (el.classList.contains('dyn-item--row')) {
+        num.textContent = (idx + 1) + '.';
+      } else {
+        num.textContent = num.textContent.replace(/#\d+$/, '#' + (idx + 1));
+      }
+    });
+  }
+
+  function renderList(key, arr) {
+    var wrap = $('list-' + key);
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    (Array.isArray(arr) ? arr : []).forEach(function (v, idx) {
+      wrap.appendChild(makeItemNode(key, v, idx));
+    });
+  }
+
+  function readList(key) {
+    var wrap = $('list-' + key);
+    var def = listDefs[key];
+    if (!wrap || !def) return [];
+    var out = [];
+    Array.prototype.forEach.call(wrap.children, function (el) {
+      if (def.type === 'str') {
+        var v = (el.querySelector('[data-str]') || {}).value || '';
+        if (v.trim()) out.push(v.trim());
+      } else {
+        var obj = {}, hasVal = false;
+        el.querySelectorAll('[data-k]').forEach(function (inp) {
+          var k = inp.getAttribute('data-k');
+          var val = inp.value.trim();
+          obj[k] = val;
+          if (val && k !== 'ikon' && k !== 'warna') hasVal = true;
+        });
+        if (hasVal) out.push(obj);
+      }
+    });
+    return out;
+  }
+
+  document.addEventListener('click', function (ev) {
+    var addBtn = ev.target.closest('[data-add-list]');
+    if (addBtn) {
+      var k = addBtn.getAttribute('data-add-list');
+      var w = $('list-' + k);
+      if (w) {
+        var node = makeItemNode(k, listDefs[k].type === 'str' ? '' : {}, w.children.length);
+        w.appendChild(node);
+        var firstInp = node.querySelector('input, textarea');
+        if (firstInp) firstInp.focus();
+      }
+      return;
+    }
+    var moveBtn = ev.target.closest('[data-move-item]');
+    if (moveBtn) {
+      var itemM = moveBtn.closest('.dyn-item');
+      var wrapM = itemM && itemM.parentElement;
+      if (itemM && wrapM) {
+        var dir = Number(moveBtn.getAttribute('data-move-item'));
+        if (dir < 0 && itemM.previousElementSibling) wrapM.insertBefore(itemM, itemM.previousElementSibling);
+        else if (dir > 0 && itemM.nextElementSibling) wrapM.insertBefore(itemM.nextElementSibling, itemM);
+        renumberList(wrapM);
+      }
+      return;
+    }
+    var delBtn = ev.target.closest('[data-del-item]');
+    if (delBtn) {
+      var item = delBtn.closest('.dyn-item');
+      var wrapD = item && item.parentElement;
+      if (item) { item.remove(); renumberList(wrapD); }
+    }
+  });
+
+  /* ---------- Field mapping per tab ---------- */
+  var TAB_SIMPLE = {
+    status: ['website_maintenance_judul', 'website_maintenance_pesan', 'website_maintenance_estimasi', 'aplikasi_maintenance_pesan'],
+    kontak: [
+      'sekolah_nama', 'sekolah_tagline', 'sekolah_deskripsi',
+      'kontak_alamat', 'kontak_telepon', 'kontak_whatsapp', 'kontak_email', 'kontak_jam_layanan',
+      'sosmed_instagram', 'sosmed_facebook', 'sosmed_youtube', 'sosmed_tiktok',
+      'kontak_peta_embed', 'kontak_peta_link'
+    ],
+    profil: ['video_profil_url', 'profil_visi', 'profil_sambutan'],
+    ppdb: [
+      'ppdb_status', 'ppdb_tahun_ajaran', 'ppdb_tanggal_buka', 'ppdb_tanggal_tutup',
+      'ppdb_form_url', 'ppdb_pesan_belum_dibuka', 'ppdb_pesan_ditutup',
+      'ppdb_informasi_judul', 'ppdb_persyaratan_judul',
+      'ppdb_catatan_persyaratan', 'ppdb_catatan_nik'
+    ]
+  };
+  var TAB_LISTS = {
+    status: [],
+    kontak: [],
+    profil: ['profil_misi', 'profil_sejarah'],
+    ppdb: ['ppdb_jadwal', 'ppdb_informasi', 'ppdb_persyaratan', 'ppdb_alur', 'ppdb_faq']
+  };
+
+  function valOf(data, k) {
+    var v = data && data[k];
+    if (v && typeof v === 'object' && 'nilai' in v) return v.nilai;
+    return v;
+  }
+
+  function renderMeta(data) {
     var best = null;
-    KEYS.ppdb.concat(KEYS.video).forEach(function (key) {
-      var v = d && d[key];
-      if (
-        v &&
-        typeof v === "object" &&
-        v.diubah_pada &&
-        (!best || String(v.diubah_pada) > String(best.diubah_pada))
-      )
-        best = v;
+    Object.keys(data || {}).forEach(function (k) {
+      var row = data[k];
+      if (row && typeof row === 'object' && row.diubah_pada) {
+        if (!best || String(row.diubah_pada) > String(best.pada)) {
+          best = { pada: row.diubah_pada, oleh: row.diubah_oleh || '' };
+        }
+      }
     });
-    if (best)
-      return { oleh: String(best.diubah_oleh || ""), pada: best.diubah_pada };
-    return {
-      oleh: String(pick(d, KEYS.oleh, "") || ""),
-      pada: pick(d, KEYS.pada, ""),
-    };
-  }
-  function fieldError(k, text) {
-    el[k].err.textContent = text || "";
-    el[k].err.hidden = !text;
-    el[k].input.classList.toggle("is-invalid", !!text);
-    el[k].input.setAttribute("aria-invalid", text ? "true" : "false");
-  }
-  function showMeta(oleh, pada) {
-    var w = fmtWaktu(pada);
-    if (oleh && w)
-      elMetaText.innerHTML =
-        "Terakhir diubah oleh <strong>" +
-        esc(oleh) +
-        "</strong> pada " +
-        esc(w);
-    else if (oleh)
-      elMetaText.innerHTML =
-        "Terakhir diubah oleh <strong>" + esc(oleh) + "</strong>";
-    else if (w) elMetaText.textContent = "Terakhir diubah pada " + w;
-    else elMetaText.textContent = "Belum pernah diubah.";
-  }
-  // Render nilai input, status tampil di website, serta kondisi aktif tombol Simpan dan Hapus.
-  function tampilkan(k) {
-    var ada = !!tersimpan[k];
-    el[k].input.value = tersimpan[k];
-    el[k].status.textContent = ada
-      ? "Tautan aktif dan tampil di website."
-      : "Belum ada tautan (tidak tampil di website).";
-    el[k].hapus.disabled = !ada || saving;
-    el[k].save.disabled = saving;
-    el[k].conv.hidden = true;
-  }
-  function setBusy(on) {
-    saving = on;
-    KEY.forEach(function (k) {
-      el[k].input.disabled = on;
-      el[k].save.disabled = on;
-      el[k].hapus.disabled = on || !tersimpan[k];
-    });
-  }
-  function apply(res) {
-    var d = readSettings(res);
-    tersimpan.ppdb = nilaiDari(d, KEYS.ppdb);
-    tersimpan.video = nilaiDari(d, KEYS.video);
-    KEY.forEach(tampilkan);
-    var m = metaDari(d);
-    showMeta(m.oleh, m.pada);
-  }
-  function showError(t) {
-    elMsg.textContent = t;
-    elMsg.hidden = !t;
+    var elMeta = $('set-meta-text');
+    if (!elMeta) return;
+    if (!best) { elMeta.textContent = 'Belum ada riwayat perubahan.'; return; }
+    var t = fmtWaktu(best.pada);
+    elMeta.textContent = 'Terakhir diubah' + (best.oleh ? ' oleh ' + best.oleh : '') + (t ? ' pada ' + t : '');
   }
 
-  // Muat data pengaturan dari server (GET pengaturan) dan tampilkan ke form beserta info pengubah terakhir.
-  function muat() {
-    elState.hidden = true;
-    return Api.get(E.pengaturan).then(
-      function (res) {
-        KEY.forEach(function (k) {
-          el[k].input.disabled = false;
-        });
-        apply(res);
-      },
-      function (err) {
-        if (err && err.status === 401) return;
-        elState.hidden = false;
-        elState.innerHTML =
-          "<p>" +
-          esc(errText(err)) +
-          '</p><button type="button" class="btn btn--outline" id="set-retry">Coba lagi</button>';
-        var r = $("set-retry");
-        if (r) r.addEventListener("click", muat);
-      },
-    );
+  function isiForm(data) {
+    elMaint.checked = !!valOf(data, 'website_maintenance');
+    syncMaintUI();
+    elAppMaint.checked = !!valOf(data, 'aplikasi_maintenance');
+    syncAppMaintUI();
+    updatePpdbBadge(valOf(data, 'ppdb_status_efektif'));
+
+    Object.keys(TAB_SIMPLE).forEach(function (tab) {
+      TAB_SIMPLE[tab].forEach(function (k) {
+        var el = $('f-' + k);
+        if (!el) return;
+        var v = valOf(data, k);
+        el.value = v == null ? '' : String(v);
+      });
+    });
+    Object.keys(TAB_LISTS).forEach(function (tab) {
+      TAB_LISTS[tab].forEach(function (k) {
+        renderList(k, valOf(data, k));
+      });
+    });
+    renderMeta(data);
   }
 
-  // Simpan atau hapus (nilai null) satu tautan pengaturan ke server melalui API PUT.
-  function kirim(k, nilai, sukses) {
+  var elState = $('set-state'), elMsg = $('set-msg');
+  function load() {
+    elState.hidden = true; elMsg.hidden = true;
+    Api.get(E.pengaturan).then(function (res) {
+      var d = (res && res.data) || {};
+      isiForm(d);
+    }).catch(function (err) {
+      if (err && err.status === 401) return;
+      elState.innerHTML = '<strong>Pengaturan gagal dimuat</strong>' + esc(errText(err)) +
+        '<br><button type="button" class="btn btn--outline" id="set-retry">Coba lagi</button>';
+      elState.hidden = false;
+      var rb = $('set-retry');
+      if (rb) rb.addEventListener('click', load);
+    });
+  }
+
+  function simpanTab(tab, btn) {
+    elMsg.hidden = true;
     var body = {};
-    body[SEND[k]] = nilai;
-    showError("");
-    setBusy(true);
-    Api.put(E.pengaturan, body).then(
-      function (res) {
-        setBusy(false);
-        // sinkronkan hanya tautan yang diubah; tautan lain tetap seperti tersimpan
-        var d = readSettings(res);
-        tersimpan[k] = nilaiDari(d, k === "ppdb" ? KEYS.ppdb : KEYS.video);
-        KEY.forEach(tampilkan);
-        var m = metaDari(d);
-        showMeta(m.oleh, m.pada);
-        toast(sukses);
-      },
-      function (err) {
-        setBusy(false);
-        KEY.forEach(tampilkan);
-        if (err && err.status === 401) return;
-        if (err && err.status === 422 && err.errors && err.errors[SEND[k]])
-          fieldError(k, String(err.errors[SEND[k]]));
-        else showError(errText(err));
-      },
-    );
+    if (tab === 'status') {
+      body.website_maintenance = elMaint.checked;
+      body.aplikasi_maintenance = elAppMaint.checked;
+    }
+    (TAB_SIMPLE[tab] || []).forEach(function (k) {
+      var el = $('f-' + k);
+      if (!el) return;
+      var val = el.value.trim();
+      if (k === 'video_profil_url' && val) {
+        val = toEmbedYoutube(val);
+        el.value = val;
+      }
+      body[k] = val === '' ? null : val;
+    });
+    (TAB_LISTS[tab] || []).forEach(function (k) {
+      body[k] = readList(k);
+    });
+
+    var awal = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+    Api.put(E.pengaturan, body).then(function (res) {
+      var d = (res && res.data) || {};
+      isiForm(d);
+      toast('Pengaturan website berhasil disimpan');
+    }).catch(function (err) {
+      if (err && err.status === 401) return;
+      var msg = errText(err);
+      if (err && err.errors) {
+        var firstKey = Object.keys(err.errors)[0];
+        if (firstKey) msg += ' (' + err.errors[firstKey] + ')';
+      }
+      elMsg.textContent = msg;
+      elMsg.hidden = false;
+      toast(msg, 'error');
+    }).then(function () {
+      if (btn) { btn.disabled = false; btn.textContent = awal; }
+    });
   }
 
-  // Pasang event handler untuk form PPDB & Video: preview konversi embed saat ketik, validasi + submit (PUT), dan hapus tautan.
-  KEY.forEach(function (k) {
-    el[k].input.addEventListener("input", function () {
-      fieldError(k, "");
-      if (k === "video") {
-        var v = el.video.input.value.trim(),
-          c = toEmbed(v);
-        el.video.conv.hidden = !(v && c !== v);
-        if (!el.video.conv.hidden)
-          el.video.conv.textContent = "Akan disimpan sebagai: " + c;
-      }
-    });
-    el[k].form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      if (saving) return;
-      var v = el[k].input.value.trim();
-      if (!v) {
-        fieldError(
-          k,
-          "Isi tautan, atau gunakan tombol Hapus Tautan untuk mengosongkan.",
-        );
-        return;
-      }
-      if (v.length > URL_MAX) {
-        fieldError(
-          k,
-          "Tautan terlalu panjang (maks " + URL_MAX + " karakter).",
-        );
-        return;
-      }
-      if (!isHttpUrl(v)) {
-        fieldError(k, "Tautan harus diawali http:// atau https://.");
-        return;
-      }
-      if (k === "video") v = toEmbed(v);
-      kirim(k, v, "Tautan " + N[k] + " disimpan");
-    });
-    el[k].hapus.addEventListener("click", function () {
-      if (saving || !tersimpan[k]) return;
-      var pesan =
-        k === "ppdb"
-          ? "Hapus tautan PPDB? Gunakan ini bila pendaftaran sudah ditutup. Tombol PPDB di website tidak lagi menampilkan tautan."
-          : "Hapus tautan video profil? Video tidak lagi tampil di website.";
-      if (!window.confirm(pesan)) return;
-      kirim(k, null, "Tautan " + N[k] + " dihapus");
+    document.querySelectorAll('.set-panel').forEach(function (form) {
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var tab = form.getAttribute('data-panel');
+      var btn = (ev.submitter && ev.submitter.hasAttribute('data-save-tab'))
+        ? ev.submitter
+        : form.querySelector('[data-save-tab]');
+      simpanTab(tab, btn);
     });
   });
 
-  // Muat pengaturan awal saat halaman dibuka.
-  muat();
+  load();
 })();

@@ -2,41 +2,41 @@
 (function () {
     'use strict';
 
-    /* ---- 1. Menu mobile (tombol hamburger, klik luar, tombol ESC, resize layar) ---- */
-    function initNavbar() { // Mengatur buka-tutup menu navigasi di layar HP/tablet
-        var toggle = document.getElementById('navToggle'); // Tombol hamburger 3 garis
-        var menu = document.getElementById('navMenu'); // Daftar menu dropdown
-        var header = document.getElementById('navbar'); // Elemen header utama
+    /* ---- Menu mobile ---- */
+    function initNavbar() {
+        var toggle = document.getElementById('navToggle');
+        var menu = document.getElementById('navMenu');
+        var header = document.getElementById('navbar');
         if (!toggle || !menu) { return; }
 
-        function setOpen(open) { // Ubah status terbuka/tertutup menu & atribut aksesibilitas aria-expanded
+        function setOpen(open) {
             menu.classList.toggle('is-open', open);
             toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
             toggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
         }
-        toggle.addEventListener('click', function () { setOpen(!menu.classList.contains('is-open')); }); // Klik hamburger -> toggle
-        menu.addEventListener('click', function (e) { if (e.target.closest('a')) { setOpen(false); } }); // Klik link -> tutup menu
-        document.addEventListener('click', function (e) { // Klik di luar header -> tutup menu
+        toggle.addEventListener('click', function () { setOpen(!menu.classList.contains('is-open')); });
+        menu.addEventListener('click', function (e) { if (e.target.closest('a')) { setOpen(false); } });
+        document.addEventListener('click', function (e) {
             if (menu.classList.contains('is-open') && header && !header.contains(e.target)) { setOpen(false); }
         });
-        document.addEventListener('keydown', function (e) { // Tekan Escape -> tutup menu
+        document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && menu.classList.contains('is-open')) { setOpen(false); toggle.focus(); }
         });
-        window.addEventListener('resize', function () { if (window.innerWidth > 1100) { setOpen(false); } }); // Lebar jadi desktop -> tutup dropdown
+        window.addEventListener('resize', function () { if (window.innerWidth > 1100) { setOpen(false); } });
     }
 
-    /* ---- 2. Gambar gagal dimuat -> otomatis ganti ke placeholder.svg (anti ikon gambar pecah) ---- */
+    /* ---- Gambar gagal dimuat -> gambar cadangan (tidak pernah tampil ikon rusak) ---- */
     function initImageFallback() {
-        var fallback = document.body.getAttribute('data-placeholder'); // Ambil URL placeholder dari <body data-placeholder="...">
+        var fallback = document.body.getAttribute('data-placeholder');
         if (!fallback) { return; }
-        document.addEventListener('error', function (e) { // Tangkap semua event error pada tag <img>
+        document.addEventListener('error', function (e) {
             var img = e.target;
             if (!img || img.tagName !== 'IMG' || img.getAttribute('data-fallback-done')) { return; }
-            img.setAttribute('data-fallback-done', '1'); // Tandai sudah diganti agar tidak loop
+            img.setAttribute('data-fallback-done', '1');
             img.removeAttribute('srcset');
-            img.src = fallback; // Ganti src ke gambar cadangan
+            img.src = fallback;
         }, true);
-        // Cek gambar yang mungkin sudah terlanjur gagal sebelum skrip selesai dimuat
+        // Gambar yang sudah gagal sebelum skrip berjalan
         Array.prototype.forEach.call(document.images, function (img) {
             if (img.complete && img.naturalWidth === 0 && img.src && !img.getAttribute('data-fallback-done')) {
                 img.setAttribute('data-fallback-done', '1');
@@ -150,7 +150,7 @@
         setTimeout(function () { typeLine(0); }, 500);
     }
 
-    function init() { initNavbar(); initImageFallback(); initHeroSlides(); initHeroTyping(); } // Jalankan 4 modul: navbar, fallback img, slideshow hero, animasi ketik hero
-    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } // Tunggu DOM siap
-    else { init(); } // Atau langsung jalankan jika DOM sudah siap
+    function init() { initNavbar(); initImageFallback(); initHeroSlides(); initHeroTyping(); }
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); }
+    else { init(); }
 })();

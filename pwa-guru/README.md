@@ -8,7 +8,7 @@
 Skrip biasa (bukan ES module), semuanya menempel pada `window.SIKESA`. **Muat `apiClient.js` lebih dulu**, lalu yang diperlukan halaman:
 
 ```html
-<script>window.SIKESA_CONFIG = { apiBase: 'https://…/backend/public', loginUrl: 'index.php?hal=login' };</script>
+<script>window.SIKESA_CONFIG = { apiBase: 'https://…/backend/public', loginUrl: '/si-kesa/pwa-guru/login' };</script>
 <script src="assets/js/apiClient.js"></script>
 <script src="assets/js/auth.js"></script>        <!-- login/logout -->
 <script src="assets/js/profil.js"></script>      <!-- me(), gantiPassword() -->

@@ -1,8 +1,6 @@
 <?php
-// Halaman Tahun Ajaran (dikendalikan tahun-ajaran.js); helper ikon SVG
 $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hidden="true"><use href="#i-' . $n . '"/></svg>';
 ?>
-<!-- Header halaman & tombol #btn-tambah untuk membuka modal Tambah Tahun Ajaran -->
 <div class="page__head page__head--row">
   <div>
     <h1>Tahun Ajaran</h1>
@@ -11,7 +9,14 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   <button type="button" class="btn btn--amber" id="btn-tambah"><?= $ico('plus', 'ico--sm') ?> Tambah Tahun Ajaran</button>
 </div>
 
-<!-- Kartu tabel tahun ajaran: cari (#ta-search), reset (#ta-reset), & urut kolom (data-sort="nama") -->
+<div class="card ta-banner" id="ta-aktif-banner" hidden style="margin-bottom:16px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-left:4px solid var(--olive-700,#455a2d)">
+  <div>
+    <div class="label-xs" style="text-transform:uppercase;letter-spacing:.04em;color:#6b7280;font-size:11px;font-weight:600">Periode Akademik Sedang Berjalan</div>
+    <div id="ta-aktif-teks" style="font-size:16px;font-weight:700;margin-top:2px"></div>
+  </div>
+  <span class="badge badge--aktif" id="ta-aktif-sem-badge"></span>
+</div>
+
 <section class="table-card" aria-label="Daftar tahun ajaran">
   <div class="toolbar">
     <div class="toolbar__search" role="search">
@@ -40,7 +45,6 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
     </table>
   </div>
 
-  <!-- Wadah status kosong/error (#ta-state) & paginasi (#ta-footer/#ta-count/#ta-pager) -->
   <div class="state-box" id="ta-state" hidden></div>
 
   <div class="pager-bar" id="ta-footer" hidden>
@@ -49,6 +53,5 @@ $ico = fn(string $n, string $cls = '') => '<svg class="ico ' . $cls . '" aria-hi
   </div>
 </section>
 
-<!-- Muat modal tahun ajaran (form, ganti semester, aktivasi) & modal konfirmasi hapus (#dlg-hapus) -->
 <?php require __DIR__ . '/form.php'; ?>
 <?php $delId = 'dlg-hapus'; require __DIR__ . '/../partials/modal-confirm-delete.php'; ?>

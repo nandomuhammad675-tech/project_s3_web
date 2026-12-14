@@ -7,37 +7,36 @@ use App\Core\Request;
 use App\Helpers\ResponseHelper;
 use App\Services\TahunAjaranService;
 
-// Controller Admin untuk CRUD data tahun ajaran serta mengaktifkan satu tahun ajaran berjalan
 final class TahunAjaranController
 {
-    public function index(Request $req): void // GET /api/admin/tahun-ajaran (daftar seluruh tahun ajaran)
+    public function index(Request $req): void
     {
-        ResponseHelper::success('OK', (new TahunAjaranService())->daftar()); // Ambil semua tahun ajaran lewat TahunAjaranService::daftar() & balas 200 OK
+        ResponseHelper::success('OK', (new TahunAjaranService())->daftar());
     }
 
-    public function show(Request $req): void // GET /api/admin/tahun-ajaran/{id} (detail satu tahun ajaran)
+    public function show(Request $req): void
     {
-        ResponseHelper::success('OK', (new TahunAjaranService())->detail($req->id())); // Ambil detail berdasarkan $req->id() via TahunAjaranService::detail() & balas 200 OK
+        ResponseHelper::success('OK', (new TahunAjaranService())->detail($req->id()));
     }
 
-    public function store(Request $req): void // POST /api/admin/tahun-ajaran (tambah tahun ajaran baru)
+    public function store(Request $req): void
     {
-        ResponseHelper::created('Tahun ajaran berhasil dibuat.', (new TahunAjaranService())->buat($req->json())); // Simpan body $req->json() lewat TahunAjaranService::buat() & balas 201 Created
+        ResponseHelper::created('Tahun ajaran berhasil dibuat.', (new TahunAjaranService())->buat($req->json()));
     }
 
-    public function update(Request $req): void // PUT /api/admin/tahun-ajaran/{id} (perbarui data tahun ajaran)
+    public function update(Request $req): void
     {
-        ResponseHelper::success('Tahun ajaran diperbarui.', (new TahunAjaranService())->ubah($req->id(), $req->json())); // Perbarui tahun ajaran $req->id() dengan $req->json() lewat TahunAjaranService::ubah() & balas 200 OK
+        ResponseHelper::success('Tahun ajaran diperbarui.', (new TahunAjaranService())->ubah($req->id(), $req->json()));
     }
 
-    public function destroy(Request $req): void // DELETE /api/admin/tahun-ajaran/{id} (hapus tahun ajaran)
+    public function destroy(Request $req): void
     {
-        (new TahunAjaranService())->hapus($req->id()); // Hapus tahun ajaran $req->id() lewat TahunAjaranService::hapus()
-        ResponseHelper::success('Tahun ajaran berhasil dihapus.'); // Balas 200 OK konfirmasi penghapusan
+        (new TahunAjaranService())->hapus($req->id());
+        ResponseHelper::success('Tahun ajaran berhasil dihapus.');
     }
 
-    public function aktifkan(Request $req): void // PUT /api/admin/tahun-ajaran/{id}/aktifkan (jadikan tahun ajaran aktif)
+    public function aktifkan(Request $req): void
     {
-        ResponseHelper::success('Tahun ajaran diaktifkan.', (new TahunAjaranService())->aktifkan($req->id())); // Aktifkan tahun ajaran $req->id() (dan nonaktifkan lainnya) via TahunAjaranService::aktifkan(), balas 200 OK
+        ResponseHelper::success('Tahun ajaran diaktifkan.', (new TahunAjaranService())->aktifkan($req->id()));
     }
 }

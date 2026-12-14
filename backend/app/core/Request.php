@@ -1,74 +1,74 @@
 <?php
-declare(strict_types=1); // Wajib tipe data ketat
+declare(strict_types=1);
 
-namespace App\Core; // Namespace folder app/core/
+namespace App\Core;
 
-final class Request // Pembungkus seluruh data HTTP masuk (method, path, query, JSON, header, IP)
+final class Request
 {
-    private ?array $json = null; // Cache hasil decode body JSON
-    private array $params = []; // Parameter dari pola URL (mis. {id})
-    private array $attributes = []; // Data titipan Middleware (mis. 'auth', 'guru', 'wali')
+    private ?array $json = null;
+    private array $params = [];
+    private array $attributes = [];
 
-    private function __construct( // Constructor private: buat objek hanya lewat Request::capture()
-        public readonly string $method, // HTTP Method (GET/POST/PUT/DELETE/OPTIONS)
-        public readonly string $path, // Path bersih setelah base_path (mis. /api/guru/absensi)
-        private array $query, // Parameter URL setelah tanda ? ($_GET)
-        private string $rawBody, // Isi mentah body HTTP dari klien
-        private array $headers, // Semua header HTTP (nama sudah lowercase)
-        public readonly string $ip // Alamat IP pengirim request (untuk RateLimiter)
+    private function __construct(
+        public readonly string $method,
+        public readonly string $path,
+        private array $query,
+        private string $rawBody,
+        private array $headers,
+        public readonly string $ip
     ) {}
 
-    public static function capture(string $basePath = ''): self // Tangkap seluruh request masuk dari PHP superglobal
+    public static function capture(string $basePath = ''): self
     {
-        $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'); // Ambil HTTP method dalam huruf besar
+        $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
         // Di Apache/XAMPP backend berada di subfolder (mis. /si-kesa/backend/public).
         // Bila APP_BASE_PATH kosong, turunkan otomatis dari lokasi index.php.
         if ($basePath === '') {
-            $script = (string) ($_SERVER['SCRIPT_NAME'] ?? ''); // Contoh: /si-kesa/backend/public/index.php
+            $script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
             if (str_ends_with($script, '/index.php')) {
-                $basePath = rtrim(dirname($script), '/\\'); // Hasil: /si-kesa/backend/public
+                $basePath = rtrim(dirname($script), '/\\');
             }
         }
 
-        $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'; // Ambil path URL tanpa query ?...
-        $uri = rawurldecode($uri); // Decode karakter %20 dll
-        if ($basePath !== '' && str_starts_with($uri, $basePath)) { // Potong prefix folder XAMPP di depan URL
+        $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        $uri = rawurldecode($uri);
+        if ($basePath !== '' && str_starts_with($uri, $basePath)) {
             $uri = substr($uri, strlen($basePath));
         }
-        $path = '/' . trim($uri, '/'); // Rapikan garis miring agar selalu diawali 1 "/"
+        $path = '/' . trim($uri, '/');
 
-        $headers = []; // Kumpulkan semua header HTTP ke array lowercase
+        $headers = [];
         foreach ($_SERVER as $k => $v) {
-            if (str_starts_with($k, 'HTTP_')) { // Header biasa di $_SERVER diawali HTTP_
-                $headers[strtolower(str_replace('_', '-', substr($k, 5)))] = (string) $v; // Contoh: HTTP_AUTHORIZATION -> authorization
+            if (str_starts_with($k, 'HTTP_')) {
+                $headers[strtolower(str_replace('_', '-', substr($k, 5)))] = (string) $v;
             }
         }
-        if (isset($_SERVER['CONTENT_TYPE'])) { // Content-Type kadang tidak diawali HTTP_
+        if (isset($_SERVER['CONTENT_TYPE'])) {
             $headers['content-type'] = (string) $_SERVER['CONTENT_TYPE'];
         }
-        if (!isset($headers['authorization']) && isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) { // Fallback Apache rewrite agar header Bearer tetap terbaca
+        if (!isset($headers['authorization']) && isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
             $headers['authorization'] = (string) $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
         }
 
         // Sengaja hanya REMOTE_ADDR: X-Forwarded-For mudah dipalsukan dan merusak rate limit.
-        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'); // Ambil IP asli koneksi
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
 
-        return new self($method, $path, $_GET, (string) file_get_contents('php://input'), $headers, $ip); // Buat & kembalikan objek Request
+        return new self($method, $path, $_GET, (string) file_get_contents('php://input'), $headers, $ip);
     }
 
-    public function header(string $name): ?string // Ambil nilai 1 header HTTP (tidak peka huruf besar/kecil)
+    public function header(string $name): ?string
     {
         return $this->headers[strtolower($name)] ?? null;
     }
 
-    public function bearerToken(): ?string // Ekstrak token JWT dari header "Authorization: Bearer <token>"
+    public function bearerToken(): ?string
     {
-        $h = $this->header('authorization'); // Baca header authorization
-        return ($h !== null && preg_match('/^Bearer\s+(\S+)$/i', $h, $m)) ? $m[1] : null; // Ambil teks setelah "Bearer "
+        $h = $this->header('authorization');
+        return ($h !== null && preg_match('/^Bearer\s+(\S+)$/i', $h, $m)) ? $m[1] : null;
     }
 
-    public function query(string $key, mixed $default = null): mixed // Ambil 1 parameter query string (?key=val)
+    public function query(string $key, mixed $default = null): mixed
     {
         return $this->query[$key] ?? $default;
     }
@@ -76,28 +76,28 @@ final class Request // Pembungkus seluruh data HTTP masuk (method, path, query, 
     /** Body JSON sebagai array. Body kosong = []. Body bukan JSON object/array = 400. */
     public function json(): array
     {
-        if ($this->json === null) { // Decode sekali saja lalu simpan di cache $this->json
-            if (trim($this->rawBody) === '') { // Jika body kosong
+        if ($this->json === null) {
+            if (trim($this->rawBody) === '') {
                 $this->json = [];
             } else {
-                $data = json_decode($this->rawBody, true); // Ubah teks JSON jadi array asosiatif PHP
-                if (!is_array($data)) { // Jika format JSON rusak/tidak valid
-                    throw HttpException::badRequest('Body harus berupa JSON yang valid.'); // Lempar 400 Bad Request
+                $data = json_decode($this->rawBody, true);
+                if (!is_array($data)) {
+                    throw HttpException::badRequest('Body harus berupa JSON yang valid.');
                 }
                 $this->json = $data;
             }
         }
-        return $this->json; // Kembalikan array body JSON
+        return $this->json;
     }
 
-    public function setParams(array $p): void { $this->params = $p; } // Dipanggil Router untuk mengisi parameter URL ({id})
+    public function setParams(array $p): void { $this->params = $p; }
 
-    public function param(string $name): ?string { return $this->params[$name] ?? null; } // Ambil 1 parameter URL sebagai string
+    public function param(string $name): ?string { return $this->params[$name] ?? null; }
 
     /** Parameter rute {id} sebagai integer (rute {id} sudah dibatasi \d+ oleh Router). */
-    public function id(string $name = 'id'): int { return (int) ($this->params[$name] ?? 0); } // Ambil parameter {id} sebagai int
+    public function id(string $name = 'id'): int { return (int) ($this->params[$name] ?? 0); }
 
-    public function set(string $key, mixed $value): void { $this->attributes[$key] = $value; } // Titip data dari Middleware (mis. $req->set('guru', ...))
+    public function set(string $key, mixed $value): void { $this->attributes[$key] = $value; }
 
-    public function get(string $key, mixed $default = null): mixed { return $this->attributes[$key] ?? $default; } // Ambil data titipan Middleware di Controller
+    public function get(string $key, mixed $default = null): mixed { return $this->attributes[$key] ?? $default; }
 }

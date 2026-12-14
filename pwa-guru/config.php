@@ -29,14 +29,14 @@ function sk_cfg(): array
         $induk = '';
     }
 
-    $cfg = [ // Pengaturan default PWA Guru (otomatis mendeteksi URL backend & PWA Admin di XAMPP)
-        'school'    => 'SDN Kedungsari 1', // Nama sekolah
-        'base'      => $root, // Path folder pwa-guru (mis. /si-kesa/pwa-guru)
-        'api_base'  => rtrim((string) (getenv('SIKESA_API_BASE') ?: $induk . '/backend/public'), '/'), // URL dasar Backend REST API
-        'admin_url' => rtrim((string) (getenv('SIKESA_ADMIN_URL') ?: $induk . '/pwa-admin'), '/') . '/', // URL redirect bila Admin salah login di PWA Guru
-        'token_key' => 'sikesa_guru_token', // Kunci penyimpanan token JWT Guru di localStorage
-        'user_key'  => 'sikesa_guru_user', // Kunci penyimpanan profil Guru di localStorage
-        'admin_token_key' => 'sikesa_admin_token',   // Harus sama dengan PWA Admin (apiClient.js)
+    $cfg = [
+        'school'    => 'SDN Kedungsari 1',
+        'base'      => $root,
+        'api_base'  => rtrim((string) (getenv('SIKESA_API_BASE') ?: $induk . '/backend/public'), '/'),
+        'admin_url' => rtrim((string) (getenv('SIKESA_ADMIN_URL') ?: $induk . '/pwa-admin'), '/') . '/',
+        'token_key' => 'sikesa_guru_token',
+        'user_key'  => 'sikesa_guru_user',
+        'admin_token_key' => 'sikesa_admin_token',   // harus sama dengan PWA Admin (apiClient.js)
         'admin_user_key'  => 'sikesa_admin_user',
     ];
 
@@ -52,27 +52,42 @@ function sk_cfg(): array
     return $cfg;
 }
 
-/** Halaman PWA Guru: kunci rute (?hal=...) => berkas tampilan di folder views/. */
+/** Halaman PWA Guru: kunci rute => berkas view. */
 function sk_routes(): array
 {
     return [
-        'dashboard' => 'dashboard/index.php', // Beranda & ringkasan status absen kelas
-        'absensi'   => 'absensi/list.php', // Input & koreksi absensi harian siswa
-        'nilai'     => 'nilai/input.php', // Input, ubah, & hapus nilai UH/ASTS/ASAS
-        'jadwal'    => 'jadwal/index.php', // Jadwal pelajaran kelas sendiri
-        'piket'     => 'piket/index.php', // Jadwal piket kebersihan per hari
-        'disiplin'  => 'disiplin/index.php', // Catatan kedisiplinan siswa (tanpa DELETE)
-        'laporan'   => 'laporan/index.php', // Preview & unduh Laporan Excel (.xlsx)
-        'profil'    => 'profil/profil.php', // Profil Guru & info kelas wali
-        'password'  => 'profil/ubah-password.php', // Ganti password sendiri
-        'login'     => 'auth/login.php', // Halaman login Guru
+        'dashboard' => 'dashboard/index.php',
+        'absensi'   => 'absensi/list.php',
+        'nilai'     => 'nilai/input.php',
+        'jadwal'    => 'jadwal/index.php',
+        'piket'     => 'piket/index.php',
+        'disiplin'  => 'disiplin/index.php',
+        'laporan'   => 'laporan/index.php',
+        'profil'    => 'profil/profil.php',
+        'password'  => 'profil/ubah-password.php',
+        'login'     => 'auth/login.php',
     ];
 }
 
-/** URL halaman, mis. sk_url('absensi') => /si-kesa/pwa-guru/index.php?hal=absensi */
-function sk_url(string $hal = 'dashboard'): string
+/** URL halaman bersih, mis. sk_url('absensi') => /si-kesa/pwa-guru/absensi */
+function sk_url(string $hal = 'dashboard', array $params = []): string
 {
-    return sk_cfg()['base'] . '/index.php?hal=' . rawurlencode($hal);
+    $base = rtrim((string) sk_cfg()['base'], '/');
+    $url  = $base . '/' . rawurlencode(ltrim($hal, '/'));
+    if ($params !== []) {
+        $url .= '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    }
+    return $url;
+}
+
+/** URL aset dengan ?v=filemtime agar browser & Service Worker selalu memuat versi terbaru. */
+function sk_asset(string $path): string
+{
+    $tanpaQuery = explode('?', $path, 2)[0];
+    $clean = ltrim($tanpaQuery, '/');
+    $file  = __DIR__ . '/' . $clean;
+    $v     = is_file($file) ? ('?v=' . filemtime($file)) : '';
+    return rtrim((string) sk_cfg()['base'], '/') . '/' . $clean . $v;
 }
 
 function sk_e($t): string

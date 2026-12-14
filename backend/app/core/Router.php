@@ -1,67 +1,67 @@
 <?php
-declare(strict_types=1); // Wajib tipe data ketat
+declare(strict_types=1);
 
-namespace App\Core; // Namespace sesuai folder app/core/
+namespace App\Core;
 
-final class Router // Class pencocok URL + HTTP Method ke Controller (tidak bisa diwariskan)
+final class Router
 {
     /** @var array<int, array{method:string, regex:string, handler:array|callable, middleware:array}> */
-    private array $routes = []; // Penyimpan seluruh daftar rute yang didaftarkan dari routes/api_*.php
+    private array $routes = [];
 
-    public function add(string $method, string $pattern, array|callable $handler, array $middleware = []): void // Daftar 1 rute baru
+    public function add(string $method, string $pattern, array|callable $handler, array $middleware = []): void
     {
-        // Ubah parameter URL jadi regex: {id} wajib angka (\d+), {nama} lain huruf/angka/_/-
+        // {id} = angka; {nama} lain = huruf/angka/_/-
         $regex = '#^' . preg_replace_callback('/\{(\w+)\}/', static function (array $m): string {
             return $m[1] === 'id' ? '(?P<id>\d+)' : '(?P<' . $m[1] . '>[A-Za-z0-9_-]+)';
         }, $pattern) . '$#';
 
-        $this->routes[] = [ // Simpan detail rute ke daftar
-            'method'     => strtoupper($method), // HTTP method huruf besar (GET/POST/PUT/DELETE)
-            'regex'      => $regex, // Pola regex untuk mencocokkan path URL
-            'handler'    => $handler, // [ControllerClass::class, 'namaMethod']
-            'middleware' => $middleware, // Daftar satpam (Auth/Guru/WaliMiddleware) sebelum Controller
+        $this->routes[] = [
+            'method'     => strtoupper($method),
+            'regex'      => $regex,
+            'handler'    => $handler,
+            'middleware' => $middleware,
         ];
     }
 
-    public function get(string $p, array|callable $h, array $mw = []): void    { $this->add('GET', $p, $h, $mw); } // Shortcut rute GET (ambil data)
-    public function post(string $p, array|callable $h, array $mw = []): void   { $this->add('POST', $p, $h, $mw); } // Shortcut rute POST (buat data)
-    public function put(string $p, array|callable $h, array $mw = []): void    { $this->add('PUT', $p, $h, $mw); } // Shortcut rute PUT (ubah data)
-    public function delete(string $p, array|callable $h, array $mw = []): void { $this->add('DELETE', $p, $h, $mw); } // Shortcut rute DELETE (hapus data)
+    public function get(string $p, array|callable $h, array $mw = []): void    { $this->add('GET', $p, $h, $mw); }
+    public function post(string $p, array|callable $h, array $mw = []): void   { $this->add('POST', $p, $h, $mw); }
+    public function put(string $p, array|callable $h, array $mw = []): void    { $this->add('PUT', $p, $h, $mw); }
+    public function delete(string $p, array|callable $h, array $mw = []): void { $this->add('DELETE', $p, $h, $mw); }
 
-    public function dispatch(Request $req): void // Cari rute yang cocok lalu eksekusi
+    public function dispatch(Request $req): void
     {
-        $allowed = []; // Catat method apa saja yang sah jika URL cocok tapi method-nya salah
+        $allowed = [];
 
-        foreach ($this->routes as $route) { // Cek satu per satu rute terdaftar
-            if (!preg_match($route['regex'], $req->path, $m)) { // Kalau URL tidak cocok, lanjut rute berikutnya
+        foreach ($this->routes as $route) {
+            if (!preg_match($route['regex'], $req->path, $m)) {
                 continue;
             }
-            if ($route['method'] !== $req->method) { // Kalau URL cocok tapi method beda (mis. DELETE di rute GET)
-                $allowed[] = $route['method']; // Simpan method yang diizinkan untuk header Allow
+            if ($route['method'] !== $req->method) {
+                $allowed[] = $route['method'];
                 continue;
             }
 
-            $req->setParams(array_filter($m, 'is_string', ARRAY_FILTER_USE_KEY)); // Simpan parameter URL (mis. {id}) ke $req
+            $req->setParams(array_filter($m, 'is_string', ARRAY_FILTER_USE_KEY));
 
-            foreach ($route['middleware'] as $mw) { // Jalankan semua middleware satu per satu secara berurutan
-                $class = is_array($mw) ? array_shift($mw) : $mw; // Ambil nama class middleware
-                $args  = is_array($mw) ? $mw : []; // Ambil argumen opsional (mis. 'admin' atau 'guru')
-                (new $class(...$args))->handle($req); // Eksekusi satpam middleware (bisa lempar 401/403)
+            foreach ($route['middleware'] as $mw) {
+                $class = is_array($mw) ? array_shift($mw) : $mw;
+                $args  = is_array($mw) ? $mw : [];
+                (new $class(...$args))->handle($req);
             }
 
-            $h = $route['handler']; // Ambil handler Controller tujuan
-            if (is_array($h) && is_string($h[0])) { // Jika format [NamaController::class, 'method']
-                (new $h[0]())->{$h[1]}($req); // Buat instance Controller lalu panggil method-nya
+            $h = $route['handler'];
+            if (is_array($h) && is_string($h[0])) {
+                (new $h[0]())->{$h[1]}($req);
             } else {
-                $h($req); // Jika handler berupa fungsi anonim (closure)
+                $h($req);
             }
-            return; // Selesai, hentikan pencarian rute lain
+            return;
         }
 
-        if ($allowed) { // URL ada tapi HTTP method tidak diizinkan (mis. DELETE /api/guru/disiplin)
-            header('Allow: ' . implode(', ', array_unique($allowed))); // Kirim header daftar method yg boleh
-            throw HttpException::methodNotAllowed(); // Lempar 405 Method Not Allowed
+        if ($allowed) {
+            header('Allow: ' . implode(', ', array_unique($allowed)));
+            throw HttpException::methodNotAllowed();
         }
-        throw HttpException::notFound('Endpoint tidak ditemukan.'); // URL tidak terdaftar -> lempar 404
+        throw HttpException::notFound('Endpoint tidak ditemukan.');
     }
 }
